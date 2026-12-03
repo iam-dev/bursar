@@ -9,8 +9,18 @@ Stack: **Safe** (treasury/smart account) + **Zodiac Roles** (permission config a
 **Bursar** (inspection and live testing of one supported deployed role). Swap integration:
 **Uniswap**. Network: **Base**. Bursar complements Zodiac; it does not replace it.
 
-Source of truth for scope and tasks: the Notion workspace "Bursar" (Execution plan, Task List).
-Scope is frozen. Do not add features that are not on the task list.
+Source of truth for scope and tasks: the Notion workspace "Bursar". Scope is frozen. Do not add
+features that are not on the task list, and do not mark a task, gate or confirmation as done
+unless the builder has recorded it.
+
+| Source | Link |
+| --- | --- |
+| Project home (key dates, operational checklist) | https://app.notion.com/p/4231bb1b70ea802d9615e864dc11ec13 |
+| Execution plan (gates, phases, cut order, submission) | https://app.notion.com/p/4231bb1b70ea8140876df2b74dc80483 |
+| Task List (execution order, "done when" criteria) | https://app.notion.com/p/4231bb1b70ea80bdb847ce51b50f6e3c |
+| Competitive analysis (Zodiac overlap, partner prizes) | https://app.notion.com/p/4231bb1b70ea8170a4aec41118f354a8 |
+| Brand Strategy & Identity Guidelines v0.4 (wording) | https://app.notion.com/p/4231bb1b70ea819eb9d1c4339acc35da |
+| Visual Brand Guide (palette, evidence-state colours) | https://app.notion.com/p/4231bb1b70ea819da1bdfb7e48eea1f2 |
 
 ## Hard deadlines (Netherlands time, Europe/Amsterdam)
 
@@ -29,6 +39,25 @@ About 30 working hours in total. When time runs short, follow the cut order belo
   generated or changed. The README's AI-use disclosure is built from it.
 - Planning notes, specs and prompts go in the repository (`docs/`).
 
+## Phase 0: kickoff gate (first hour, before any feature work)
+
+From Execution plan section 4. Establish what a valid entry is before committing to a router or
+integration. Do not start Phase 1 feature work until the builder has worked through this list.
+Do not assume or invent any answer: an item is done only when the builder records the answer
+(in `docs/kickoff-gate.md` or the Notion task "Kickoff gate: first-hour compliance check").
+
+- [ ] Classic track eligibility confirmed by ETHGlobal, given the disclosed pre-kickoff planning and branding work
+- [ ] Official deadline confirmed and the real working window calculated
+- [ ] Solo participation confirmed
+- [ ] Uniswap track requirements read: API, router version, required files and forms
+- [ ] Accepted deployment networks checked
+- [ ] Repository created at kickoff; commit history starts here
+- [ ] AI-use log started (`AI-USE.md`), so attribution is recorded as work happens
+- [ ] Video and judging requirements re-read
+
+Related open item on the Notion home page: disclose earlier conceptual, planning and branding work
+(retired and current visual concepts) to ETHGlobal and ask about Classic track eligibility.
+
 ## Build phases and gates
 
 Do not start a phase until the previous gate passes.
@@ -40,8 +69,18 @@ Do not start a phase until the previous gate passes.
 | 3. Product | 16 to 24 | Single screen; live simulation results; revocation flow; minimal agent loop; before-and-after replay; permission drift | End-to-end demo runs twice without manual fixes |
 | 4. Submit | 24 to 30 | Feature freeze; README; partner requirements; video; submission | Submitted by 16:00 Sunday |
 
-Router fallback: if the Uniswap API route fails by hour 4, switch to the single-swap router
-(any part of the Uniswap stack, v2/v3/v4, qualifies for the prize; the API is not required).
+Router fallback: if the Uniswap API route fails by hour 4, check the fallback against the Uniswap
+track rules, then switch to the single-swap router (any part of the Uniswap stack, v2/v3/v4,
+qualifies for the prize; the API is not required, per the prize text checked 2 December).
+
+**Uniswap exit condition:** if no qualifying Uniswap route fits the frozen scope, aim for general
+judging only, record that decision in `docs/decisions.md`, and do not spend a day forcing the
+integration.
+
+**End-of-Phase-1 decision point:** at the end of Phase 1, the builder decides whether live
+simulation on arbitrary (pasted) Safes stays in scope. It is the most original part and the first
+substantial thing to go. Record the decision in `docs/decisions.md`; do not make it on the
+builder's behalf.
 
 ## Definition of done (every item needs a passing test or visible evidence)
 
@@ -59,6 +98,23 @@ Router fallback: if the Uniswap API route fails by hour 4, switch to the single-
 - Scope of claim: name the inspected role and the block number read; check alternative authority
   paths where supported (Safe owners, enabled modules); list other roles and unsupported paths as
   outside the verified scope. Never present role-specific verification as wallet-wide assurance.
+
+## Evidence classification: three separate results
+
+Configuration matching and execution testing are separate findings. Neither implies the other,
+and the code, UI and README must keep them apart.
+
+| Result | Question | Possible outcomes |
+| --- | --- | --- |
+| 1. Configuration match | Does the live role configuration, read at a stated block, match the supported preset exactly? | matches preset / permission mismatch / unknown (unsupported or unreadable) |
+| 2. Execution-test evidence | For each positive and negative control, what happened when simulated or executed from the agent address? | authorized action succeeded / expected rejection (reason decoded and established) / unexpected success / inconclusive (cause not established) |
+| 3. Overall role verification | Is this inspected role a "verified bounded role"? | verified within scope / not verified |
+
+Overall role verification is "verified within scope" **only** when result 1 is "matches preset",
+every required test in result 2 has the expected outcome with an established reason, and the
+scope-of-claim checks are done. Any mismatch, unknown, unexpected success, inconclusive or missing
+evidence means "not verified". A matching configuration alone, or passing tests alone, never
+produces a verified result.
 
 ## Preset requirements (Uniswap)
 
@@ -99,6 +155,9 @@ function. Document the preset so it can be reused and compared byte-for-byte by 
 **Never cut:** positive and negative controls, exact-match verification, unknown handling, a
 working deployment, the video.
 
+The end-of-Phase-1 decision point above (arbitrary-Safe simulation) is taken before this cut order
+is needed; whatever level is kept, label it in the interface.
+
 ## Submission requirements
 
 - Public repository with steady commit history and planning notes.
@@ -106,10 +165,15 @@ working deployment, the video.
 - Uniswap prize: `FEEDBACK.md` in the repo; Uniswap Developer Feedback Form submitted with a link
   to it; README points to the exact contracts and lines.
 - ENS (only if kept): names resolve on Sepolia or Mainnet; live demo link.
+- Select up to three partner prizes, each with a clear explanation of the integration; every
+  required file and form for each selected prize complete.
 - Video: 2 to 4 minutes, own voice, at least 720p, no AI voiceover.
 
 ## Secrets and keys
 
 - Read secrets only from environment variables (see `.env.example`). Never print, log or commit them.
 - `.env` is git-ignored. Use throwaway keys funded only with demo amounts; never a personal wallet.
+- Anything prefixed `NEXT_PUBLIC_` is bundled into browser JavaScript and is public. Never put a
+  private key or an unrestricted RPC credential there: use a public endpoint or a browser-restricted
+  key (domain allowlist, rate limit), and keep privileged RPC URLs server-side.
 - Never broadcast a mainnet transaction without the builder's explicit go-ahead in the session.
