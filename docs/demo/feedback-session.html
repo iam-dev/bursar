@@ -42,11 +42,15 @@ body { background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--sa
 .source { font: 400 12px/1.5 var(--mono); color: var(--band-sub); overflow-wrap: anywhere; }
 main.wrap { padding-top: 28px; padding-bottom: 40px; display: flex; flex-direction: column; gap: 28px; }
 h2 { font: 600 13px/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--slate); margin: 0 0 10px; }
-.about { display: flex; flex-direction: column; gap: 12px; }
+.about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); gap: 24px; align-items: start; }
+.about-text { display: flex; flex-direction: column; gap: 12px; }
+.fit { margin: 0; }
+.fit svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+@media (max-width: 700px) { .about { grid-template-columns: 1fr; } .fit { max-width: 420px; } }
 .about h2 { margin: 0; }
 .lede { margin: 0; font: 600 26px/1.2 var(--sans); letter-spacing: -0.01em; text-wrap: balance; }
 .body { margin: 0; max-width: 65ch; }
-.steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; counter-reset: step; }
+.steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; counter-reset: step; }
 .steps li { counter-increment: step; border-top: 2px solid var(--rule); padding-top: 10px; display: flex; flex-direction: column; gap: 2px; }
 .steps b::before { content: "0" counter(step) " · "; color: var(--slate); font-weight: 500; font-variant-numeric: tabular-nums; }
 .steps span { color: var(--slate); font-size: 14px; }
@@ -90,16 +94,18 @@ dd { margin: 0; overflow-wrap: anywhere; }
 </div></header>
 <main class="wrap">
   <section class="about">
-    <h2>What is Bursar</h2>
-    <p class="lede">Know what your agent can do with your treasury.</p>
-    <p class="body">Giving an AI agent access to a treasury is easy. Knowing exactly what that agent is authorized to do is harder. Bursar inspects the permissions an agent's role holds on a Safe, tests whether the restrictions hold, and shows what is verified, inconclusive or unsupported.</p>
-    <ol class="steps">
-      <li><b>Inspect</b><span>What can the agent do, and how much can it spend?</span></li>
-      <li><b>Test</b><span>Do the restrictions hold, and for which reason was each attempt rejected?</span></li>
-      <li><b>Understand</b><span>What has been verified, and what has not?</span></li>
-    </ol>
-    <p class="stack"><span><b>Safe</b> holds the treasury</span><span><b>Zodiac Roles</b> defines and enforces the permissions</span><span><b>Bursar</b> inspects and tests one deployed role</span></p>
-    <p class="note">The agent is the demonstration. Permission verification is the product. Below: the testing step, on a local fork of Base.</p>
+    <div class="about-text">
+      <h2>What is Bursar</h2>
+      <p class="lede">Know what your agent can do with your treasury.</p>
+      <p class="body">Giving an AI agent access to a treasury is easy. Knowing exactly what that agent is authorized to do is harder. Bursar inspects the permissions an agent's role holds on a Safe, tests whether the restrictions hold, and shows what is verified, inconclusive or unsupported.</p>
+      <ol class="steps">
+        <li><b>Inspect</b><span>What can the agent do, and how much can it spend?</span></li>
+        <li><b>Test</b><span>Do the restrictions hold, and for which reason was each attempt rejected?</span></li>
+        <li><b>Understand</b><span>What has been verified, and what has not?</span></li>
+      </ol>
+      <p class="note">The agent is the demonstration. Permission verification is the product. Below: the testing step, on a local fork of Base.</p>
+    </div>
+    <figure class="fit"><svg xmlns="http://www.w3.org/2000/svg" width="760" height="580" viewBox="0 0 760 580" role="img"><rect width="760" height="580" rx="18" fill="#f7f9fa"/><text x="40" y="47" font-family="Arial,sans-serif" font-size="28" fill="#172b35" font-weight="700">Where Bursar fits</text><rect x="75" y="75" width="610" height="125" rx="12" fill="#ffffff" stroke="#cbd5da"/><text x="100" y="104" font-family="Arial,sans-serif" font-size="14" fill="#526773" font-weight="700">CUSTODY</text><text x="100" y="139" font-family="Arial,sans-serif" font-size="28" fill="#172b35" font-weight="700">Safe</text><text x="100" y="171" font-family="Arial,sans-serif" font-size="19" fill="#172b35" font-weight="400">Holds treasury assets</text><path d="M380 200 v23 m-7 -7 l7 7 7 -7" fill="none" stroke="#718590" stroke-width="2"/><rect x="75" y="230" width="610" height="125" rx="12" fill="#ffffff" stroke="#cbd5da"/><text x="100" y="259" font-family="Arial,sans-serif" font-size="14" fill="#526773" font-weight="700">AUTHORIZATION</text><text x="100" y="294" font-family="Arial,sans-serif" font-size="28" fill="#172b35" font-weight="700">Zodiac Roles</text><text x="100" y="326" font-family="Arial,sans-serif" font-size="19" fill="#172b35" font-weight="400">Defines and enforces permissions</text><path d="M380 355 v23 m-7 -7 l7 7 7 -7" fill="none" stroke="#718590" stroke-width="2"/><rect x="75" y="385" width="610" height="125" rx="12" fill="#e6f4f1" stroke="#168476"/><text x="100" y="414" font-family="Arial,sans-serif" font-size="14" fill="#526773" font-weight="700">VERIFICATION</text><text x="100" y="449" font-family="Arial,sans-serif" font-size="28" fill="#126c60" font-weight="700">Bursar</text><text x="100" y="481" font-family="Arial,sans-serif" font-size="19" fill="#172b35" font-weight="400">Inspect · Test · Understand</text><text x="40" y="557" font-family="Arial,sans-serif" font-size="16" fill="#526773" font-weight="400">Conceptual relationship — not transaction execution order.</text></svg></figure>
   </section>
   <section>
     <h2>Experimental fixture policy</h2>

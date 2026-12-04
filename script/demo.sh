@@ -56,9 +56,12 @@ if $HTML; then
   [ "$MODE" = recorded ] || die "--html uses the recorded records only"
   meta=$(jq -n --arg e "$EVIDENCE" --arg b "$BUDGET" --arg a "$AMOUNT" '{evidence:$e, budget:$b, amountIn:$a}')
   slim=$(jq -c 'map(del(.calldata, .rolesCalldata))' <<<"$records")
-  DATA="$slim" META="$meta" awk '
+  FIT=docs/assets/where-bursar-fits.svg   # the README's "Where Bursar fits" figure, embedded unchanged
+  [ -f "$FIT" ] || die "missing $FIT"
+  DATA="$slim" META="$meta" FITSVG="$(cat "$FIT")" awk '
     /\/\*RECORDS\*\//  { sub(/\/\*RECORDS\*\/\[\]/, ENVIRON["DATA"]) }
     /\/\*META\*\//     { sub(/\/\*META\*\/\{\}/, ENVIRON["META"]) }
+    /<!--WHERE_BURSAR_FITS-->/ { i = index($0, "<!--WHERE_BURSAR_FITS-->"); $0 = substr($0, 1, i - 1) ENVIRON["FITSVG"] substr($0, i + 24) }
     { print }' "$TEMPLATE" > "$PAGE"
   echo "wrote $PAGE"; exit 0
 fi
