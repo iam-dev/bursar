@@ -33,7 +33,7 @@ script/simulate.sh --selftest # no upstream RPC needed
 ```
 
 Run on 4 December with forge and anvil 1.5.1-stable, solc 0.8.28, from `forge clean`: 54 tests
-passed; `simulate.sh` was run three times with identical outcomes (the simulation block number and
+passed; `simulate.sh` was run twice with identical outcomes (the simulation block number and
 hash differ per run, as explained in 5.5).
 
 ## 5.1 Baseline
