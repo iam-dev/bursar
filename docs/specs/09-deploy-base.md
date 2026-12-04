@@ -1,139 +1,242 @@
 # #9 Deploy the supported Safe and Roles configuration (spec)
 
-Fri 4 December 2026, about 23:59, drafted by Claude Code. **Status: draft, awaiting the builder's
-approval and five decisions (section "Decisions for the builder").** Issue:
-[#9](https://github.com/iam-dev/bursar/issues/9). Branch: `task/9-deploy` (push needs the
-builder's permission).
+Drafted Fri 4 December 2026, about 23:59, by Claude Code. Amended Sat 5 December, about 00:30,
+after the builder forwarded an independent ChatGPT review of the draft at `6d45522` (verdict:
+conditional approval, seven required amendments F1 to F7; section "Review amendments" maps each
+to its place here). **Status: conditionally approved. 9.1 may be implemented; 9.2 waits for the
+builder's two public addresses; nothing may be broadcast.** Issue:
+[#9](https://github.com/iam-dev/bursar/issues/9). Branch: `task/9-deploy`.
 
 **Goal:** one demo Safe on Base mainnet with a Roles v2.1.1 module and the #7 preset applied,
 deployed reproducibly, with every address, transaction hash and check recorded, so that #10 has a
-real role to inspect.
+real role to inspect. The aim is one reproducible, inspectable deployment of eleven transactions,
+not a general deployment framework.
 
-**Nothing in this spec authorises a broadcast.** A public-chain transaction is sent only after
-the builder's explicit go-ahead in the session, given after reading the dry-run output (9.2).
+**Nothing in this spec authorises a broadcast.** A Base mainnet transaction is sent only after
+the builder's separate, explicit authorization of one reviewed deployment manifest, identified by
+its hash (9.3). The builder signs locally. This cloud session never holds a signing key.
 
 ## "Done when" (Notion, issue #9)
 
 > Demo Safe live on the accepted network with the preset applied and addresses recorded.
 
-Additional criteria on the issue (3 and 4 December): transaction hashes, contract versions and
-reproducible instructions recorded; the five preconditions of the preset checked and recorded
-before the owner calls (fresh role key, allowance key not shared, agent without other authority,
-agent is an externally owned account, module wiring); the six owner calls applied in the order of
-`ownerCalls`, membership last; an unexpected existing grant stops the deployment.
+Additional criteria on the issue (3 and 4 December), kept as they are: transaction hashes,
+contract versions and reproducible instructions recorded; the five preconditions of the preset
+checked and recorded before the owner calls (fresh role key, allowance key not shared, agent
+without other authority, agent is an externally owned account, module wiring); the six owner calls
+applied in the order of `ownerCalls`, membership last; an unexpected existing grant stops the
+deployment.
+
+## Decisions (builder, via the forwarded review, 5 December)
+
+| # | Decision | Value |
+| --- | --- | --- |
+| 1 | Who broadcasts | The builder, locally. Keys in the cloud session are removed from scope. |
+| 2 | Owner and agent | Two distinct throwaway externally owned accounts, generated and held by the builder. **Public addresses still to be supplied**; the review's two placeholders were not filled in. |
+| 3 | Demo funds | 0.03 WETH, transferred to the Safe last. |
+| 4 | Preset parameters | `demoParams()` unchanged: role key `keccak256("bursar.spike4.agent")`, allowance key `keccak256("bursar.spike4.WETH")`, WETH to USDC, fee 500, floor 1,000 USDC per WETH, one-off authorized input 0.05 WETH. |
+| 5 | Permit2 expiry | 30 days, resolved once into an absolute timestamp in the manifest. |
+| 6 | Branch | `task/9-deploy` may be created and pushed. |
+
+The authorized input (0.05 WETH) is not the Safe's balance (0.03 WETH). WETH added to the Safe
+later becomes spendable under whatever authorization remains. 0.03 WETH covers three 0.01 WETH
+swaps in input terms, gas aside, if the market allows them to execute.
 
 ## Not in scope
 
 - The inspector (#10), the interface, the agent loop, revocation (#13).
-- Any change to the preset or to `src/presets/`. The deployed parameters are `demoParams()`
-  unchanged, so the inspector compares against the documented demonstration values.
-- A second network. Base Sepolia does not have the same Roles, router and pool addresses the
-  preset names; the rehearsal is a fork of Base mainnet instead (9.2).
-- Contract verification on Basescan: Bursar deploys no contract of its own. The Safe and the Roles
-  module are proxies of already deployed singletons, created through their factories.
-- Periodic allowances and a second role (tested in #8, not supported).
+- Any change to the preset or to `src/presets/`.
+- A second network; periodic allowances; a second role; new Bursar contracts.
+- Contract verification on Basescan: Bursar deploys no contract of its own.
+- **A positive-control swap on Base mainnet.** The live allowance and funds are kept for the
+  inspector and the demonstration. The positive control runs on the rehearsal fork only.
+- **Automatic recovery or resumption** of a partly completed deployment (F2).
+- Signing keys in the cloud session, in a `.env` file read by the deployment tool, or on a
+  command line.
 
-## What is deployed
+## The eleven transactions
 
-| Step | Transaction | Sender |
+All sent by the owner key. Order unchanged from the draft; funding is last, so no demo funds are
+in the Safe before the permission checks pass.
+
+| # | Transaction | Check after it (at that block) |
 | --- | --- | --- |
-| 1 | `SafeProxyFactory.createProxyWithNonce` (Safe 1.4.1 L2 singleton, one owner, threshold 1) | owner key |
-| 2 | `ModuleProxyFactory.deployModule` (Roles v2.1.1 mastercopy; owner = avatar = target = the Safe) | owner key |
-| 3 | Safe: `enableModule(roles)` | owner key, as Safe transaction |
-| 4 to 9 | Safe: the six `ownerCalls(demoParams(), roles, agent, expiry)` in order (ERC-20 approval to Permit2, Permit2 approval to the router, `setAllowance`, `scopeTarget`, `scopeFunction`, `assignRoles` last) | owner key, as Safe transactions |
-| 10, 11 | wrap ETH and transfer WETH to the Safe (demo funds) | owner key |
+| 1 | `SafeProxyFactory.createProxyWithNonce` (Safe 1.4.1 L2 singleton, owners = [owner], threshold 1, fallback handler as in the tests) | code at the predicted address; proxy points at the singleton; owners, threshold; no module, no guard; fallback handler as expected |
+| 2 | `ModuleProxyFactory.deployModule` (Roles v2.1.1 mastercopy; owner = avatar = target = the Safe) | code at the predicted address equals the minimal proxy of the mastercopy; owner, avatar, target |
+| 3 | Safe `enableModule(roles)` | module list is exactly [roles] |
+| 4 | Safe: WETH `approve(Permit2, 0.05)` | ERC-20 allowance |
+| 5 | Safe: Permit2 `approve(WETH, router, 0.05, expiry)` | Permit2 amount, expiry, nonce |
+| 6 | Safe: Roles `setAllowance` (0.05, no refill) | the five-field allowance record |
+| 7 | Safe: Roles `scopeTarget(roleKey, router)` | none readable; evidence is the event |
+| 8 | Safe: Roles `scopeFunction` (the twelve-node tree) | none readable; evidence is the event. Then the **pre-membership gate** below |
+| 9 | Safe: Roles `assignRoles(agent)`, last permission transaction | agent not a Safe owner, not a Safe module; agent has no code |
+| 10 | WETH `deposit` of 0.03 ETH by the owner | owner's WETH balance |
+| 11 | WETH `transfer(safe, 0.03)` | Safe WETH balance equals 0.03 |
 
-Addresses of the singletons, factories, router, Permit2 and tokens are the constants in
-`src/config/BaseAddresses.sol`, already used by every fork test. Parameters: role key
-`keccak256("bursar.spike4.agent")`, allowance key `keccak256("bursar.spike4.WETH")`, WETH to USDC,
-fee 500, floor 1,000 USDC per WETH, budget 0.05 WETH, one-off allowance, Permit2 expiry 30 days
-after deployment. Eleven transactions from one throwaway key; no batching, so each step has its
-own hash and can be checked on its own.
+Safe transactions 3 to 9 use the owner's pre-validated signature (r = owner, s = 0, v = 1), valid
+because the owner is the sender. All calldata is therefore fixed before anything is signed.
 
-## Approach
+**Safe execution success (F4).** For each of transactions 3 to 9 the tool requires, in this
+order: receipt status 1; an `ExecutionSuccess` log emitted by the Safe in that receipt; no
+`ExecutionFailure` log; the state check of the table. Any miss stops the run. (With `safeTxGas`
+and `gasPrice` zero, Safe 1.4.1 also reverts the outer transaction when the inner call fails;
+the event check does not rely on that.)
 
-Two options were considered for who sends the transactions.
+**Pre-membership gate (F6), after transaction 8 and before 9**, all read at one block: Safe
+owners = [owner], threshold 1, complete module list = [roles], guard slot empty, fallback handler
+as expected; Roles owner = avatar = target = the Safe; the agent has no default role on the
+module and is not an enabled module of it; the Roles events since the module's creation block
+are exactly the expected set (setup events, then `SetAllowance`, `ScopeTarget`, `ScopeFunction`),
+so no other role, member or grant was added; the agent address has no code at that block. The
+agent's lack of code is recorded as an observation at a block. That the agent is an
+independently generated key held by the builder is the builder's statement, recorded as such.
 
-- **A (recommended): the builder runs the script on their own machine.** The keys stay in the
-  builder's local `.env`. This cloud session has no keys (none of `OWNER_PRIVATE_KEY`,
-  `AGENT_PRIVATE_KEY`, `BASE_RPC_URL` is set here) and its environment variables are stored in
-  plain text, so a private key does not belong in it. Claude Code writes the script, the fork
-  tests and the rehearsal; the builder runs one command and pastes the output file back.
-- **B: keys as environment variables of the cloud session.** Fewer steps for the builder, but a
-  funded key in a cloud environment's settings. Not recommended; only on the builder's decision.
+## Tool
 
-Design, for either option:
+`script/DeployBase.s.sol` holds the plan and every check in Solidity, so the fork tests run the
+same code. `script/deploy-base.sh` is the only supported entry point and has four modes, never
+inferred from the environment:
 
-- `script/DeployBase.s.sol`: `plan()` (no broadcast: computes the Safe and module addresses, runs
-  the pre-checks, prints every call) and `run()` (pre-checks, the eleven transactions, post-checks,
-  writes the record). `script/DeployFixture.s.sol` and the simulator are not edited.
-- `script/deploy-base.sh`: the only supported way to start it. Modes `--rehearse` (local anvil
-  fork of Base at the latest block, same script, same addresses, impersonated owner: no key
-  needed), `--plan` (read-only against Base) and `--broadcast` (asks the operator to type the
-  predicted Safe address before sending; refuses if the chain is not 8453, if a pre-check fails
-  or if the owner's balance does not cover funds plus gas).
-- **Pre-checks (stop on any failure, change nothing):** chain ID 8453; code present at every
-  constant address; Roles mastercopy code hash equals the one the fork tests ran against
-  (recorded); predicted Safe and module addresses have no code (so the module, role key and
-  allowance key are new: no earlier grant, member or allowance can exist on it); the agent address
-  has no code, differs from the owner and is not the zero address; pool price at the current block
-  is above the 1,000 USDC floor (otherwise the positive control could not execute).
-- **Post-checks, read at one stated block:** Safe owners = [owner], threshold 1, modules =
-  [roles]; module owner, avatar and target = the Safe; module is a proxy of the mastercopy;
-  `allowances(key)` equals the literal record; both approvals equal the budget with the expected
-  expiry; the agent is not a Safe owner and not an enabled module; the transactions' logs contain
-  exactly the five Roles events of #7 (`PresetLiterals`), which is the "granted" evidence.
-- **Record:** `deployments/base-mainnet.json` (addresses, keys, parameters, the eleven hashes and
-  blocks, the block of the post-checks, mastercopy code hash, tool versions, commit) and
-  `docs/deployments/base-mainnet.md` (the same in words, with the reproduce instructions).
+| Mode | RPC | Signer | What it does |
+| --- | --- | --- | --- |
+| `--plan` | `BASE_RPC_URL`, read-only | none | writes the manifest (below) and prints its hash |
+| `--rehearse <manifest>` | its own anvil on loopback, forked from `BASE_RPC_URL` at the latest block | none: anvil impersonation of the owner address. **Refuses to start if any signing variable is set** (`OWNER_PRIVATE_KEY`, `AGENT_PRIVATE_KEY`, `ETH_KEYSTORE_ACCOUNT`, `ETH_PASSWORD`, `ETH_FROM`) | sends the manifest's eleven transactions with every check, then the positive control, writes `docs/deployments/base-mainnet-rehearsal.txt` |
+| `--broadcast <manifest> <manifest-hash>` | `DEPLOY_RPC_URL` (must not be loopback) and `TRUSTED_BASE_RPC_URL` (a second, independent provider) | an encrypted local Foundry keystore (`--account`, password asked interactively) | the pre-checks, a typed confirmation of the manifest hash, then the eleven transactions one at a time with the check after each |
+| `--verify <record>` | any read-only Base RPC | none | repeats the read-back from the record at one stated block |
 
-The post-checks are deployment acceptance for #9. They are **not** the inspector and give no
-"matches preset" result: that is #10, which reads the role without trusting this record.
+**Network identity (F1).** Chain ID 8453, code hashes and predicted addresses are the same on any
+fork of Base, so none of them, and no typed confirmation, shows that an endpoint is Base mainnet.
+The draft's claim to the contrary is withdrawn. What the tool does instead: rehearsal and
+broadcast use different variables and the rehearsal mode cannot reach a signing key; `--broadcast`
+refuses a loopback URL and a node that answers `anvil_nodeInfo`; and it compares chain ID and the
+hash of one recent block between `DEPLOY_RPC_URL` and `TRUSTED_BASE_RPC_URL`, stopping on a
+difference. **Limit:** this raises the bar only. An RPC endpoint cannot be authenticated from
+inside the tool; the builder chooses two providers they trust.
 
-## Decisions for the builder
+**Manifest (F3).** `--plan` writes `deployments/base-mainnet.manifest.json` once: chain ID and
+network name; owner and agent; the Safe salt nonce and the module salt; predicted Safe and Roles
+addresses; the preset parameters; the Permit2 expiry as an absolute timestamp; the eleven calls
+in order (target, value, calldata, gas limit); the funding amount; the fee cap per gas and the
+resulting maximum L2 gas spend; the source commit. Its hash is `keccak256` of the ABI encoding of
+those fields, computed in Solidity. `--rehearse` and `--broadcast` take the file, rebuild the plan
+from its inputs, and stop unless the rebuilt calls and hash equal the file's; they never
+recompute the expiry or anything else from the clock. `--broadcast` also needs the hash as an
+argument and stops unless `src/`, `script/`, `lib/` and `foundry.toml` are unchanged since the
+manifest's commit. The builder authorizes one hash. A changed parameter means a new plan, a new
+rehearsal and a new authorization.
 
-1. **Who broadcasts:** option A (recommended) or B.
-2. **Addresses:** the owner address and the agent address (addresses only, never keys). Both
-   throwaway, as CLAUDE.md requires. The agent needs a little ETH for gas later (#12, #14), not
-   for #9.
-3. **Demo funds in the Safe:** how much WETH. Recommended 0.03 WETH: enough for the positive
-   control and the agent's swap at 0.01 WETH each with one spare; below the 0.05 budget, which is
-   fine (the budget is a limit, not a balance). Real funds: the builder's amount decides.
-4. **Parameters unchanged:** confirm `demoParams()` as is, including the role-key name
-   "bursar.spike4.agent" and the 1,000 USDC floor. Changing any of them is a change under
-   `src/presets/` and to the #7 literals, which this spec does not propose.
-5. **Permit2 expiry:** 30 days after deployment (recommended; covers judging), or another period.
+**Cost.** The gas limits are fixed per transaction in the manifest; maximum L2 spend = sum of
+limits x fee cap, enforced by the flags on each send. The L1 data fee on Base is charged
+separately and is not capped by those flags: the plan reports an estimate from the chain's gas
+price oracle, labelled as an estimate. The pre-check requires the owner's balance to cover
+funding + maximum L2 spend + twice that estimate.
+
+**Pre-checks (stop on any failure, send nothing).**
+
+- Chain ID 8453 and the two-endpoint comparison above.
+- Dependency fingerprints (F5), expected values taken from the pinned fork block the tests ran
+  against, observed values recorded at the pre-check block:
+
+  | Dependency | Checked |
+  | --- | --- |
+  | Safe L2 singleton | address, code hash, `VERSION()` = 1.4.1 |
+  | Safe proxy factory | address, code hash, proxy creation code hash |
+  | Safe fallback handler | address, code hash |
+  | Roles mastercopy | address, code hash |
+  | Module proxy factory | address, code hash |
+  | Universal Router | address, code hash (version 2.1.2 by the address record of #4) |
+  | Permit2 | address, code hash |
+  | WETH | address, code hash, decimals 18 |
+  | USDC | address, proxy code hash, implementation address and its code hash, decimals 6 |
+  | Pool | address = `factory.getPool(WETH, USDC, 500)`, token0, token1, fee, code hash |
+
+  A proxy's own code hash and its implementation's identity are recorded separately. These checks
+  show the dependencies are the ones the tests ran against at the pinned block. They are not a
+  source-to-bytecode claim (#37 stays open).
+- Predicted Safe and module addresses have no code and nonce 0.
+- Agent: not zero, not the owner, not the predicted Safe or module, no code.
+- Owner balance (above).
+- Pool spot price above the floor, **and (F7)** a simulated 0.01 WETH positive control: in
+  `--rehearse` it is executed on the fork through the deployed role (input, USDC received,
+  effective price, block, result recorded). The 1,000 USDC floor is the owner's lower bound on
+  the price per hop. It is not slippage protection and not protection against trading losses.
+
+**On any failure after the first transaction (F2):** stop; send nothing more; keep every
+confirmed hash and receipt in `deployments/base-mainnet.partial.json`; print which steps
+completed and the state read at the last block. The tool has no resume mode and never repeats an
+owner call: a repeated `setAllowance` or approval could restore authorized input an agent had
+already used. `--broadcast` refuses to start when the predicted Safe already has code. Recovery
+transactions, or a new salt, need the builder's separate approval and a new manifest.
+
+**Read-back and record.** After transaction 11 the tool reads everything at one block (number,
+hash, timestamp recorded) and writes `deployments/base-mainnet.json`:
+
+| Group | Fields |
+| --- | --- |
+| Network | chain ID, name |
+| Build | commit, forge and solc versions |
+| Deployment | Safe, Roles, owner, agent |
+| Dependencies | addresses, versions, expected and observed code hashes |
+| Parameters | role key, allowance key, pair, fee, floor, authorized input |
+| Allowance | the five-field Roles record |
+| Approvals | ERC-20 allowance; Permit2 amount, expiry, nonce |
+| Transactions | the eleven hashes, receipt status, block number, block hash, gas used, fee |
+| Permission evidence | per Roles event: emitter, transaction hash, log index, topic |
+| Read-back | block number, block hash, timestamp |
+| Funding | expected and observed Safe WETH balance |
+| Approval | manifest hash |
+
+Integers that can exceed 2^53 are written as decimal strings. No key, password, keystore path or
+RPC URL is written to any file or printed; the scripts do not use `set -x`.
+
+The read-back is deployment acceptance for #9. It is **not** the inspector and gives no "matches
+preset" result: #10 reads the chain itself and must not treat this record, or a matching
+condition-tree fingerprint, as evidence of the live configuration. It is also configuration
+evidence on a public chain only; the execution-test evidence of #9 comes from the local fork.
+
+## Key handling
+
+| Place | Allowed |
+| --- | --- |
+| Claude Code cloud session | public addresses, read-only RPC, fork rehearsal |
+| Builder's machine | signing, with an encrypted Foundry keystore (`cast wallet import`), password typed at the prompt |
+| Repository, Notion, chat | public addresses, hashes, records. Never a key or seed phrase |
+
+The owner needs ETH for 0.03 funding plus gas. The agent needs no ETH for #9.
 
 ## Subtasks
 
 | # | Subtask | Done when | Verify |
 | --- | --- | --- | --- |
-| 9.0 | Spec and decisions | this file approved; the five decisions recorded in `docs/decisions.md` | builder approval in the session |
-| 9.1 | Script and fork tests | `script/DeployBase.s.sol`, `script/deploy-base.sh`; `test/DeployBase.t.sol` runs the same steps on the pinned fork and asserts the post-checks against the #7 literals, the five Roles logs, a positive control swap through the deployed role, and that each pre-check stops the run (code at the predicted address, agent with code, agent = owner, floor above the pool price) | `forge test --match-contract DeployBaseTest -vv` |
-| 9.2 | Rehearsal | `script/deploy-base.sh --rehearse` with the builder's two addresses on a fork of Base at the latest block: all checks pass; the plan (addresses, calls, estimated gas and cost) saved as `docs/deployments/base-mainnet-rehearsal.txt` | the command; the builder reads the file |
-| 9.3 | Broadcast | **only after the builder's explicit go-ahead in the session.** Eleven transactions confirmed; the script's post-checks pass | `script/deploy-base.sh --broadcast`, run by the builder (option A) |
-| 9.4 | Record and independent read-back | `deployments/base-mainnet.json` and `docs/deployments/base-mainnet.md` committed; `script/deploy-base.sh --verify` repeats the post-checks from the record through a read-only RPC at a stated block, from this session | the command, block number shown |
-| 9.5 | `FEEDBACK.md` | the lines "no public-chain deployment yet" updated to name the deployment and its record; no other change (maintenance rule) | `script/check-feedback.sh` |
-| 9.6 | Result and mirroring | result in `docs/deployments/base-mainnet.md` maps the "done when" and each criterion to its evidence; `.env.example` comment for `NEXT_PUBLIC_DEMO_SAFE_ADDRESS`; `AI-USE.md`; checklist on issue #9 and the Notion task; full suite, simulator and signed controls unchanged; pull request | `forge fmt --check && forge clean && forge test` |
+| 9.0 | Spec, amendments and decisions | this file amended and approved; decisions in `docs/decisions.md`; checklist on issue #9 and the Notion task | builder approval in the session |
+| 9.1 | Script and fork tests | `script/DeployBase.s.sol`, `script/deploy-base.sh`; `test/DeployBase.t.sol` on the pinned fork: the plan's eleven calls produce the expected state, logs and literals of #7; a 0.01 WETH positive control through the deployed role; the manifest hash changes with every input; each pre-check stops the run (code at a predicted address, agent with code, agent = owner, floor above the pool price, a changed dependency code hash); a failing Safe inner call is detected; an unexpected Roles event fails the pre-membership gate; the fingerprints match at the pinned block | `forge test --match-contract DeployBaseTest -vv` |
+| 9.2 | Plan and rehearsal | with the builder's two addresses: `--plan` writes the manifest; `--rehearse` passes every check and the positive control; `docs/deployments/base-mainnet-rehearsal.txt` holds the manifest hash, all check results, predicted addresses, estimated cost, maximum authorized spend and the local command | the two commands; the builder reads the file |
+| 9.3 | Broadcast | **only after the builder's explicit authorization of the manifest hash.** Run by the builder locally; eleven transactions confirmed, each with its check | `script/deploy-base.sh --broadcast <manifest> <hash>` |
+| 9.4 | Record and independent read-back | `deployments/base-mainnet.json` and `docs/deployments/base-mainnet.md` committed; `--verify` repeats the read-back from this session at a stated block | the command, block number shown |
+| 9.5 | `FEEDBACK.md` | the "no public-chain deployment yet" lines name the deployment and its record, and keep public-chain configuration evidence apart from fork execution evidence; no other change | `script/check-feedback.sh` |
+| 9.6 | Result and mirroring | `docs/deployments/base-mainnet.md` maps the "done when" and each criterion to its evidence; `.env.example`; `AI-USE.md`; checklists; full suite, simulator and signed controls unchanged; pull request | `forge fmt --check && forge clean && forge test` |
 
-## Review focus
+## Review amendments
 
-1. **A partly completed deployment** (a transaction fails or the machine stops after step 5). The
-   script must be resumable or must refuse cleanly: `run()` detects an existing Safe at the
-   predicted address and continues only from a state it recognises; otherwise it stops. Tested in 9.1.
-2. **Wrong chain or wrong RPC.** Chain ID is checked, and the code hash of the mastercopy, so a
-   fork or another chain with the same ID is at least detected by `--broadcast` asking for the
-   typed address.
-3. **Front-running the factory calls.** The Safe address depends on the initializer and salt; a
-   third party creating it first gets a Safe with the same owner. The module address likewise.
-   The post-checks would still pass or fail on facts; recorded as a limit.
-4. **Key handling.** The script reads the owner key from the environment through forge's
-   `--private-key`/env mechanism and never prints it; the record contains addresses only.
-5. **Market moves between rehearsal and broadcast.** The floor check is repeated at broadcast.
+| Finding | Where it is met |
+| --- | --- |
+| F1 wrong-chain claim | "Network identity"; separate variables; rehearsal refuses signing variables |
+| F2 partial deployment | "On any failure"; no resume mode; "Not in scope" |
+| F3 frozen plan | "Manifest" |
+| F4 Safe execution success | "Safe execution success" |
+| F5 fingerprints | pre-check table |
+| F6 freshness and other authority paths | "Pre-membership gate" |
+| F7 swap viability | positive control on the rehearsal fork |
+| Funds last; evidence fields; keystore; one block | the transaction table; "Read-back and record"; "Key handling" |
 
 ## Limits known in advance
 
 - A 1-of-1 Safe owned by a throwaway key is a demonstration setup, not a recommendation.
+- No endpoint authentication (see "Network identity").
+- Front-running the factory calls: a third party creating the predicted Safe first gets a Safe
+  with the same owner and setup; the checks after transactions 1 and 2 read the facts either way.
+- `scopeTarget` and `scopeFunction` leave no state Bursar reads back in #9; their evidence is the
+  event log. Reading the stored role is #10.
 - The record states what was deployed and read at given blocks. It is not a configuration match
   and not an overall role verification.
 - Real funds, small amounts. Bursar does not protect against trading losses.

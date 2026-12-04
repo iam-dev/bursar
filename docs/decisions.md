@@ -274,3 +274,34 @@ library for the two fork scripts, moving base contracts into `test/utils/`) stay
 
 Next, after the builder merges: #9 (deployment), #10 (inspector) and the functional
 demonstration. Deployment fingerprints are established from the final merged revision.
+
+## 5 December 2026: #9 deployment spec conditionally approved; decisions and safeguards
+
+The builder forwarded an independent ChatGPT review of the #9 spec draft (`6d45522`): conditional
+approval, with seven required amendments. Claude Code amended `docs/specs/09-deploy-base.md`
+accordingly. The review's own "response to Claude Code" was forwarded with its two address
+placeholders unfilled, so the addresses are still open.
+
+- **Who broadcasts:** the builder, locally, signing with an encrypted Foundry keystore. No signing
+  key is placed in the cloud session; that option is removed from the spec.
+- **Owner and agent:** two distinct throwaway externally owned accounts generated and held by the
+  builder. **Public addresses not yet supplied**; the rehearsal (9.2) waits for them.
+- **Demo funds:** 0.03 WETH, transferred last. **Preset:** `demoParams()` unchanged (authorized
+  input 0.05 WETH one-off, floor 1,000 USDC per WETH). **Permit2 expiry:** 30 days, fixed as an
+  absolute timestamp in the deployment manifest.
+- **Branch:** `task/9-deploy` may be created and pushed.
+- **Safeguards added to the spec:** the wrong-chain claim withdrawn (chain ID, code hashes and a
+  typed address do not identify Base mainnet; separate rehearsal and broadcast configuration and a
+  two-endpoint comparison instead, with the stated limit that an endpoint cannot be
+  authenticated); no automatic recovery (stop, keep receipts, report; recovery or a new salt needs
+  separate approval); one hashed deployment manifest that rehearsal and broadcast both bind to;
+  Safe execution success checked by event and state, not by receipt status alone; dependency
+  fingerprints expected and observed; a pre-membership gate on Safe and Roles state; a positive
+  control executed on the rehearsal fork; funds last; a wider deployment record with large
+  integers as strings.
+- **Authorization:** 9.1 may be implemented; 9.2 may be rehearsed once the addresses are supplied.
+  **No Base mainnet broadcast is authorized.** After the rehearsal the builder reviews the
+  manifest, its hash, the check results, predicted addresses, estimated cost and maximum spend,
+  and gives a separate explicit authorization. No positive-control swap on mainnet in #9.
+- No further refactoring or scope change. #10 stays independent of the deployment record.
+  `FEEDBACK.md` gets the deployment status only.
