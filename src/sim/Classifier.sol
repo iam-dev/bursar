@@ -70,6 +70,11 @@ enum Field {
     HopFloor,
     // #6: appended, so the numbers of the first four stay as recorded in #5
     AmountIn,
+    // Word-level only: the first path word holds the input token (20 bytes), the fee (3 bytes) and
+    // the first 9 bytes of the output token. A difference in this word attributes a rejection to
+    // the path word, not to one of those components. Which component changed is established by
+    // the caller (in #6, the typed builders and the component assertions in the tests), so this
+    // is not enough for attributing arbitrary calldata.
     PathHead,
     PayerIsUser,
     Commands

@@ -9,7 +9,10 @@ import {Status} from "../interfaces/IRoles.sol";
 ///
 /// Sources, pinned:
 /// - Zodiac Roles, gnosisguild/zodiac-modifier-roles @ 6ccfb2c63f35c661859467fe42c49bf879420edd
-///   (packages/evm, version 2.1.1): Roles.sol, PermissionChecker.sol, Types.sol.
+///   (packages/evm, version 2.1.1): Roles.sol, PermissionChecker.sol, Types.sol, Decoder.sol.
+///   CalldataOutOfBounds() is Decoder.sol line 12, raised by Decoder.word (line 190) when a word
+///   is read beyond the calldata. It names a decoder rejection of malformed calldata; it is not a
+///   permission condition, so the Classifier never turns it into an expected rejection (#6.7).
 ///   NotAuthorized(address) comes from zodiac-core's Modifier (observed on the fork in #4.5).
 /// - Uniswap/universal-router @ 3be05ae044039af7610414da0ac36e4944eea566:
 ///   interfaces/IUniversalRouter.sol, base/Dispatcher.sol, modules/uniswap/v3/V3SwapRouter.sol,
@@ -24,6 +27,7 @@ library KnownErrors {
     bytes4 internal constant MODULE_TRANSACTION_FAILED = bytes4(keccak256("ModuleTransactionFailed()"));
     bytes4 internal constant FUNCTION_SIGNATURE_TOO_SHORT = bytes4(keccak256("FunctionSignatureTooShort()"));
     bytes4 internal constant MALFORMED_MULTI_ENTRYPOINT = bytes4(keccak256("MalformedMultiEntrypoint()"));
+    bytes4 internal constant CALLDATA_OUT_OF_BOUNDS = bytes4(keccak256("CalldataOutOfBounds()"));
 
     // --- Universal Router 2.1.2 (downstream layer) ---
     bytes4 internal constant EXECUTION_FAILED = bytes4(keccak256("ExecutionFailed(uint256,bytes)"));
@@ -61,6 +65,7 @@ library KnownErrors {
         if (s == MODULE_TRANSACTION_FAILED) return ("ModuleTransactionFailed", 0);
         if (s == FUNCTION_SIGNATURE_TOO_SHORT) return ("FunctionSignatureTooShort", 0);
         if (s == MALFORMED_MULTI_ENTRYPOINT) return ("MalformedMultiEntrypoint", 0);
+        if (s == CALLDATA_OUT_OF_BOUNDS) return ("CalldataOutOfBounds", 0);
         if (s == EXECUTION_FAILED) return ("ExecutionFailed", type(uint256).max);
         if (s == TRANSACTION_DEADLINE_PASSED) return ("TransactionDeadlinePassed", 0);
         if (s == LENGTH_MISMATCH) return ("LengthMismatch", 0);
@@ -82,7 +87,7 @@ library KnownErrors {
     /// @dev Errors that Roles (or the zodiac Modifier under it) raises itself.
     function isRolesError(bytes4 s) internal pure returns (bool) {
         return s == CONDITION_VIOLATION || s == NO_MEMBERSHIP || s == NOT_AUTHORIZED || s == MODULE_TRANSACTION_FAILED
-            || s == FUNCTION_SIGNATURE_TOO_SHORT || s == MALFORMED_MULTI_ENTRYPOINT;
+            || s == FUNCTION_SIGNATURE_TOO_SHORT || s == MALFORMED_MULTI_ENTRYPOINT || s == CALLDATA_OUT_OF_BOUNDS;
     }
 
     function statusName(uint8 status) internal pure returns (string memory) {

@@ -163,3 +163,16 @@ dropped from the matrix.
 - A2 to A4 are target-level rejections (see group A).
 - Alternative authority paths (Safe owners, other modules, other roles) are listed as outside the
   tested scope in the spike result; they belong to the scope-of-claim checks (#10).
+
+## 6.7 Review fixes (builder review of PR #32, 4 December)
+
+Accepted in principle; one narrow round before final acceptance. No refactors, no scope change,
+no public-chain broadcast. The Phase 1 gate stays with the builder.
+
+| # | Fix | Done when | Verification |
+| --- | --- | --- | --- |
+| 6.7a | `CalldataOutOfBounds()` in the error catalogue, pinned to the Roles source, never an expected rejection | catalogue test pins the selector; C8a and C8d stay inconclusive in the Classifier | `forge test --match-contract "KnownErrorsTest|StructuralControlsTest"` |
+| 6.7b | C8b investigated within 20 minutes; revert data asserted to be empty | trace and pinned source compared, finding recorded; open criterion kept if no reason is decoded | `forge test --match-test test_C8b -vv` |
+| 6.7c | `PathHead` documented as word-level attribution | comment on the enum and a line in the result document | read `src/sim/Classifier.sol` |
+| 6.7d | Signed evidence for transfer, over-allowance, ERC-20 approve, Permit2 approve, unapproved token; replay limitation of the signed transactions handled | eight signed records, all as expected; transactions signed for a chain ID that is not a public network, or the limitation documented; no raw signed transaction persisted | `script/signed-controls.sh` |
+| 6.7e | Full suite, both simulator commands and the signed controls rerun; evidence saved; GitHub and Notion updated | outputs committed | `forge test`, `script/simulate.sh`, `script/simulate.sh --check`, `script/signed-controls.sh` |

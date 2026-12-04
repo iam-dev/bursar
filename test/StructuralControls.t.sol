@@ -12,7 +12,7 @@ import {Classifier, Outcome, Layer, CallDesc, Baseline, Field, RawResult, Verdic
 /// or in more than one word, so the Classifier's single-field rule cannot apply and it must answer
 /// inconclusive. What these tests establish directly is where the call was stopped:
 ///   Where.Roles      outer revert of the Roles call with a decoded Roles error (reason established)
-///   Where.RolesOther outer revert with data that is not in the Roles error catalogue
+///   Where.RolesOther outer revert of the Roles call without a ConditionViolation (decoder error or no data)
 ///   Where.Downstream Roles allowed the call and the target failed: NOT a permission rejection
 ///   Where.Executed   the call went through (the test fails)
 /// Called from the agent address.
@@ -28,6 +28,7 @@ contract StructuralControlsTest is ControlBase {
         Where where;
         uint8 status; // ConditionViolation status when where == Roles
         bytes4 selector; // outer selector, or the inner one when downstream
+        uint256 revertLength; // length of the outer revert data; 0 when the call returned
     }
 
     function _observe(string memory name, bytes memory data) internal returns (Seen memory s) {
@@ -38,6 +39,7 @@ contract StructuralControlsTest is ControlBase {
 
         if (!r.success) {
             s.selector = bytes4(r.data);
+            s.revertLength = r.data.length;
             if (s.selector == K.CONDITION_VIOLATION && r.data.length == 68) {
                 s.where = Where.Roles;
                 s.status = uint8(uint256(_wordAt(r.data, 4)));
@@ -81,7 +83,7 @@ contract StructuralControlsTest is ControlBase {
 
     function _whereName(Where w) internal pure returns (string memory) {
         if (w == Where.Roles) return "rejected by Roles (outer ConditionViolation)";
-        if (w == Where.RolesOther) return "outer revert, not a catalogued Roles error";
+        if (w == Where.RolesOther) return "outer revert of the Roles call, no ConditionViolation";
         if (w == Where.Downstream) return "Roles ALLOWED it; failed downstream (not a permission rejection)";
         return "EXECUTED";
     }
@@ -144,12 +146,12 @@ contract StructuralControlsTest is ControlBase {
 
     /// Roles v2.1.1 Decoder.sol (gnosisguild/zodiac-modifier-roles at commit 6ccfb2c, the one pinned in
     /// KnownErrors) declares `error CalldataOutOfBounds()`. It is not in the #5 error catalogue.
-    bytes4 internal constant CALLDATA_OUT_OF_BOUNDS = bytes4(keccak256("CalldataOutOfBounds()"));
 
     function _assertDecoderRejection(string memory name, bytes memory data) internal {
         Seen memory s = _observe(name, data);
         assertEq(uint8(s.where), uint8(Where.RolesOther), "outer revert of the Roles call");
-        assertEq(s.selector, CALLDATA_OUT_OF_BOUNDS, "Roles decoder: CalldataOutOfBounds()");
+        assertEq(s.selector, K.CALLDATA_OUT_OF_BOUNDS, "Roles decoder: CalldataOutOfBounds()");
+        assertEq(s.revertLength, 4, "the selector and nothing else");
     }
 
     uint256 internal constant INPUT0_OFFSET_AT = 4 + 0xc0;
@@ -170,13 +172,34 @@ contract StructuralControlsTest is ControlBase {
         _assertDecoderRejection("C8a path offset outside inputs[0]", _mutated(PATH_OFFSET_AT, 0xc0, 0x1000));
     }
 
-    /// OPEN: stopped before execution (the Roles call itself reverts and state is unchanged), but
-    /// with empty revert data. The reason is not established, so this control does not count as
-    /// "rejected for the right reason".
+    /// OPEN: stopped before execution (the Roles call itself reverts and state is unchanged), with
+    /// revert data of length zero. No reason is decoded, so this control does not count as
+    /// "rejected for the right reason". #6.7 narrowed where it stops, see the boundary test below.
     function test_C8b_pathLengthBeyondData_reasonNotEstablished() public {
         Seen memory s = _observe("C8b path length beyond the data", _mutated(PATH_LENGTH_AT, 43, 0x1000));
         assertEq(uint8(s.where), uint8(Where.RolesOther), "outer revert of the Roles call");
-        assertEq(s.selector, bytes4(0), "empty revert data");
+        assertEq(s.revertLength, 0, "revert data is empty");
+    }
+
+    /// #6.7 The empty revert follows the calldata bound exactly. The path is compared with EqualTo,
+    /// for which Roles hashes the slice [length word, length word + 32 + padded length)
+    /// (PermissionChecker._compare line 552 -> Decoder.pluck line 176, an unchecked calldata slice).
+    /// 0x80 is the largest declared length whose slice still ends inside the calldata: Roles then
+    /// answers with a decoded ParameterNotAllowed. One byte more and the slice ends 32 bytes past
+    /// the calldata: empty revert. This is behaviour consistent with the pinned source, not a
+    /// decoded reason.
+    function test_C8b_boundary() public {
+        uint256 fits = SwapLayout.LENGTH - PATH_LENGTH_AT - 32;
+        assertEq(fits, 0x80);
+        _assertRoles(
+            "C8b' path length 0x80, slice ends at the calldata end",
+            _mutated(PATH_LENGTH_AT, 43, fits),
+            Status.ParameterNotAllowed
+        );
+        Seen memory s =
+            _observe("C8b'' path length 0x81, slice ends past the calldata", _mutated(PATH_LENGTH_AT, 43, fits + 1));
+        assertEq(uint8(s.where), uint8(Where.RolesOther), "outer revert of the Roles call");
+        assertEq(s.revertLength, 0, "revert data is empty");
     }
 
     function test_C8c_overlappingOffsets() public {
