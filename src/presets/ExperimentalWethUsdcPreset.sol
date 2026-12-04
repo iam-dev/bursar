@@ -53,14 +53,10 @@ library ExperimentalWethUsdcPreset {
         c[11] = ConditionFlat(10, ParameterType.Static, Operator.GreaterThan, abi.encode(floorX36 - 1));
     }
 
-    /// @dev Roles compares a Dynamic value as keccak256 of its ABI encoding without the head
-    /// offset: length word followed by the data right-padded to 32 bytes.
+    /// @dev Roles v2.1.1 expects an EqualTo compValue for a non-inline value as plain
+    /// `abi.encode(value)`; its Packer removes the leading offset word itself
+    /// (Packer._removeExtraneousOffsets) before hashing.
     function dynamicCompValue(bytes memory value) internal pure returns (bytes memory) {
-        bytes memory encoded = abi.encode(value); // offset | length | padded data
-        bytes memory out = new bytes(encoded.length - 32);
-        for (uint256 i; i < out.length; ++i) {
-            out[i] = encoded[i + 32];
-        }
-        return out;
+        return abi.encode(value);
     }
 }

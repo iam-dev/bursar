@@ -25,7 +25,7 @@ contract PresetBuilderTest is SafeRolesFixture {
         ConditionFlat[] memory c = P.conditions(KEY, FLOOR);
         assertEq(c.length, 12);
         _check(c[0], 0, ParameterType.Calldata, Operator.Matches, "");
-        _check(c[1], 0, ParameterType.Dynamic, Operator.EqualTo, abi.encodePacked(uint256(1), bytes32(0)));
+        _check(c[1], 0, ParameterType.Dynamic, Operator.EqualTo, abi.encodePacked(uint256(32), uint256(1), bytes32(0)));
         _check(c[2], 0, ParameterType.Array, Operator.Matches, "");
         _check(c[3], 0, ParameterType.Static, Operator.Pass, "");
         _check(c[4], 2, ParameterType.AbiEncoded, Operator.Matches, "");
@@ -37,7 +37,7 @@ contract PresetBuilderTest is SafeRolesFixture {
             4,
             ParameterType.Dynamic,
             Operator.EqualTo,
-            abi.encodePacked(uint256(43), A.WETH, uint24(500), A.USDC, bytes21(0))
+            abi.encodePacked(uint256(32), uint256(43), A.WETH, uint24(500), A.USDC, bytes21(0))
         );
         _check(c[9], 4, ParameterType.Static, Operator.EqualTo, abi.encode(true));
         _check(c[10], 4, ParameterType.Array, Operator.Matches, "");
