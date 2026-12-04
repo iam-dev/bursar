@@ -1,0 +1,68 @@
+# #28 CI: format check, clean build, pinned Base fork tests and the #5 read-only simulator.
+# Runs on every push to any branch. No pull_request trigger, so fork pull requests never run
+# with the RPC secret. Nothing is committed, uploaded or broadcast.
+name: ci
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out (pinned submodules, no stored credentials)
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Install Foundry v1.5.1
+        uses: foundry-rs/foundry-toolchain@dba66c27052e63476d886f22216e119ba7e615bf # v1.9.2
+        with:
+          version: v1.5.1
+          cache: false
+
+      - name: Tool versions
+        run: forge --version && anvil --version && jq --version
+
+      - name: Require the RPC secret
+        env:
+          BASE_RPC_URL: ${{ secrets.BASE_RPC_URL }}
+        run: |
+          if [ -z "$BASE_RPC_URL" ]; then
+            echo "::error::The BASE_RPC_URL repository secret is missing or empty. Fork tests cannot run; failing instead of skipping."
+            exit 1
+          fi
+
+      - name: forge fmt --check
+        run: forge fmt --check
+
+      - name: forge clean
+        run: forge clean
+
+      - name: forge build
+        run: forge build
+
+      - name: forge test
+        env:
+          BASE_RPC_URL: ${{ secrets.BASE_RPC_URL }}
+        run: forge test
+
+      - name: script/simulate.sh
+        env:
+          BASE_RPC_URL: ${{ secrets.BASE_RPC_URL }}
+        run: script/simulate.sh
+
+      - name: script/simulate.sh --selftest
+        env:
+          BASE_RPC_URL: ${{ secrets.BASE_RPC_URL }}
+        run: script/simulate.sh --selftest
