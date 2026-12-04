@@ -67,7 +67,12 @@ enum Field {
     None,
     Recipient,
     AmountOutMin,
-    HopFloor
+    HopFloor,
+    // #6: appended, so the numbers of the first four stay as recorded in #5
+    AmountIn,
+    PathHead,
+    PayerIsUser,
+    Commands
 }
 
 /// @param infraFailure non-empty when the simulation did not run as stated (RPC error, timeout,
@@ -384,6 +389,10 @@ library Classifier {
         if (f == Field.Recipient) return SwapLayout.RECIPIENT_AT;
         if (f == Field.AmountOutMin) return SwapLayout.AMOUNT_OUT_MIN_AT;
         if (f == Field.HopFloor) return SwapLayout.HOP_FLOOR_AT;
+        if (f == Field.AmountIn) return SwapLayout.AMOUNT_IN_AT;
+        if (f == Field.PathHead) return SwapLayout.PATH_HEAD_AT;
+        if (f == Field.PayerIsUser) return SwapLayout.PAYER_IS_USER_AT;
+        if (f == Field.Commands) return SwapLayout.COMMANDS_AT;
         return 0;
     }
 
