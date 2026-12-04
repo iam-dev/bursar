@@ -46,6 +46,25 @@ What can be said without an owner action: by time `t`, total input is at most
 `balance set + refill × whole periods elapsed since timestamp`, and at any one moment at most the
 larger of the cap and a balance the owner set above it. Only a one-off budget is a lifetime bound.
 
+## Worked example
+
+The allowance used in `test/AllowanceBoundaries.t.sol`: balance 0.03 WETH, refill 0.02 WETH every
+day, cap 0.05 WETH, set at time `t0`.
+
+| Time | Event | Effective allowance after it | Stored `balance`, `timestamp` |
+| --- | --- | --- | --- |
+| `t0` | owner sets the allowance | 0.03 | 0.03, `t0` |
+| `t0` | agent swaps 0.03 | 0 | 0, `t0` |
+| `t0 + 1 day − 1 s` | nothing; any swap is rejected | 0 | 0, `t0` |
+| `t0 + 1 day` | first refill moment, no call | 0.02 | 0, `t0` (stale) |
+| `t0 + 2 days` | second refill moment, no call | 0.04 | 0, `t0` (stale) |
+| `t0 + 3 days` | third refill moment: 0.06 would pass the cap | 0.05 | 0, `t0` (stale) |
+| `t0 + 3 days` | agent swaps 0.05 in one call | 0 | 0, `t0 + 3 days` |
+
+By day 3 the agent has moved 0.08 WETH: more than the cap (0.05), more than one refill amount
+(0.02), and 0.05 of it in a single period. Each of those numbers is a different quantity; the
+section above keeps them apart.
+
 ## Refill moments
 
 - Refill moments lie on a grid: `timestamp + k × period`. One second before a moment there is no
