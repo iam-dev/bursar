@@ -10,9 +10,8 @@ SwapRouter02 is not needed.** Recorded in [docs/decisions.md](../decisions.md).
 
 **The primary route works.** A Zodiac Roles v2.1.1 condition restricts the agent to one single-hop
 WETH → USDC exact-in swap through Universal Router 2.1.2 on Base, and a swap that differs only in
-the recipient is rejected by Roles. **Recommendation: keep Universal Router 2.1.2; the SwapRouter02
-fallback is not needed.** The 15:00 checkpoint was met at about 12:15. Keeping or changing the
-router stays the builder's call.
+the recipient is rejected by Roles. The spike's recommendation was to keep Universal Router 2.1.2, and the builder decided
+so (above). The 15:00 checkpoint was met at about 12:15.
 
 | Control | Result at block 65,890,000 |
 | --- | --- |
