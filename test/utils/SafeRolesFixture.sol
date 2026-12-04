@@ -5,6 +5,7 @@ import {Test} from "forge-std/Test.sol";
 import {BaseAddresses as A} from "../../src/config/BaseAddresses.sol";
 import {ISafe, ISafeProxyFactory} from "../../src/interfaces/ISafe.sol";
 import {IRoles, IModuleProxyFactory} from "../../src/interfaces/IRoles.sol";
+import {UniswapV3SingleHopPreset as U} from "../../src/presets/UniswapV3SingleHopPreset.sol";
 
 /// @notice Fork fixture: a 1-of-1 Safe and a Roles v2.1.1 proxy (owner = avatar = target = Safe),
 /// deployed through the factories already on Base. Every test contract that inherits this starts
@@ -42,5 +43,28 @@ abstract contract SafeRolesFixture is Test {
         vm.prank(owner);
         bool ok = safe.execTransaction(to, 0, data, 0, 0, 0, 0, address(0), payable(address(0)), sig);
         require(ok, "safe tx failed");
+    }
+
+    /// @dev The owner applies preset `p` for the agent: every UniswapV3SingleHopPreset.ownerCalls
+    /// call, in order, through the Safe.
+    function _applyPreset(U.Params memory p, uint48 permit2Expiry) internal {
+        U.OwnerCall[] memory calls = U.ownerCalls(p, address(roles), agent, permit2Expiry);
+        for (uint256 i = 0; i < calls.length; i++) {
+            _safeCall(calls[i].to, calls[i].data);
+        }
+    }
+
+    /// @dev The 32-byte word of `d` at byte offset `at` (no bounds check).
+    function _word(bytes memory d, uint256 at) internal pure returns (uint256 w) {
+        assembly {
+            w := mload(add(add(d, 32), at))
+        }
+    }
+
+    /// @dev Overwrites the 32-byte word of `d` at byte offset `at` (no bounds check).
+    function _setWord(bytes memory d, uint256 at, uint256 v) internal pure {
+        assembly {
+            mstore(add(add(d, 32), at), v)
+        }
     }
 }

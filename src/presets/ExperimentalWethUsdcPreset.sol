@@ -60,11 +60,6 @@ library ExperimentalWethUsdcPreset {
     function conditions(bytes32 allowanceKey, uint256 floorX36) internal pure returns (ConditionFlat[] memory) {
         return U.conditions(_params(allowanceKey, floorX36));
     }
-
-    /// @dev See UniswapV3SingleHopPreset.dynamicCompValue.
-    function dynamicCompValue(bytes memory value) internal pure returns (bytes memory) {
-        return U.dynamicCompValue(value);
-    }
 }
 
 /// @notice Byte positions inside ExperimentalWethUsdcPreset.swapCalldata(...) (selector included).

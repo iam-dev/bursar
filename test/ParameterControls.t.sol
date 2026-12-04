@@ -23,12 +23,6 @@ import {
 /// Shared by the two group B contracts: one typed change against the positive control, the
 /// semantic check of that change, and the "wrong field declared" check.
 abstract contract ParameterControlBase is ControlBase {
-    function _word(bytes memory d, uint256 at) internal pure returns (uint256 w) {
-        assembly {
-            w := mload(add(add(d, 32), at))
-        }
-    }
-
     /// The control differs from the positive control in exactly the word at `at`.
     function _assertOnlyWordChanged(bytes memory control, uint256 at) internal view {
         bytes memory base = _encode(_positive());

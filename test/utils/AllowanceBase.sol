@@ -60,19 +60,14 @@ abstract contract AllowanceBase is ParameterControlBase, PresetLiterals {
 
     // ----- owner -----
 
-    function _setAllowanceFor(
-        bytes32 key,
-        uint128 balance,
-        uint128 maxRefill,
-        uint128 refill,
-        uint64 period,
-        uint64 timestamp
-    ) internal {
+    function _setAllowance(uint128 balance, uint128 maxRefill, uint128 refill, uint64 period, uint64 timestamp)
+        internal
+    {
         _safeCall(
             address(roles),
             abi.encodeWithSignature(
                 "setAllowance(bytes32,uint128,uint128,uint128,uint64,uint64)",
-                key,
+                L_ALLOWANCE_KEY,
                 balance,
                 maxRefill,
                 refill,
@@ -80,12 +75,6 @@ abstract contract AllowanceBase is ParameterControlBase, PresetLiterals {
                 timestamp
             )
         );
-    }
-
-    function _setAllowance(uint128 balance, uint128 maxRefill, uint128 refill, uint64 period, uint64 timestamp)
-        internal
-    {
-        _setAllowanceFor(L_ALLOWANCE_KEY, balance, maxRefill, refill, period, timestamp);
     }
 
     // ----- reading the record -----
@@ -153,10 +142,16 @@ abstract contract AllowanceBase is ParameterControlBase, PresetLiterals {
     /// of the allowance record (timestamp included) changed.
     function _assertExceeded(uint256 amountIn) internal {
         State memory b = _state();
-        bytes memory rec = _storedFor(L_ALLOWANCE_KEY);
         assertGe(b.safeWeth, amountIn, "Safe balance covers the amount");
         assertGe(b.erc20ToPermit2, amountIn, "ERC-20 approval covers the amount");
         assertGe(b.permit2ToRouter, amountIn, "Permit2 approval covers the amount");
+        _assertExceededUnfunded(amountIn);
+    }
+
+    /// As _assertExceeded, without the funding precondition (no Safe holds 2**128 wei).
+    function _assertExceededUnfunded(uint256 amountIn) internal {
+        State memory b = _state();
+        bytes memory rec = _storedFor(L_ALLOWANCE_KEY);
         assertEq(_spend(amountIn), REJECTED, "expected AllowanceExceeded");
         _assertUnchanged(b);
         assertEq(_storedFor(L_ALLOWANCE_KEY), rec, "allowance record changed by a rejected call");

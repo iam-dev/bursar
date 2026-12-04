@@ -42,7 +42,7 @@ contract StructuralControlsTest is ControlBase {
             s.revertLength = r.data.length;
             if (s.selector == K.CONDITION_VIOLATION && r.data.length == 68) {
                 s.where = Where.Roles;
-                s.status = uint8(uint256(_wordAt(r.data, 4)));
+                s.status = uint8(_word(r.data, 4));
             } else {
                 s.where = Where.RolesOther;
             }
@@ -162,10 +162,8 @@ contract StructuralControlsTest is ControlBase {
     function _mutated(uint256 at, uint256 expectedOld, uint256 value) internal view returns (bytes memory d) {
         d = _encode(_positive());
         assertEq(d.length, SwapLayout.LENGTH);
-        assertEq(uint256(_wordAt(d, at)), expectedOld, "the word is the one this control means to change");
-        assembly {
-            mstore(add(add(d, 32), at), value)
-        }
+        assertEq(_word(d, at), expectedOld, "the word is the one this control means to change");
+        _setWord(d, at, value);
     }
 
     function test_C8a_pathOffsetOutsideInput() public {
@@ -211,11 +209,5 @@ contract StructuralControlsTest is ControlBase {
 
     function test_C8d_inputOffsetOutsideCalldata() public {
         _assertDecoderRejection("C8d inputs[0] offset outside the calldata", _mutated(INPUT0_OFFSET_AT, 0x20, 0x10000));
-    }
-
-    function _wordAt(bytes memory d, uint256 at) internal pure returns (bytes32 w) {
-        assembly {
-            w := mload(add(add(d, 32), at))
-        }
     }
 }

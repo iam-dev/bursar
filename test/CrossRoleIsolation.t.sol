@@ -2,11 +2,11 @@
 pragma solidity 0.8.28;
 
 import {AllowanceBase} from "./utils/AllowanceBase.sol";
-import {IRoles, Status} from "../src/interfaces/IRoles.sol";
+import {Status} from "../src/interfaces/IRoles.sol";
 import {IPermit2, IERC20} from "../src/interfaces/IPermit2.sol";
 import {UniswapV3SingleHopPreset as U} from "../src/presets/UniswapV3SingleHopPreset.sol";
 import {KnownErrors as K} from "../src/sim/KnownErrors.sol";
-import {RawResult} from "../src/sim/Classifier.sol";
+import {CallDesc, RawResult} from "../src/sim/Classifier.sol";
 
 /// @notice #8.5 Cross-role isolation (item 15 of the Phase 1 security-gate checklist). One agent
 /// holds two roles on one Roles module, each applied with the #7 owner calls:
@@ -46,10 +46,7 @@ contract CrossRoleIsolationTest is AllowanceBase {
     /// overwrite the Safe's two approvals with B's budget (recorded for X4); then funds and
     /// approvals are raised so the allowances are the only caps that bind.
     function _prepareState() internal override {
-        U.OwnerCall[] memory calls = U.ownerCalls(_paramsB(), address(roles), agent, type(uint48).max);
-        for (uint256 i = 0; i < calls.length; i++) {
-            _safeCall(calls[i].to, calls[i].data);
-        }
+        _applyPreset(_paramsB(), type(uint48).max);
         erc20AfterSecondPreset = IERC20(L_WETH).allowance(address(safe), L_PERMIT2);
         (permit2AfterSecondPreset,,) = IPermit2(L_PERMIT2).allowance(address(safe), L_WETH, L_ROUTER);
         super._prepareState();
@@ -83,11 +80,9 @@ contract CrossRoleIsolationTest is AllowanceBase {
         s.amountOutMin = 1;
         s.fee = c.fee;
         s.hopFloor = c.hopFloor;
-        vm.prank(agent);
-        (r.success, r.data) = address(roles)
-            .call(
-                abi.encodeCall(IRoles.execTransactionWithRoleReturnData, (L_ROUTER, 0, _encode(s), 0, c.roleKey, false))
-            );
+        CallDesc memory d = _desc(L_ROUTER, 0, _encode(s), 0);
+        d.roleKey = c.roleKey;
+        r = _exec(d);
     }
 
     /// Both allowance records in full, so "unchanged" covers every field of both.
@@ -128,17 +123,10 @@ contract CrossRoleIsolationTest is AllowanceBase {
         RawResult memory r = _send(c);
         assertFalse(r.success, "outer call must revert");
         assertEq(bytes4(r.data), K.CONDITION_VIOLATION, "ConditionViolation");
-        (uint8 got,) = abi.decode(_tail(r.data), (uint8, bytes32));
-        assertEq(got, uint8(status), "Roles status");
+        assertGe(r.data.length, 4 + 64, "ConditionViolation arguments");
+        assertEq(_word(r.data, 4), uint8(status), "Roles status");
         _assertUnchanged(b);
         assertEq(_records(), rec, "an allowance record changed");
-    }
-
-    function _tail(bytes memory d) internal pure returns (bytes memory t) {
-        t = new bytes(d.length - 4);
-        for (uint256 i = 0; i < t.length; i++) {
-            t[i] = d[i + 4];
-        }
     }
 
     // ----- fixture (execution condition X4) -----
