@@ -22,6 +22,42 @@ unless the builder has recorded it.
 | Brand Strategy & Identity Guidelines v0.4 (wording) | https://app.notion.com/p/4231bb1b70ea819eb9d1c4339acc35da |
 | Visual Brand Guide (palette, evidence-state colours) | https://app.notion.com/p/4231bb1b70ea819da1bdfb7e48eea1f2 |
 
+## Competitive differentiation and product priorities
+
+**Bursar is a financial permission verifier with an agent demonstration, not a financial agent
+with a verification feature.**
+
+Research on 3 December 2026 (summarised on the Notion project home, "Originality & competitive
+research update", 4 December; the 25 November competitive analysis is kept unchanged as a
+historical record) found two overlaps that matter:
+
+- [UniClaw](https://ethglobal.com/showcase/uniclaw-4r2mh) (ETHGlobal HackMoney 2026): Safe, Zodiac
+  Roles and narrowly scoped Uniswap swaps for an AI agent. The stack is not an originality claim;
+  a restricted agent swap shows feasibility, not differentiation.
+- [Zodiac](https://docs.zodiac.eco/developers/roles): already builds, compares, applies and
+  simulates permissions, with testing guidance. Bursar has to add workflow value on top of it.
+
+Other entries named in that research (Leash, Mandate Agents, Breakglass, Reckon, Cypher Brain,
+HIR and others) are unverified leads. Do not make detailed claims about them.
+
+Product rules:
+
+- The agent demonstrates delegated authority; it is not the product. Keep it minimal.
+- Safe, Zodiac Roles and Uniswap are infrastructure, not originality claims.
+- Never claim Zodiac lacks inspection, comparison or simulation, or that Bursar is the first of its kind.
+- Do not add features or integrations in response to competitors. Scope stays frozen.
+
+Within the existing scope, weigh effort in this order: inspection of a supported deployed role;
+exact-match configuration verification; reproducible positive and negative controls; decoded,
+attributable outcomes; explicit unknown and inconclusive states; permission drift; revocation and
+re-verification. Agent sophistication comes after all of these. This is a priority for effort,
+not a change to the phases, gates or cut order below.
+
+**Phase 1 competitive validation** (added to the Execution plan on 4 December): alongside the
+technical gate, compare the planned workflow with Zodiac's tooling and UniClaw. Record concrete
+added workflow value and unresolved overlap in `docs/decisions.md`. Escalate material overlap to
+the builder before any scope change; do not decide it on the builder's behalf.
+
 ## Hard deadlines (Netherlands time, Europe/Amsterdam)
 
 - Hacking started: Thu 3 Dec 18:00
