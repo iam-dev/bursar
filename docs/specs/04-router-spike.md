@@ -4,7 +4,7 @@
 [Notion task](https://app.notion.com/p/4231bb1b70ea81e89d7adea73f5db322) · Execution order 8 · P0 ·
 Phase 1 "Prove it" · Branch `task/4-router-spike`.
 
-Written 4 December 2026. **Approved by the builder on 4 December with ten amendments** (ChatGPT
+Written 4 December 2026. **Approved by the builder on 4 December with ten amendments**; implemented the same day, results in [docs/spikes/04-router-spike.md](../spikes/04-router-spike.md) (ChatGPT
 review forwarded by the builder), all applied below. Push permission: `task/4-router-spike` only;
 no merge to main, no broadcast transaction, no scope change without the builder.
 
@@ -153,9 +153,9 @@ exists in Notion.
 
 | # | Criterion | Issue | Gate |
 | --- | --- | --- | --- |
-| 1 | Deployed Roles version (v2.1.1) and bytecode verified | #4 (4.2) | Phase 1 |
-| 2 | One authorized swap succeeds | #4 (4.6) | Phase 1 |
-| 3 | Unauthorized recipient rejected | #4 (4.7) | Phase 1 |
+| 1 | Deployed Roles version (v2.1.1) and bytecode verified | #4 (4.2) ✓ codehash pinned (`DeployedContracts`); release name: builder Basescan check | Phase 1 |
+| 2 | One authorized swap succeeds | #4 (4.6) ✓ `test_positiveControl` | Phase 1 |
+| 3 | Unauthorized recipient rejected | #4 (4.7) ✓ `test_negative_recipient` | Phase 1 |
 | 4 | Unauthorized token or fee tier rejected | #6 | Phase 1 |
 | 5 | Extra commands or allow-revert flag rejected | #6 | Phase 1 |
 | 6 | Incorrect payer (payerIsUser false) rejected | #6 | Phase 1 |
