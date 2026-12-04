@@ -177,11 +177,19 @@ function. Document the preset so it can be reused and compared byte-for-byte by 
   Uniswap integration (router or version, commands, preset conditions on the swap, Permit2 handling,
   decoding of Uniswap or Permit2 errors) or produces a new Uniswap-specific finding, the task's spec
   includes a subtask to update `FEEDBACK.md`. That subtask states the finding, links the file, test
-  or record that shows it, and updates any test count or fork block that `FEEDBACK.md` cites.
-  Findings about Roles or Safe alone do not go in `FEEDBACK.md`. Write only what was observed in
-  this repository; no invented experience. This rule adds no features and does not change scope.
-  If a change lands after the Uniswap Developer Feedback Form was submitted, tell the builder: the
-  form links the file on `main`, so the builder decides whether the change is merged.
+  or record that shows it. Keep it light: update the affected section, not the whole document.
+  - **Scope:** Uniswap-specific findings, and cross-integration findings (Uniswap or Permit2 together
+    with Zodiac Roles or Safe) where they matter to Uniswap developers. A finding about Roles or
+    Safe alone does not go in.
+  - **Numbers:** change a test count only from a new, successful, recorded test run, and state the
+    tested commit and fork block next to it.
+  - **Wording:** only what was observed in this repository; no invented experience. A
+    documentation gap is "not found during our integration work", not "does not exist".
+  - **Submission baseline:** when the builder submits the Uniswap Developer Feedback Form, record the
+    submitted URL, the commit SHA of `FEEDBACK.md` and the confirmation on issue #18 and its Notion
+    task. A later change is compared with that baseline; tell the builder, who decides whether it
+    is merged, because the form links the file on `main`.
+  This rule adds no features and does not change scope.
 
 ## Engineering conventions
 
