@@ -2,9 +2,12 @@
 pragma solidity 0.8.28;
 
 import {ConditionFlat, ParameterType, Operator} from "../interfaces/IRoles.sol";
-import {BaseAddresses as A} from "../config/BaseAddresses.sol";
+import {UniswapV3SingleHopPreset as U} from "./UniswapV3SingleHopPreset.sol";
 
-/// @notice EXPERIMENTAL preset (spike #4, test fixture only): one Roles v2.1.1 condition branch that
+/// @notice Phase 1 name of the WETH -> USDC preset (spike #4). Since #7 the tree and the swap
+/// calldata are built by UniswapV3SingleHopPreset; this library fixes the pair and keeps the
+/// Phase 1 signatures, so the #4 to #6 tests and scripts run against the product preset unchanged.
+/// Original description: one Roles v2.1.1 condition branch that
 /// lets an agent call Universal Router 2.1.2 `execute(bytes,bytes[],uint256)` for exactly one
 /// single-hop exact-in swap WETH -> USDC on the 0.05% pool, paid by the Safe, delivered to the Safe,
 /// within a WETH allowance and above an owner-set price floor. The reusable product preset is #7.
@@ -24,13 +27,19 @@ import {BaseAddresses as A} from "../config/BaseAddresses.sol";
 /// 11 [10] Static    GreaterThan floor - 1        per-hop floor >= owner floor
 library ExperimentalWethUsdcPreset {
     /// Universal Router `execute(bytes,bytes[],uint256)`
-    bytes4 internal constant EXECUTE_SELECTOR = 0x3593564c;
+    bytes4 internal constant EXECUTE_SELECTOR = U.EXECUTE_SELECTOR;
     /// Universal Router command V3_SWAP_EXACT_IN
-    uint8 internal constant V3_SWAP_EXACT_IN = 0x00;
+    uint8 internal constant V3_SWAP_EXACT_IN = U.V3_SWAP_EXACT_IN;
     uint24 internal constant FEE = 500;
 
+    function _params(bytes32 allowanceKey, uint256 floorX36) private pure returns (U.Params memory p) {
+        p = U.demoParams();
+        p.allowanceKey = allowanceKey;
+        p.floorX36 = floorX36;
+    }
+
     function path() internal pure returns (bytes memory) {
-        return abi.encodePacked(A.WETH, FEE, A.USDC);
+        return U.path(U.demoParams());
     }
 
     /// @notice The one swap shape the preset allows: execute(commands = V3_SWAP_EXACT_IN,
@@ -43,40 +52,18 @@ library ExperimentalWethUsdcPreset {
         uint256 hopFloorX36,
         uint256 deadline
     ) internal pure returns (bytes memory) {
-        uint256[] memory minHopPriceX36 = new uint256[](1);
-        minHopPriceX36[0] = hopFloorX36;
-        bytes[] memory inputs = new bytes[](1);
-        inputs[0] = abi.encode(recipient, amountIn, amountOutMin, path(), true, minHopPriceX36);
-        return abi.encodeWithSelector(EXECUTE_SELECTOR, abi.encodePacked(V3_SWAP_EXACT_IN), inputs, deadline);
+        return U.swapCalldata(U.demoParams(), recipient, amountIn, amountOutMin, hopFloorX36, deadline);
     }
 
     /// @param allowanceKey Roles allowance key for the input token (WETH).
     /// @param floorX36 Owner floor F = P * 10^24 for a minimum of P USDC per WETH; must be > 0.
-    function conditions(bytes32 allowanceKey, uint256 floorX36) internal pure returns (ConditionFlat[] memory c) {
-        require(floorX36 > 0, "floor");
-        c = new ConditionFlat[](12);
-        c[0] = ConditionFlat(0, ParameterType.Calldata, Operator.Matches, "");
-        c[1] = ConditionFlat(
-            0, ParameterType.Dynamic, Operator.EqualTo, dynamicCompValue(abi.encodePacked(V3_SWAP_EXACT_IN))
-        );
-        c[2] = ConditionFlat(0, ParameterType.Array, Operator.Matches, "");
-        c[3] = ConditionFlat(0, ParameterType.Static, Operator.Pass, "");
-        c[4] = ConditionFlat(2, ParameterType.AbiEncoded, Operator.Matches, "");
-        c[5] = ConditionFlat(4, ParameterType.Static, Operator.EqualToAvatar, "");
-        c[6] = ConditionFlat(4, ParameterType.Static, Operator.WithinAllowance, abi.encode(allowanceKey));
-        c[7] = ConditionFlat(4, ParameterType.Static, Operator.GreaterThan, abi.encode(uint256(0)));
-        c[8] = ConditionFlat(4, ParameterType.Dynamic, Operator.EqualTo, dynamicCompValue(path()));
-        c[9] = ConditionFlat(4, ParameterType.Static, Operator.EqualTo, abi.encode(true));
-        c[10] = ConditionFlat(4, ParameterType.Array, Operator.Matches, "");
-        // GreaterThan is strict: compare against floor - 1 to allow exactly the floor.
-        c[11] = ConditionFlat(10, ParameterType.Static, Operator.GreaterThan, abi.encode(floorX36 - 1));
+    function conditions(bytes32 allowanceKey, uint256 floorX36) internal pure returns (ConditionFlat[] memory) {
+        return U.conditions(_params(allowanceKey, floorX36));
     }
 
-    /// @dev Roles v2.1.1 expects an EqualTo compValue for a non-inline value as plain
-    /// `abi.encode(value)`; its Packer removes the leading offset word itself
-    /// (Packer._removeExtraneousOffsets) before hashing.
+    /// @dev See UniswapV3SingleHopPreset.dynamicCompValue.
     function dynamicCompValue(bytes memory value) internal pure returns (bytes memory) {
-        return abi.encode(value);
+        return U.dynamicCompValue(value);
     }
 }
 

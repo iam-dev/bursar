@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.28;
+
+import {ConditionFlat, ParameterType, Operator} from "../interfaces/IRoles.sol";
+import {BaseAddresses as A} from "../config/BaseAddresses.sol";
+
+/// @notice The one preset Bursar supports (#7): a Zodiac Roles v2.1.1 role that may call
+/// Universal Router 2.1.2 `execute(bytes,bytes[],uint256)` on Base for exactly one single-hop
+/// exact-in Uniswap v3 swap tokenIn -> tokenOut on one fee tier, paid by the Safe, delivered to
+/// the Safe, within an input allowance and at or above an owner-set price floor.
+/// Documented in docs/presets/uniswap-v3-single-hop.md.
+///
+/// Condition tree (flat, breadth-first; parent index in brackets):
+///  0 [0]  Calldata  Matches                      execute(commands, inputs, deadline)
+///  1 [0]  Dynamic   EqualTo   0x00               commands: V3_SWAP_EXACT_IN only, no allow-revert flag
+///  2 [0]  Array     Matches                      inputs: exactly one element
+///  3 [0]  Static    Pass                         deadline
+///  4 [2]  AbiEncoded Matches                     inputs[0] = (recipient, amountIn, amountOutMin, path, payerIsUser, minHopPriceX36)
+///  5 [4]  Static    EqualToAvatar                recipient = the Safe (full word)
+///  6 [4]  Static    WithinAllowance key          amountIn within the tokenIn allowance
+///  7 [4]  Static    GreaterThan 0                amountOutMin > 0
+///  8 [4]  Dynamic   EqualTo   tokenIn|fee|tokenOut   path: pair, fee tier, single hop
+///  9 [4]  Static    EqualTo   true               payerIsUser
+/// 10 [4]  Array     Matches                      minHopPriceX36: exactly one element
+/// 11 [10] Static    GreaterThan floor - 1        per-hop floor >= owner floor
+library UniswapV3SingleHopPreset {
+    struct Params {
+        bytes32 roleKey;
+        bytes32 allowanceKey;
+        address tokenIn;
+        uint24 fee;
+        address tokenOut;
+        /// Minimum tokenOut base units per tokenIn base unit, times 10^36. For P whole tokenOut per
+        /// whole tokenIn: P * 10^(36 + decimalsOut - decimalsIn). WETH -> USDC: P * 10^24.
+        uint256 floorX36;
+        /// Roles allowance balance for tokenIn; also the ERC-20 and Permit2 approval amount.
+        uint128 budget;
+    }
+
+    /// Universal Router `execute(bytes,bytes[],uint256)`
+    bytes4 internal constant EXECUTE_SELECTOR = 0x3593564c;
+    /// Universal Router command V3_SWAP_EXACT_IN
+    uint8 internal constant V3_SWAP_EXACT_IN = 0x00;
+    address internal constant ROUTER = A.UNIVERSAL_ROUTER_2_1_2;
+
+    /// @notice Parameters of the Phase 1 fixture and of the demonstration: WETH -> USDC on the
+    /// 0.05% pool, 0.05 WETH budget, floor 1,000 USDC per WETH.
+    function demoParams() internal pure returns (Params memory p) {
+        p.roleKey = keccak256("bursar.spike4.agent");
+        p.allowanceKey = keccak256("bursar.spike4.WETH");
+        p.tokenIn = A.WETH;
+        p.fee = 500;
+        p.tokenOut = A.USDC;
+        p.floorX36 = 1_000e24;
+        p.budget = 0.05 ether;
+    }
+
+    function path(Params memory p) internal pure returns (bytes memory) {
+        return abi.encodePacked(p.tokenIn, p.fee, p.tokenOut);
+    }
+
+    /// @notice The one swap shape the preset allows: execute(commands = V3_SWAP_EXACT_IN,
+    /// inputs = [(recipient, amountIn, amountOutMin, path, payerIsUser = true, [hopFloorX36])], deadline).
+    function swapCalldata(
+        Params memory p,
+        address recipient,
+        uint256 amountIn,
+        uint256 amountOutMin,
+        uint256 hopFloorX36,
+        uint256 deadline
+    ) internal pure returns (bytes memory) {
+        uint256[] memory minHopPriceX36 = new uint256[](1);
+        minHopPriceX36[0] = hopFloorX36;
+        bytes[] memory inputs = new bytes[](1);
+        inputs[0] = abi.encode(recipient, amountIn, amountOutMin, path(p), true, minHopPriceX36);
+        return abi.encodeWithSelector(EXECUTE_SELECTOR, abi.encodePacked(V3_SWAP_EXACT_IN), inputs, deadline);
+    }
+
+    function conditions(Params memory p) internal pure returns (ConditionFlat[] memory c) {
+        require(p.floorX36 > 0, "floor");
+        c = new ConditionFlat[](12);
+        c[0] = ConditionFlat(0, ParameterType.Calldata, Operator.Matches, "");
+        c[1] = ConditionFlat(
+            0, ParameterType.Dynamic, Operator.EqualTo, dynamicCompValue(abi.encodePacked(V3_SWAP_EXACT_IN))
+        );
+        c[2] = ConditionFlat(0, ParameterType.Array, Operator.Matches, "");
+        c[3] = ConditionFlat(0, ParameterType.Static, Operator.Pass, "");
+        c[4] = ConditionFlat(2, ParameterType.AbiEncoded, Operator.Matches, "");
+        c[5] = ConditionFlat(4, ParameterType.Static, Operator.EqualToAvatar, "");
+        c[6] = ConditionFlat(4, ParameterType.Static, Operator.WithinAllowance, abi.encode(p.allowanceKey));
+        c[7] = ConditionFlat(4, ParameterType.Static, Operator.GreaterThan, abi.encode(uint256(0)));
+        c[8] = ConditionFlat(4, ParameterType.Dynamic, Operator.EqualTo, dynamicCompValue(path(p)));
+        c[9] = ConditionFlat(4, ParameterType.Static, Operator.EqualTo, abi.encode(true));
+        c[10] = ConditionFlat(4, ParameterType.Array, Operator.Matches, "");
+        // GreaterThan is strict: compare against floor - 1 to allow exactly the floor.
+        c[11] = ConditionFlat(10, ParameterType.Static, Operator.GreaterThan, abi.encode(p.floorX36 - 1));
+    }
+
+    /// @dev Roles v2.1.1 expects an EqualTo compValue for a non-inline value as plain
+    /// `abi.encode(value)`; its Packer removes the leading offset word itself
+    /// (Packer._removeExtraneousOffsets) before hashing.
+    function dynamicCompValue(bytes memory value) internal pure returns (bytes memory) {
+        return abi.encode(value);
+    }
+}

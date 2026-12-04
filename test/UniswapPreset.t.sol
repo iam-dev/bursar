@@ -1,0 +1,96 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.28;
+
+import {Test} from "forge-std/Test.sol";
+import {ConditionFlat, ParameterType, Operator} from "../src/interfaces/IRoles.sol";
+import {UniswapV3SingleHopPreset as U} from "../src/presets/UniswapV3SingleHopPreset.sol";
+
+/// @notice Expected values of the supported preset, written out as literals. Nothing here is
+/// computed by the preset library (spec #7, amendment 2): a mistake in the library shows as a
+/// difference from these values, not as agreement with itself.
+abstract contract PresetLiterals is Test {
+    bytes32 internal constant L_ROLE_KEY = keccak256("bursar.spike4.agent");
+    bytes32 internal constant L_ALLOWANCE_KEY = keccak256("bursar.spike4.WETH");
+    address internal constant L_ROUTER = 0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40;
+    address internal constant L_PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
+    address internal constant L_WETH = 0x4200000000000000000000000000000000000006;
+    address internal constant L_USDC = 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913;
+    address internal constant L_CBBTC = 0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf;
+    bytes4 internal constant L_EXECUTE = 0x3593564c; // execute(bytes,bytes[],uint256)
+    uint128 internal constant L_BUDGET = 0.05 ether;
+    uint256 internal constant L_FLOOR = 1_000e24; // 1,000 USDC per WETH
+
+    /// WETH ‖ fee 500 ‖ USDC, 43 bytes
+    bytes internal constant L_PATH =
+        hex"42000000000000000000000000000000000000060001f4833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+
+    function _checkNode(ConditionFlat memory c, uint8 parent, ParameterType t, Operator o, bytes memory comp)
+        internal
+        pure
+    {
+        assertEq(c.parent, parent, "parent");
+        assertEq(uint8(c.paramType), uint8(t), "type");
+        assertEq(uint8(c.operator), uint8(o), "operator");
+        assertEq(c.compValue, comp, "compValue");
+    }
+
+    /// The twelve nodes for the demo parameters. `pathComp` is the compValue of node 8.
+    function _checkLiteralTree(ConditionFlat[] memory c, bytes memory pathComp, uint256 floor) internal pure {
+        assertEq(c.length, 12, "node count");
+        _checkNode(c[0], 0, ParameterType.Calldata, Operator.Matches, "");
+        _checkNode(
+            c[1], 0, ParameterType.Dynamic, Operator.EqualTo, abi.encodePacked(uint256(32), uint256(1), bytes32(0))
+        );
+        _checkNode(c[2], 0, ParameterType.Array, Operator.Matches, "");
+        _checkNode(c[3], 0, ParameterType.Static, Operator.Pass, "");
+        _checkNode(c[4], 2, ParameterType.AbiEncoded, Operator.Matches, "");
+        _checkNode(c[5], 4, ParameterType.Static, Operator.EqualToAvatar, "");
+        _checkNode(c[6], 4, ParameterType.Static, Operator.WithinAllowance, abi.encode(L_ALLOWANCE_KEY));
+        _checkNode(c[7], 4, ParameterType.Static, Operator.GreaterThan, abi.encode(uint256(0)));
+        _checkNode(c[8], 4, ParameterType.Dynamic, Operator.EqualTo, pathComp);
+        _checkNode(c[9], 4, ParameterType.Static, Operator.EqualTo, abi.encode(true));
+        _checkNode(c[10], 4, ParameterType.Array, Operator.Matches, "");
+        _checkNode(c[11], 10, ParameterType.Static, Operator.GreaterThan, abi.encode(floor - 1));
+    }
+
+    function _demoPathComp() internal pure returns (bytes memory) {
+        return abi.encodePacked(uint256(32), uint256(43), L_PATH, bytes21(0));
+    }
+}
+
+/// #7.1: the parameterised library builds the Phase 1 tree and the Phase 1 swap calldata.
+contract UniswapPresetTest is PresetLiterals {
+    function test_pathLiteralIsWellFormed() public pure {
+        assertEq(L_PATH.length, 43);
+        assertEq(L_PATH, abi.encodePacked(L_WETH, uint24(500), L_USDC));
+    }
+
+    function test_demoParamsEqualLiterals() public pure {
+        U.Params memory p = U.demoParams();
+        assertEq(p.roleKey, L_ROLE_KEY, "role key");
+        assertEq(p.allowanceKey, L_ALLOWANCE_KEY, "allowance key");
+        assertEq(p.tokenIn, L_WETH, "tokenIn");
+        assertEq(p.fee, 500, "fee");
+        assertEq(p.tokenOut, L_USDC, "tokenOut");
+        assertEq(p.floorX36, L_FLOOR, "floor");
+        assertEq(p.budget, L_BUDGET, "budget");
+        assertEq(U.ROUTER, L_ROUTER, "router");
+        assertEq(U.EXECUTE_SELECTOR, L_EXECUTE, "selector");
+        assertEq(L_EXECUTE, bytes4(keccak256("execute(bytes,bytes[],uint256)")), "selector preimage");
+    }
+
+    function test_demoTreeEqualsLiteralShape() public pure {
+        _checkLiteralTree(U.conditions(U.demoParams()), _demoPathComp(), L_FLOOR);
+    }
+
+    function test_swapCalldataEqualsLiteral() public pure {
+        address recipient = address(0xBEEF);
+        uint256 deadline = 1_800_000_000;
+        uint256[] memory floors = new uint256[](1);
+        floors[0] = L_FLOOR;
+        bytes[] memory inputs = new bytes[](1);
+        inputs[0] = abi.encode(recipient, uint256(0.01 ether), uint256(10e6), L_PATH, true, floors);
+        bytes memory expected = abi.encodeWithSelector(L_EXECUTE, hex"00", inputs, deadline);
+        assertEq(U.swapCalldata(U.demoParams(), recipient, 0.01 ether, 10e6, L_FLOOR, deadline), expected);
+    }
+}
