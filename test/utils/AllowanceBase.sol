@@ -162,15 +162,20 @@ abstract contract AllowanceBase is ParameterControlBase, PresetLiterals {
         assertEq(_storedFor(L_ALLOWANCE_KEY), rec, "allowance record changed by a rejected call");
     }
 
+    /// The failure of an allowed call is attributed: after Roles, in the router, V3TooLittleReceived.
+    function _assertTooLittleReceived(RawResult memory r, CallDesc memory c) internal view {
+        Verdict memory v =
+            Classifier.classify(Expectation(ExpectKind.AuthorizedSuccess, bytes4(0), 0), r, c, none, Field.None);
+        assertEq(uint8(v.layer), uint8(Layer.Downstream), "failed after Roles");
+        assertEq(v.decoded.selector, K.V3_TOO_LITTLE_RECEIVED, "router V3TooLittleReceived");
+    }
+
     /// Allowed by Roles, failed in the router with V3TooLittleReceived, no balance moved.
     function _assertFailedInside(uint256 amountIn) internal {
         State memory b = _state();
         (uint8 outcome, RawResult memory r, CallDesc memory c) = _spendFailing(amountIn);
         assertEq(outcome, FAILED, "expected an allowed call that fails downstream");
-        Verdict memory v =
-            Classifier.classify(Expectation(ExpectKind.AuthorizedSuccess, bytes4(0), 0), r, c, none, Field.None);
-        assertEq(uint8(v.layer), uint8(Layer.Downstream), "failed after Roles");
-        assertEq(v.decoded.selector, K.V3_TOO_LITTLE_RECEIVED, "router V3TooLittleReceived");
+        _assertTooLittleReceived(r, c);
         State memory a = _state();
         a.rolesAllowance = b.rolesAllowance; // the stored balance may catch up with refills; asserted by the caller
         assertEq(keccak256(abi.encode(a)), keccak256(abi.encode(b)), "a failed execution moved something");

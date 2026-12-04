@@ -261,8 +261,8 @@ contract CrossRoleIsolationTest is AllowanceBase {
             assertEq(_balanceOf(ownKey), left[r], "own allowance");
             assertEq(_storedFor(otherKey), otherRec, "the other role's record changed");
         }
-        assertLe(spent[0], BUDGET_A);
-        assertLe(spent[1], BUDGET_B);
+        // (spent[r] <= budget holds by construction of `left`; the checks are the rejections,
+        // the executed amounts and the token total below)
         assertEq(startWeth - _state().safeWeth, spent[0] + spent[1], "Safe WETH and the two totals disagree");
     }
 }

@@ -16,6 +16,12 @@ pragma solidity 0.8.28;
 ///   - `effective`: what can be spent at a given time.
 ///   - `stored`: what roles.allowances(key) shows, which is the effective balance and the latest
 ///     refill moment as of the last call that used the allowance and was not reverted.
+///
+/// Domain: the model widens its arithmetic and never reverts. Roles uses checked uint64 and
+/// uint128 arithmetic and reverts with Panic(0x11) when `timestamp + period` does not fit in 64
+/// bits or `refill x elapsed periods` does not fit in 128 bits (both pinned in
+/// AllowanceBoundariesTest). For such records the model's answer is wrong: the agent can spend
+/// nothing. A reader of onchain data has to check for both before using this arithmetic.
 library AllowanceModel {
     struct Model {
         uint128 refill;

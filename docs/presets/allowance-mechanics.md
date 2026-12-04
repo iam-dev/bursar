@@ -1,7 +1,7 @@
 # How a Roles allowance works (as tested for #8)
 
 What the allowance of an agent's role allows over time, on Zodiac Roles v2.1.1 as deployed on
-Base. Every statement below names the test that shows it on a fork at block 65,890,000. The
+Base. The statements below name the tests that show them on a fork at block 65,890,000. The
 rules were first read from the source (`gnosisguild/zodiac-modifier-roles@6ccfb2c`,
 `AllowanceTracker.sol` lines 20 to 111, `PermissionBuilder.sol` lines 158 to 177, `Roles.sol`
 lines 116 to 204) and all nine statements of the spec held when tested; none had to be corrected.
@@ -43,13 +43,14 @@ Two special cases:
   budget, so resets raise lifetime spending by whatever the owner sets.
 
 What can be said without an owner action: by time `t`, total input is at most
-`balance set + refill × whole periods elapsed since timestamp`, and at any one moment at most the
-larger of the cap and a balance the owner set above it. Only a one-off budget is a lifetime bound.
+`balance set + refill × whole periods elapsed since timestamp`, and one swap moves at most the
+larger of the cap and the balance the owner set (both checked after every step of the sequence
+tests, without the model). Only a one-off budget is a lifetime bound.
 
 ## Worked example
 
 The allowance used in `test/AllowanceBoundaries.t.sol`: balance 0.03 WETH, refill 0.02 WETH every
-day, cap 0.05 WETH, set at time `t0`.
+day, cap 0.05 WETH, set at time `t0`. `test_workedExample` runs this table row by row.
 
 | Time | Event | Effective allowance after it | Stored `balance`, `timestamp` |
 | --- | --- | --- | --- |
@@ -85,12 +86,15 @@ section above keeps them apart.
 Roles accounts lazily. `allowances(key)` shows the balance and the latest refill moment **as of
 the last call that used the allowance and was not reverted**. Between such calls the record is
 stale: it can show a balance of zero while the agent can spend
-(`test_storedRecordIsStaleUntilUsed`). There is no view for the effective allowance.
+(`test_storedRecordIsStaleUntilUsed`). The Roles source at the pinned commit has no view
+function for the effective allowance (read from the source, not a test result).
 
 **Consequence for a reader of onchain data, and for #10:** the spendable amount at a block is not
 the stored `balance`. It has to be computed from the five fields and the block time. The
 reference model in `test/utils/AllowanceModel.sol` does this one refill moment at a time and
-agreed with the deployed contract in every sampled sequence.
+agreed with the deployed contract in every sampled sequence. The model is valid only for records
+that do not overflow (see the edge cases below): for those, the agent can spend nothing, whatever
+the arithmetic says. A reader has to check for them first.
 
 ## Failed and rejected calls
 
@@ -103,19 +107,28 @@ agreed with the deployed contract in every sampled sequence.
   `test_failThenSucceedRepeated`).
 - With `shouldRevert = true` the whole call reverts with `ModuleTransactionFailed()` and nothing is
   stored (`test_shouldRevertTrueRevertsEverything`).
-- The agent cannot change its allowance, directly or through its role
-  (`test_agentCannotChangeItsAllowance`).
+- The agent cannot change its allowance: a direct call reverts as owner-only
+  (`OwnableUnauthorizedAccount`), and through its role the call is rejected because Roles is not
+  a permitted target (`test_agentCannotChangeItsAllowance`).
 
-## Two observed edge cases
+## Observed edge cases
 
-- **Zero amount.** A swap of zero input is allowed by Roles whatever the allowance, fails in the
-  pool, moves nothing, and stores the due refills like any other allowed call
-  (`test_zeroAmountAtRefillMomentIsObserved`). It says nothing about the allowance boundary.
-- **Refill overflow.** If `refill × elapsed periods` does not fit in 128 bits, every call that
-  uses the allowance reverts with an arithmetic panic until the owner sets the allowance again.
-  No input moves. It is a lock-out, not extra spending, and it is not an `AllowanceExceeded`
-  rejection: Bursar's classifier must not report it as an expected rejection
-  (`test_refillOverflowIsObserved`).
+- **Zero amount.** A swap of zero input is allowed by Roles, also when nothing can be spent. It
+  fails in the pool, moves nothing, and stores the due refills like any other allowed call
+  (`test_zeroAmountAtRefillMomentIsObserved`, `test_zeroAmountWithNothingToSpend`). It says
+  nothing about the allowance boundary.
+- **Amounts above 128 bits.** An amount whose low 128 bits are within the allowance is still
+  rejected with `AllowanceExceeded`; so are the router's "contract balance" value (`2**255`) and
+  the largest word (`test_amountsAbove128BitsAreRejected`).
+- **Refill overflow.** If `refill × elapsed periods` does not fit in 128 bits, calls that use the
+  allowance revert with an arithmetic panic; the test shows two such calls a day apart, and the
+  source gives no way out but an owner reset. No input moves. It is a lock-out, not extra
+  spending, and it is not an `AllowanceExceeded` rejection: Bursar's classifier must not report
+  it as an expected rejection (`test_refillOverflowIsObserved`).
+- **Timestamp overflow.** The same lock-out when `timestamp + period` does not fit in 64 bits (a
+  period or a grid start near the largest value), whatever the balance
+  (`test_timestampPlusPeriodOverflowIsObserved`). Found by the whole-branch review. An inspector
+  that reads such a record must not report its balance as spendable.
 
 ## Sequences
 
@@ -124,8 +137,8 @@ owner resets. After every step three things must agree: the reference model, the
 bound above (computed without the model, restarted at each owner reset from the new balance
 only), and the Safe's WETH balance. Each spend is sorted into *rejected by Roles*, *allowed and
 executed*, or *allowed but failed downstream*; the three are never merged. Sequences in which
-everything is rejected are kept. A scripted sixty-step sequence asserts that every outcome
-occurs. Breaking the model on purpose (no cap; a failure that moves the grid) made all three
+everything is rejected are kept. A scripted sixty-step sequence asserts minimum counts for
+rejections, executed swaps, forced failures, exact-amount sends and exact probes. Breaking the model on purpose (no cap; a failure that moves the grid) made all three
 tests fail, so they are not satisfied trivially.
 
 ## More than one role (cross-role isolation)
@@ -163,7 +176,11 @@ approvals, capped at the budget, are a second and separate cap
   by precondition 2 of the preset and are not tested.
 - The sequence tests sample configurations (balance up to 0.05 WETH, refill up to 0.02 WETH, cap
   none or up to 0.1 WETH, period none or 60 seconds to one day) and twelve steps per run; shorter
-  periods and longer runs are in the deterministic tests only.
+  periods and longer runs are in the deterministic tests only. Seven in eight sampled values are
+  spread over the range and one in eight is small (dust). The counts of each outcome in the
+  recorded run are in [08-testrun.txt](../spikes/08-testrun.txt). The owner always sets the grid
+  start to the time of the call in these sequences; past and future starts are in two
+  deterministic tests only.
 - The model is a second, differently built implementation of the rules as read from the source.
   Agreement supports the description. It does not establish that the deployed code was compiled
   from that source (issue #37).

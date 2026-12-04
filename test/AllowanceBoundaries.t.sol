@@ -199,8 +199,9 @@ contract AllowanceBoundariesTest is AllowanceBase {
             uint64(0)
         );
         vm.prank(agent);
-        (bool direct,) = address(roles).call(refill);
+        (bool direct, bytes memory why) = address(roles).call(refill);
         assertFalse(direct, "the agent is not the owner of Roles");
+        assertEq(why, abi.encodeWithSignature("OwnableUnauthorizedAccount(address)", agent), "owner-only");
         _assertRolesRejection(
             "setAllowance through the role",
             _desc(address(roles), 0, refill, 0),
@@ -320,7 +321,84 @@ contract AllowanceBoundariesTest is AllowanceBase {
         assertEq(r.data, abi.encodeWithSignature("Panic(uint256)", uint256(0x11)), "arithmetic overflow panic");
         _assertUnchanged(b);
         assertEq(_storedFor(L_ALLOWANCE_KEY), rec);
+        vm.warp(_now() + 1 days); // later, and with another amount: still locked out
+        r = _exec(_swapCall(1e12, 1));
+        assertEq(r.data, abi.encodeWithSignature("Panic(uint256)", uint256(0x11)), "still the panic");
+        _assertUnchanged(b);
         _setAllowance(0.01 ether, 0, 0, 0, 0); // the owner can always replace the record
         _assertSpent(0.01 ether);
+    }
+
+    /// Review finding, observed and pinned: when `timestamp + period` does not fit in 64 bits,
+    /// every call that uses the allowance reverts with an arithmetic panic, whatever the balance.
+    /// A lock-out, not an AllowanceExceeded rejection; the owner can replace the record.
+    function test_timestampPlusPeriodOverflowIsObserved() public {
+        _setAllowance(BAL, 0, 0, type(uint64).max, 0); // a balance of 0.03 and an unusable period
+        _assertPanicLockout(0.01 ether);
+        _setAllowance(BAL, CAP, REFILL, DAY, type(uint64).max - 10); // a grid start at the end of time
+        _assertPanicLockout(0.01 ether);
+        _setAllowance(BAL, CAP, REFILL, DAY, 0);
+        _assertSpent(BAL);
+    }
+
+    function _assertPanicLockout(uint256 amount) internal {
+        State memory b = _state();
+        bytes memory rec = _storedFor(L_ALLOWANCE_KEY);
+        RawResult memory r = _exec(_swapCall(amount, 1));
+        assertFalse(r.success, "outer call reverts");
+        assertEq(r.data, abi.encodeWithSignature("Panic(uint256)", uint256(0x11)), "arithmetic overflow panic");
+        _assertUnchanged(b);
+        assertEq(_storedFor(L_ALLOWANCE_KEY), rec);
+    }
+
+    /// Review finding: Roles compares the 256-bit amount with the balance before narrowing it, so
+    /// an amount whose low 128 bits are within the allowance is still rejected. Also the router's
+    /// "contract balance" sentinel and the largest word.
+    function test_amountsAbove128BitsAreRejected() public {
+        _assertExceededUnfunded((1 << 128) + 0.01 ether);
+        _assertExceededUnfunded((1 << 128));
+        _assertExceededUnfunded(1 << 255);
+        _assertExceededUnfunded(type(uint256).max);
+        _assertSpent(BAL); // nothing was consumed
+    }
+
+    /// As _assertExceeded, without the funding precondition (no Safe holds 2**128 wei).
+    function _assertExceededUnfunded(uint256 amountIn) internal {
+        State memory b = _state();
+        bytes memory rec = _storedFor(L_ALLOWANCE_KEY);
+        assertEq(_spend(amountIn), REJECTED, "expected AllowanceExceeded");
+        _assertUnchanged(b);
+        assertEq(_storedFor(L_ALLOWANCE_KEY), rec, "allowance record changed by a rejected call");
+    }
+
+    /// The worked example of docs/presets/allowance-mechanics.md, row by row.
+    function test_workedExample() public {
+        _assertStored(BAL, t0);
+        _assertSpent(0.03 ether);
+        _assertStored(0, t0);
+        vm.warp(t0 + DAY - 1);
+        _assertExceeded(1e12);
+        vm.warp(t0 + DAY);
+        _assertExceeded(0.02 ether + 1); // effective 0.02
+        _assertStored(0, t0); // stale
+        vm.warp(t0 + 2 * DAY);
+        _assertExceeded(0.04 ether + 1); // effective 0.04
+        _assertStored(0, t0);
+        vm.warp(t0 + 3 * DAY);
+        _assertExceeded(0.05 ether + 1); // 0.06 cut at the cap
+        _assertStored(0, t0);
+        _assertSpent(0.05 ether); // one call, within one period
+        _assertStored(0, t0 + 3 * DAY);
+        _assertExceeded(1e12);
+    }
+
+    /// A zero amount is allowed by Roles also when nothing can be spent.
+    function test_zeroAmountWithNothingToSpend() public {
+        _assertSpent(BAL);
+        State memory b = _state();
+        bytes memory rec = _storedFor(L_ALLOWANCE_KEY);
+        assertEq(_spend(0), FAILED, "zero amount: allowed, fails downstream");
+        _assertUnchanged(b);
+        assertEq(_storedFor(L_ALLOWANCE_KEY), rec);
     }
 }
