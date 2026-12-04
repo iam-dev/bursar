@@ -55,5 +55,7 @@ any claim of configuration match or overall role verification.
 | 30.2 | Terminal rendering | `script/demo.sh` prints the policy and three scenarios from the recorded records with layer, decoded reason, block and the local-fork label; `--fresh` runs the simulator first; a missing or inconsistent record stops with an error | `script/demo.sh` and `script/demo.sh --check` |
 | 30.3 | Presentation page | `script/demo.sh --html` writes `docs/demo/feedback-session.html` from the same records; the page shows the same three scenarios and labels | `script/demo.sh --html && grep -c controlId docs/demo/feedback-session.html` |
 
-Limits: `--fresh` needs anvil, forge, cast and `BASE_RPC_URL`; it was not run in the cloud session
-that wrote this task (no Foundry toolchain there). The builder runs it locally before the session.
+Limits: `--fresh` needs anvil, forge, cast, curl and `BASE_RPC_URL`, and overwrites the working copy
+of the records file (restore it with `git checkout docs/spikes/05-simulation-records.json`). Run once
+in the cloud session on 4 December: same three outcomes as the recorded evidence, new local block
+hash. The builder should run it once on the machine used for the session.
