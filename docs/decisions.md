@@ -23,3 +23,58 @@ Decisions taken by the builder, with date and reason. Claude Code records them; 
   allowance unchanged. See `docs/spikes/04-router-spike.md`.
 - **Still open for the Phase 1 gate:** malformed and nested-calldata encodings (#6), decoded and
   attributable rejections (#5), competitive validation against Zodiac and UniClaw.
+
+## 4 December 2026: mentor review, decisions on five suggestions
+
+An ETHGlobal mentor reviewed Bursar on 4 December and suggested five ideas. The builder decided the
+following. Scope remains frozen; no task, integration or feature is added.
+
+1. **Realistic attack framing: adopted for presentation.** The existing negative controls are
+   presented as what a compromised (for example prompt-injected) agent would attempt: the same swap
+   with an outside recipient, or a call to an unapproved router. No prompt-injection system is built.
+   The message: even if the agent is compromised, its transaction must still satisfy the independently
+   enforced permission policy.
+2. **Wrong-router control: already required, not a new task.** Issue #6's additional criteria (added
+   3 December) cover wrong target, wrong function selector and a prohibited operation type. The
+   wrong-target control uses an actual alternate router. Current state: `test/ApplyPreset.t.sol`
+   checks the target restriction with the WETH contract as the unauthorized target
+   (`TargetAddressNotAllowed`); the alternate-router test is still to be written under #6.
+3. **Allowance refill boundaries: adopted within the existing cumulative-allowance fuzz task.** Use
+   `vm.warp` to cover just before, at and just after the refill boundary, multiple periods, failed
+   executions and the maximum refill balance. The refill-enabled fixture stays separate from the
+   one-off allowance preset, which has refills disabled; the demonstration preset does not change.
+4. **Drift: detection and manual re-verification stay in scope; no continuous monitoring.** When a
+   configuration change is detected on refresh, the previous verification is no longer presented as
+   current and re-verification is required; a detected permission mismatch gives "not verified". No
+   event subscriptions, indexers or background services.
+5. **EAS attestations and shareable evidence: future work only.** Not implemented for the hackathon.
+   A later design would have to address attester identity, configuration hashes, evidence integrity,
+   block identity, expiry and revocation; an attestation shows that a statement was published, not
+   that it is correct or current.
+6. **defi-kit: reference for preset structure and input to the competitive validation.** See the
+   source note below. Not an originality claim.
+
+**Priority for the 4 December feedback session:** show the working allowed swap and blocked swap,
+labelled as local Base fork evidence, not a live deployment and not a completed overall role
+verification.
+
+### Source note for the Phase 1 competitive validation: defi-kit Uniswap v3 on Base
+
+No competitive validation entry exists in this file yet; this note is its first recorded source.
+The comparison with Zodiac's tooling and UniClaw is still open.
+
+- **Finding:** in karpatkey's defi-kit, the Uniswap v3 protocol module exports a single action for
+  Base, `deposit`. It grants token approvals to, and `increaseLiquidity`, `decreaseLiquidity`,
+  `collect` and (when tokens are given) `mint` on, the Uniswap v3 position manager. The file contains
+  no swap action and no swap router target.
+- **Evidence:** `sdk/src/protocols/uniswap/v3/index.ts` at commit
+  `88fe5c3ea8f0b587d4dcaa3a44a16a88b61da74` (repository HEAD on 4 December), read by Claude Code.
+  The builder checked the documentation page <https://kit.kpk.io/learn/protocols/uniswap_v3/base>;
+  that page could not be reached from the Claude Code session.
+- **Limits:** this covers one file of one module at one commit. Other defi-kit modules, other
+  chains, and other published Roles presets were not checked. Do not claim that Bursar introduced
+  scoped Uniswap swaps or that no Zodiac preset supports them.
+- **Use:** defi-kit is a reference for how a reusable, protocol-specific preset is structured and
+  documented (#7). Differences from Bursar's experimental preset: approvals are inside the defi-kit
+  preset and owner-held in Bursar's; Bursar's restricts a router swap with an input allowance and a
+  per-hop price floor.
