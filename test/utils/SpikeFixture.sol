@@ -3,11 +3,11 @@ pragma solidity 0.8.28;
 
 import {SafeRolesFixture} from "./SafeRolesFixture.sol";
 import {BaseAddresses as A} from "../../src/config/BaseAddresses.sol";
-import {ExecutionOptions} from "../../src/interfaces/IRoles.sol";
-import {IPermit2, IERC20} from "../../src/interfaces/IPermit2.sol";
+import {UniswapV3SingleHopPreset as U} from "../../src/presets/UniswapV3SingleHopPreset.sol";
 import {ExperimentalWethUsdcPreset as P, SpikeParams as S} from "../../src/presets/ExperimentalWethUsdcPreset.sol";
 
-/// @notice SafeRolesFixture plus the experimental preset applied by the owner through the Safe.
+/// @notice SafeRolesFixture plus the preset applied by the owner through the Safe, with the demo
+/// parameters (UniswapV3SingleHopPreset.demoParams, equal to SpikeParams).
 /// Parameters are fixed in docs/specs/04-router-spike.md (subtask 4.5).
 abstract contract SpikeFixture is SafeRolesFixture {
     bytes32 internal constant ROLE_KEY = S.ROLE_KEY;
@@ -26,36 +26,13 @@ abstract contract SpikeFixture is SafeRolesFixture {
         deal(A.WETH, address(safe), SAFE_WETH);
         permit2Expiry = uint48(block.timestamp + 1 days);
 
-        // Owner-held approvals: Safe -> Permit2 -> router, both capped at the budget.
-        _safeCall(A.WETH, abi.encodeCall(IERC20.approve, (A.PERMIT2, BUDGET)));
-        _safeCall(
-            A.PERMIT2,
-            abi.encodeCall(IPermit2.approve, (A.WETH, A.UNIVERSAL_ROUTER_2_1_2, uint160(BUDGET), permit2Expiry))
-        );
-
-        // One-off allowance: balance = budget, no refill.
-        _safeCall(address(roles), abi.encodeCall(roles.setAllowance, (ALLOWANCE_KEY, BUDGET, 0, 0, 0, 0)));
-
-        // Role: agent is a member; only the router, only execute, only the preset's swap.
-        bytes32[] memory keys = new bytes32[](1);
-        keys[0] = ROLE_KEY;
-        bool[] memory member = new bool[](1);
-        member[0] = true;
-        _safeCall(address(roles), abi.encodeCall(roles.assignRoles, (agent, keys, member)));
-        _safeCall(address(roles), abi.encodeCall(roles.scopeTarget, (ROLE_KEY, A.UNIVERSAL_ROUTER_2_1_2)));
-        _safeCall(
-            address(roles),
-            abi.encodeCall(
-                roles.scopeFunction,
-                (
-                    ROLE_KEY,
-                    A.UNIVERSAL_ROUTER_2_1_2,
-                    P.EXECUTE_SELECTOR,
-                    P.conditions(ALLOWANCE_KEY, FLOOR_X36),
-                    ExecutionOptions.None
-                )
-            )
-        );
+        // The owner applies the preset (#7): owner-held approvals Safe -> Permit2 -> router capped at
+        // the budget, the one-off allowance, the role scoped to the router's execute with the
+        // preset's conditions, and last the agent's membership.
+        U.OwnerCall[] memory calls = U.ownerCalls(U.demoParams(), address(roles), agent, permit2Expiry);
+        for (uint256 i = 0; i < calls.length; i++) {
+            _safeCall(calls[i].to, calls[i].data);
+        }
     }
 
     /// @dev Universal Router execute(commands = 0x00, inputs = [V3_SWAP_EXACT_IN], deadline).
