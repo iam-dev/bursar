@@ -227,7 +227,7 @@ info=$(local_result anvil_nodeInfo '[]')
 [ "$(( $(local_result eth_blockNumber '[]') ))" -eq "$FORK_BLOCK" ] || die "the local node is not at the pinned block before deployment"
 
 # --no-storage-caching: local fork state must not be written to forge's RPC cache as Base blocks.
-BURSAR_LOCAL_ANVIL=true forge script script/DeployFixture.s.sol --rpc-url "$LOCAL" --no-storage-caching --broadcast --unlocked \
+BURSAR_LOCAL_ANVIL=true forge script script/DeployFixture.s.sol --rpc-url "$LOCAL" --no-storage-caching --broadcast --legacy --unlocked \
   --sender "$DEV_OWNER" > "$DIR/deploy.log" 2>&1 || { tail -20 "$DIR/deploy.log" >&2; die "fixture deployment failed"; }
 
 SAFE=$(jq -r .safe "$DIR/fixture.json"); ROLES=$(jq -r .roles "$DIR/fixture.json")

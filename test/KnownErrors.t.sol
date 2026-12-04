@@ -20,6 +20,8 @@ contract KnownErrorsTest is Test {
         _check(K.NO_MEMBERSHIP, 0xfd8e9f28, "NoMembership", 0);
         _check(K.NOT_AUTHORIZED, 0x4a0bfec1, "NotAuthorized", 1);
         _check(K.MODULE_TRANSACTION_FAILED, 0xd27b44a9, "ModuleTransactionFailed", 0);
+        _check(K.CALLDATA_OUT_OF_BOUNDS, 0x742638b4, "CalldataOutOfBounds", 0);
+        assertTrue(K.isRolesError(K.CALLDATA_OUT_OF_BOUNDS), "raised by the Roles decoder");
         assertEq(K.CONDITION_VIOLATION, IRoles.ConditionViolation.selector, "same selector as the interface");
         assertEq(K.NO_MEMBERSHIP, IRoles.NoMembership.selector);
         assertEq(K.MODULE_TRANSACTION_FAILED, IRoles.ModuleTransactionFailed.selector);

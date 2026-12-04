@@ -67,7 +67,17 @@ enum Field {
     None,
     Recipient,
     AmountOutMin,
-    HopFloor
+    HopFloor,
+    // #6: appended, so the numbers of the first four stay as recorded in #5
+    AmountIn,
+    // Word-level only: the first path word holds the input token (20 bytes), the fee (3 bytes) and
+    // the first 9 bytes of the output token. A difference in this word attributes a rejection to
+    // the path word, not to one of those components. Which component changed is established by
+    // the caller (in #6, the typed builders and the component assertions in the tests), so this
+    // is not enough for attributing arbitrary calldata.
+    PathHead,
+    PayerIsUser,
+    Commands
 }
 
 /// @param infraFailure non-empty when the simulation did not run as stated (RPC error, timeout,
@@ -384,6 +394,10 @@ library Classifier {
         if (f == Field.Recipient) return SwapLayout.RECIPIENT_AT;
         if (f == Field.AmountOutMin) return SwapLayout.AMOUNT_OUT_MIN_AT;
         if (f == Field.HopFloor) return SwapLayout.HOP_FLOOR_AT;
+        if (f == Field.AmountIn) return SwapLayout.AMOUNT_IN_AT;
+        if (f == Field.PathHead) return SwapLayout.PATH_HEAD_AT;
+        if (f == Field.PayerIsUser) return SwapLayout.PAYER_IS_USER_AT;
+        if (f == Field.Commands) return SwapLayout.COMMANDS_AT;
         return 0;
     }
 

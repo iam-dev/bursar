@@ -259,6 +259,10 @@ contract SimRecords is Script {
         if (f == Field.Recipient) return "recipient";
         if (f == Field.AmountOutMin) return "amountOutMin";
         if (f == Field.HopFloor) return "minHopPriceX36[0]";
+        if (f == Field.AmountIn) return "amountIn";
+        if (f == Field.PathHead) return "path (input token, fee)";
+        if (f == Field.PayerIsUser) return "payerIsUser";
+        if (f == Field.Commands) return "commands";
         return "";
     }
 

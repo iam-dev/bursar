@@ -60,6 +60,22 @@ contract DeployedContractsTest is Test {
         assertEq(A.PERMIT2.codehash, PERMIT2_CODEHASH, "permit2");
     }
 
+    /// #6.1: the alternate router and the unapproved token of the #6 controls exist at the pinned
+    /// block. Codehashes read on 4 Dec 2026 at block 65,890,000. cbBTC is a proxy; its hash pins
+    /// the proxy code only.
+    function test_sixControlAddresses() public view {
+        assertEq(
+            A.SWAP_ROUTER_02.codehash,
+            0x38bd640f47df62b2fd5a6755a63f4976ad847dc9b946ae0d145d21d16bb124e4,
+            "SwapRouter02"
+        );
+        assertEq(A.CBBTC.codehash, 0x91149353e08445ba77a52bf7e4cef919054027f4ad42812b4314bbaf2abd8b71, "cbBTC");
+        (bool ok, bytes memory ret) = A.SWAP_ROUTER_02.staticcall(abi.encodeWithSignature("factory()"));
+        assertTrue(ok);
+        assertEq(abi.decode(ret, (address)), A.V3_FACTORY, "SwapRouter02 uses the same v3 factory");
+        assertTrue(A.SWAP_ROUTER_02 != A.UNIVERSAL_ROUTER_2_1_2);
+    }
+
     function test_poolIsWethUsdc500FromFactory() public view {
         IV3Pool pool = IV3Pool(A.POOL_WETH_USDC_500);
         assertEq(pool.token0(), A.WETH, "token0");
