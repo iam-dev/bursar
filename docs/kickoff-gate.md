@@ -41,22 +41,25 @@ Measured at Friday 4 December, 07:47 Netherlands time.
 
 ## Record mismatch
 
-The three checklists disagree:
+Updated 4 Dec, about 09:00. The builder has since ticked items 2, 3, 6, 7 and 8 in T and/or G;
+Claude Code mirrored the builder's item 8 tick from G into T. P (Execution plan) was not re-read.
+
+The three checklists:
 
 | Item | Notion gate task (T) | Execution plan section 4 (P) | Issue #20 (G) |
 | --- | --- | --- | --- |
 | 1 Eligibility | ✓ | ✓ | ✓ |
-| 2 Deadline | ☐ | ✓ | ☐ |
-| 3 Solo | ✓ | ✓ | ☐ |
+| 2 Deadline | ✓ | ✓ | ✓ |
+| 3 Solo | ✓ | ✓ | ✓ |
 | 4 Uniswap requirements | ☐ | ☐ | ☐ |
 | 5 Networks | ☐ | ☐ | ☐ |
-| 6 Repository | ✓ | ☐ | ☐ |
-| 7 AI-use log | ✓ | ✓ | ☐ |
-| 8 Video and judging | ☐ | ☐ | ☐ |
+| 6 Repository | ✓ | ☐ | ✓ |
+| 7 AI-use log | ✓ | ✓ | ✓ |
+| 8 Video and judging | ✓ | ☐ | ✓ |
 
 Every item ticked in either Notion record (1, 2, 3, 6, 7) is supported by the evidence above.
-Claude Code has not changed any of the three records. Once the builder confirms, all three
-should carry the same ticks.
+Apart from mirroring that one tick, Claude Code has not changed any tick. Items 4 and 5 remain
+open in all three records.
 
 ## Not verified from source
 
