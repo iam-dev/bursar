@@ -18,6 +18,10 @@ abstract contract SpikeFixture is SafeRolesFixture {
     uint256 internal constant FLOOR_X36 = 1_000e24; // minimum 1,000 USDC per WETH: F = P * 10^24
     uint48 internal permit2Expiry;
 
+    // The swap used by the controls (spec 4.6 / 4.7).
+    uint256 internal constant AMOUNT_IN = 0.01 ether;
+    uint256 internal constant MIN_OUT = 10e6; // 10 USDC: > 0, below the market at the pinned block
+
     function setUp() public virtual override {
         super.setUp();
         deal(A.WETH, address(safe), SAFE_WETH);
@@ -53,5 +57,18 @@ abstract contract SpikeFixture is SafeRolesFixture {
                 )
             )
         );
+    }
+
+    /// @dev Universal Router execute(commands = 0x00, inputs = [V3_SWAP_EXACT_IN], deadline).
+    function _swapCalldata(address recipient) internal view returns (bytes memory) {
+        uint256[] memory minHopPriceX36 = new uint256[](1);
+        minHopPriceX36[0] = FLOOR_X36;
+        bytes[] memory inputs = new bytes[](1);
+        inputs[0] = abi.encode(recipient, AMOUNT_IN, MIN_OUT, P.path(), true, minHopPriceX36);
+        return abi.encodeWithSelector(P.EXECUTE_SELECTOR, hex"00", inputs, block.timestamp + 600);
+    }
+
+    function _allowanceBalance() internal view returns (uint128 balance) {
+        (,,, balance,) = roles.allowances(ALLOWANCE_KEY);
     }
 }
