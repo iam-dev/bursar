@@ -219,3 +219,33 @@ allowances do not make separate approval budgets;
 
 No continuous watching of the pull request. Next: #9 (deployment), then #10 (inspector). The
 Phase 1 competitive validation remains outstanding.
+
+## 4 December 2026: `/simplify` cleanup of the #6 to #8 code approved (`ad1db50`)
+
+The builder invoked `/simplify` directly on the merged #6, #7 and #8 code (pull requests #32,
+#36, #38). Claude Code applied the cleanup in commit `ad1db50` on `claude/focused-franklin-it3w6u`.
+The builder reviewed that commit with ChatGPT, confirmed GitHub Actions green on it, and
+approved the cleanup. The skipped changes (one copy of the demo parameters and `SwapLayout` next
+to the product preset, a cached positive-control baseline, merged approval setups, a shared shell
+library for the two fork scripts, moving base contracts into `test/utils/`) stay skipped.
+
+- **One-time workflow exception.** The cleanup ran without a spec in `docs/specs/` and without a
+  `task/<issue>-<slug>` branch, because the builder invoked `/simplify` directly. This is a
+  one-time exception; the spec-first, task-branch and per-subtask commit rules in `CLAUDE.md` are
+  unchanged.
+- **Unchecked memory helpers stay test-only.** `_word` and `_setWord` in
+  `test/utils/SafeRolesFixture.sol` read and write memory without a bounds check. They stay in
+  test code and are not moved into `src/`. The classifier keeps its own bounds-checked reader
+  (`src/sim/Classifier.sol`, `_word`).
+- **Status decoding: remaining observations, non-blocking.** The ConditionViolation status is
+  still checked in slightly different ways across the tests: `PresetNoOverlap` and
+  `CrossRoleIsolation` compare the full status word after a length check (36 and 68 bytes);
+  `StructuralControls` truncates the word to `uint8` without a length check; `ControlBase` checks
+  the status through the classifier's decoded arguments. None changes a result; left as is.
+- **No further cleanup before submission.** No additional cleanup, refactoring, performance
+  optimisation or test expansion is authorised, and no further `/simplify` cycle runs unless the
+  builder asks for one. The existing test infrastructure is frozen.
+- **No `FEEDBACK.md` update.** The Uniswap integration and the recorded findings are unchanged.
+
+Next, after the builder merges: #9 (deployment), #10 (inspector) and the functional
+demonstration. Deployment fingerprints are established from the final merged revision.
