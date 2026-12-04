@@ -16,9 +16,10 @@ On the experimental #4 fixture, at Base block 65,890,000 on a local fork:
   **expected rejections at the Roles layer**, each with the predicted decoded status and unchanged state.
 - 10 of 11 structural controls are stopped by Roles with an established reason. Bursar's classifier
   reports all structural controls as inconclusive, as designed.
-- **One control is open: C8b** (path length beyond the data). It does not execute and state is
+- **One control has no decoded reason: C8b** (path length beyond the data). It does not execute and state is
   unchanged, but the Roles call reverts with empty revert data, so no reason is decoded. 6.7
-  narrowed it to the calldata bound of the path slice (below); the criterion stays open for the builder.
+  narrowed it to the calldata bound of the path slice (below). The builder accepted it for the
+  Phase 1 gate with that limitation; Bursar's classifier keeps reporting it as inconclusive.
 
 `forge test`: 93 passed, 0 failed (58 before #6). No control executed an unauthorized action.
 
@@ -147,7 +148,12 @@ malformed calldata is not a permission condition.
 What this establishes: the call is stopped inside Roles, before execution, exactly when the path
 slice would leave the calldata. What it does not: a decoded reason. Empty revert data cannot be told
 apart from other bare reverts by its content, so the classifier stays inconclusive and criterion 13
-stays "partly". Whether this is enough for the Phase 1 gate is the builder's decision.
+stays "partly".
+
+**Builder decision, 4 December (`docs/decisions.md`):** accepted as sufficient fork-test evidence
+for the Phase 1 gate with this limitation. The fork test shows the malformed call rejected before
+execution; Bursar's classifier stays inconclusive for it, because empty revert data does not
+establish the reason.
 
 Predictions in the spec that held: every status in groups A, B and C1 to C7. C8 had no prediction;
 the test pins what was observed so a change is noticed.
@@ -198,7 +204,7 @@ only. The script is not part of CI.
 | 10 | Empty minHopPriceX36 or price below floor rejected | C4, B11 | established |
 | 11 | Unauthorized ERC-20 and Permit2 approvals rejected | A3, A4 | established (target level) |
 | 12 | Unauthorized ETH transfers and delegatecalls rejected | A5, A7, A8 | established |
-| 13 | Malformed and unexpected ABI encodings rejected | C8a, C8c, C8d; **C8b open** | **partly** |
+| 13 | Malformed and unexpected ABI encodings rejected | C8a, C8c, C8d; C8b rejected before execution without a decoded reason | **accepted by the builder with a limitation**; C8b inconclusive in the classifier |
 | 17 | Router rejects execution below a correctly supplied floor | #5 `test_perHopFloor_isRouterRejection` | established in #5 |
 | 18 | Empty and oversized inputs and floor arrays rejected | C2 to C5 | established |
 | 19 | CONTRACT_BALANCE sentinel and recipients address(1), address(2) rejected | B5, B2, B3 | established |
@@ -212,7 +218,8 @@ Issue #6: wrong target (A1), wrong selector (A6), prohibited operation (A8).
 ## Open, inconclusive and not done
 
 - **C8b**: no decoded reason (empty revert data from the Roles call). 6.7 shows it stops inside
-  Roles at the calldata bound of the path slice; criterion 13 is still recorded as partly met.
+  Roles at the calldata bound of the path slice. Accepted by the builder with this limitation;
+  not an established reason.
 - **Structural controls in Bursar**: all group C controls are inconclusive in the reusable
   classifier. The reasons above come from the fork tests.
 - **Signed evidence** exists for the authorized swap and seven rejected controls. The other
@@ -230,8 +237,8 @@ against a Safe on public Base.
 
 ## Passed on
 
-- **Builder:** whether C8b, stopped inside Roles at the calldata bound but without a decoded
-  reason, is enough for criterion 13 and the Phase 1 gate.
+- **Builder:** C8b is decided (accepted with the limitation above). The Phase 1 gate itself is
+  still the builder's to approve.
 - **#7:** the typed swap description in `test/utils/ControlBase.sol` is the shape the preset's
   control builder needs. **#8:** the raised-approval state in `AllowanceControlsTest` is the
   fixture for cumulative and refill fuzzing.
