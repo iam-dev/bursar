@@ -56,6 +56,22 @@ inspector and the evidence classification in later tasks.
 
 All had deployed code on Base when checked on 4 Dec (`cast codesize`). 4.2 pins their identity.
 
+### Recorded identities (4.2, block 65,890,000)
+
+| Contract | Runtime codehash | Verified source |
+| --- | --- | --- |
+| Roles v2.1.1 mastercopy | `0x471d8b3b419f1eb955230c0326c8812176df49bf3c7b414a563fda5a3c6c10b6` | [Basescan](https://basescan.org/address/0xF2964CE6161ce0e75964Fe7927cE114cb0B283D5#code) |
+| Universal Router 2.1.2 | `0x816c75fe7f6ccf8fe8b14825091e8dff301fe7ffd4b962f89b2981a747facc08` | [Basescan](https://basescan.org/address/0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40#code) |
+| ModuleProxyFactory | `0x01623cbcf010a1c326230f1b2d5f48a66b440232ee49096102bc84967dc5f21e` | [Basescan](https://basescan.org/address/0x000000000000aDdB49795b0f9bA5BC298cDda236#code) |
+| Safe 1.4.1 SafeL2 | `0xb1f926978a0f44a2c0ec8fe822418ae969bd8c3f18d61e5103100339894f81ff` | [Basescan](https://basescan.org/address/0x29fcB43b46531BcA003ddC8FCB67FFE91900C762#code) |
+| SafeProxyFactory 1.4.1 | `0x50c3cdc4074750a7a974204a716c999edd37482f907608d960b2b025ee0b3317` | [Basescan](https://basescan.org/address/0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67#code) |
+| Permit2 | `0xa67739abc3ede9dbdc0491636c67d6a14ac07fab9030c3f509b1eb7b11dff8ed` | [Basescan](https://basescan.org/address/0x000000000022D473030F116dDEE9F6B43aC78BA3#code) |
+
+The codehashes pin *what is deployed*; the test fails if any of it changes. That they are the
+*intended versions* rests on the verified sources above, which Claude Code could not open from the
+cloud session: **builder cross-check on Basescan** (contract name and version for Roles and the
+router). Pool at that block: token0 WETH, token1 USDC, fee 500, returned by the v3 factory.
+
 ### Condition (one branch, experimental preset)
 
 Target = router; selector `execute(bytes,bytes[],uint256)` (`0x3593564c`); ExecutionOptions
