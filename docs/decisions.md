@@ -186,8 +186,9 @@ The comparison with Zodiac's tooling and UniClaw is still open.
   role's rules; the per-hop floor in the calldata is supplied by the agent and bounded below by the
   owner floor.
 - **Where it goes:** #7 (PR #36) was merged before the amendment could be added. Proposed home:
-  the #8 cumulative-allowance spec, which already concerns allowance behaviour. **The builder
-  confirms the home; not decided here.**
+  the #8 cumulative-allowance spec, which already concerns allowance behaviour. At the time of this entry the
+  home was for the builder to confirm. **Confirmed later the same day: done in #8 as subtask 8.5
+  (next entry; merged with pull request #38).**
 - **Item 16, both directions with different decimals:** outside the verified MVP scope; not
   passed. Execution-tested: WETH (18) → USDC (6). Shown at configuration level only: another
   pair's condition tree (#7.3). Not execution-verified: the reverse direction and any other pair.
@@ -199,8 +200,8 @@ The comparison with Zodiac's tooling and UniClaw is still open.
   security-gate checklist) is done in #8, as subtask 8.5.
 - **Earlier record:** the requirement itself was recorded on 4 December on branch
   `claude/peaceful-hawking-hd80oq` (commit `02d8e26`), which named #8 as the proposed home and
-  left the confirmation to the builder. That branch is not merged here; when it lands, the two
-  entries describe the same decision.
+  left the confirmation to the builder. That entry was brought onto `main` afterwards and is the previous
+  one in this file; the two describe the same decision.
 - **Scope:** test coverage only. Two roles on one agent is not a supported configuration (preset
   precondition 3). No change under `src/`; the preset's allowance stays one-off.
 
