@@ -142,7 +142,7 @@ contract StructuralControlsTest is ControlBase {
     // No error was predicted in the spec; the assertions below pin what was observed on 4 Dec 2026
     // so a change is noticed. None may execute.
 
-    /// Roles v2.1.1 Decoder.sol (gnosisguild/zodiac-modifier-roles @ 6ccfb2c, the commit pinned in
+    /// Roles v2.1.1 Decoder.sol (gnosisguild/zodiac-modifier-roles at commit 6ccfb2c, the one pinned in
     /// KnownErrors) declares `error CalldataOutOfBounds()`. It is not in the #5 error catalogue.
     bytes4 internal constant CALLDATA_OUT_OF_BOUNDS = bytes4(keccak256("CalldataOutOfBounds()"));
 
