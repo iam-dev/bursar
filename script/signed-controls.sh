@@ -72,7 +72,7 @@ info=$(rpc anvil_nodeInfo '[]' | jq -e '.result') || die "the node on $LOCAL is 
 [ "$(jq -r '.environment.chainId' <<<"$info")" = "$CHAIN_ID" ] || die "anvil does not report chain ID $CHAIN_ID"
 
 BURSAR_LOCAL_ANVIL=true forge script script/DeployFixture.s.sol --rpc-url "$LOCAL" --no-storage-caching \
-  --broadcast --unlocked --sender "$DEV_OWNER" > "$DIR/deploy.log" 2>&1 || { tail -20 "$DIR/deploy.log" >&2; die "fixture deployment failed"; }
+  --broadcast --legacy --unlocked --sender "$DEV_OWNER" > "$DIR/deploy.log" 2>&1 || { tail -20 "$DIR/deploy.log" >&2; die "fixture deployment failed"; }
 FIX=sim-out/fixture.json   # DeployFixture writes here
 SAFE=$(jq -r .safe "$FIX"); ROLES=$(jq -r .roles "$FIX")
 AGENT=$(jq -r .agent "$FIX"); ROLE_KEY=$(jq -r .roleKey "$FIX")

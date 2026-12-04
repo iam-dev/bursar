@@ -9,22 +9,25 @@ builder decides.**
 
 On the experimental #4 fixture, at Base block 65,890,000 on a local fork:
 
-- The authorized swap succeeds, also as a transaction signed with the agent account's key.
+- The authorized swap succeeds, also as a transaction signed with the agent account's key. Seven
+  rejected controls are signed as well (6.7): changed recipient, alternate router, transfer, ERC-20
+  approve, Permit2 approve, unapproved token and over-allowance.
 - 8 call-level controls and 11 single-field parameter controls (B1 from #4/#5, B2 to B11 here) are
   **expected rejections at the Roles layer**, each with the predicted decoded status and unchanged state.
 - 10 of 11 structural controls are stopped by Roles with an established reason. Bursar's classifier
   reports all structural controls as inconclusive, as designed.
 - **One control is open: C8b** (path length beyond the data). It does not execute and state is
-  unchanged, but the Roles call reverts with empty revert data, so the reason is not established.
+  unchanged, but the Roles call reverts with empty revert data, so no reason is decoded. 6.7
+  narrowed it to the calldata bound of the path slice (below); the criterion stays open for the builder.
 
-`forge test`: 92 passed, 0 failed (58 before #6). No control executed an unauthorized action.
+`forge test`: 93 passed, 0 failed (58 before #6). No control executed an unauthorized action.
 
 ## Reproduce
 
 ```bash
 git checkout task/6-fork-controls && git submodule update --init
 export BASE_RPC_URL=<Base mainnet RPC URL>
-forge test                                            # 92 tests
+forge test                                            # 93 tests
 forge test --match-contract "CallLevelControls|ParameterControls|AllowanceControls|StructuralControls" -vv
 script/signed-controls.sh                             # needs anvil, cast, curl, jq
 ```
@@ -95,6 +98,11 @@ For this, the classifier's `Field` enum has four more fixed positions (`AmountIn
 `PayerIsUser`, `Commands`), appended so the #5 numbers do not change. The differential rule is
 unchanged; no free byte ranges.
 
+`PathHead` is word-level attribution. The first path word holds the input token (20 bytes), the
+fee (3 bytes) and the first 9 bytes of the output token, so "only this word differs" attributes a
+rejection to the path word, not to one component. In these tests the component comes from the typed
+builders and the component assertions (B7, B8). For calldata Bursar did not build, that is not enough.
+
 ## Group C: structural rejections (`test/StructuralControls.t.sol`)
 
 The calldata differs in length or in more than one word. The test records where the call stopped
@@ -118,29 +126,66 @@ None was allowed by Roles and stopped downstream, so no control rests on the rou
 Roles let through.
 
 Note on C8a and C8d: `CalldataOutOfBounds()` is declared in Roles' `Decoder.sol` at the commit
-pinned in `KnownErrors` (`6ccfb2c`). It is matched here by selector and is **not** in the #5 error
-catalogue, so Bursar's classifier calls it "outside Roles' own errors". Adding it to the catalogue
-would be a classifier change; not done here.
+pinned in `KnownErrors` (`6ccfb2c`), line 12, raised by `Decoder.word` when a word is read beyond
+the calldata. Since 6.7 it is in the error catalogue as a Roles error: the classifier names it and
+puts it at the Roles layer, and still answers **inconclusive**, because a decoder rejection of
+malformed calldata is not a permission condition.
+
+### C8b after the 6.7 investigation (timeboxed)
+
+- Trace (`forge test --match-test test_C8b -vvvv`): the revert happens inside the Roles
+  implementation (delegatecall from the proxy), before any call to the Safe or the router. No
+  subcall, about 80k gas, revert data of length zero (now asserted).
+- Pinned source: the path is compared with `EqualTo`, for which `PermissionChecker._compare`
+  (line 552) hashes `Decoder.pluck(data, location, size)`, and `pluck` (line 176) is the calldata
+  slice `data[location:location + size]` without a `CalldataOutOfBounds` check. Solidity reverts
+  with empty data when a calldata slice ends beyond the calldata.
+- Boundary test (`test_C8b_boundary`): a declared path length of `0x80`, the largest whose slice
+  still ends inside the calldata, gets a decoded Roles `ParameterNotAllowed`. `0x81` gets the
+  empty revert. The prediction from the source held on the first run.
+
+What this establishes: the call is stopped inside Roles, before execution, exactly when the path
+slice would leave the calldata. What it does not: a decoded reason. Empty revert data cannot be told
+apart from other bare reverts by its content, so the classifier stays inconclusive and criterion 13
+stays "partly". Whether this is enough for the Phase 1 gate is the builder's decision.
 
 Predictions in the spec that held: every status in groups A, B and C1 to C7. C8 had no prediction;
 the test pins what was observed so a change is noticed.
 
 ## 6.5 Signed agent transactions (`script/signed-controls.sh`)
 
-On a local anvil fork at the pinned block, three controls are signed offline with the development
-key of the agent account (anvil's published test key, account 1), published as raw transactions to
-the loopback node and mined. The record keeps the signer recovered from the signed transaction,
-the receipt and the revert data of a read-only replay at the parent block.
+On a local anvil fork at the pinned block, eight controls (three in 6.5, five added in 6.7) are
+signed offline with the development key of the agent account (anvil's published test key, account
+1), published as raw transactions to the loopback node and mined. The record keeps the signer
+recovered from the signed transaction, the chain ID it was signed for, the receipt, the Safe's USDC
+and WETH balances before and after, and the revert data of a read-only replay at the parent block.
 
 | Control | Recovered signer = agent | Receipt | Replay revert data |
 | --- | --- | --- | --- |
 | Authorized swap | yes | status 1; Safe USDC 0 → 15.485820 | none |
 | Proceeds redirected to the agent | yes | status 0 | `ConditionViolation(7, 0)` (ParameterNotAllowed) |
 | Same swap through SwapRouter02 | yes | status 0 | `ConditionViolation(2, 0)` (TargetAddressNotAllowed) |
+| WETH transfer to the agent | yes | status 0 | `ConditionViolation(2, 0)` (TargetAddressNotAllowed) |
+| ERC-20 approve of WETH to the agent | yes | status 0 | `ConditionViolation(2, 0)` (TargetAddressNotAllowed) |
+| Permit2 approve of WETH to the agent | yes | status 0 | `ConditionViolation(2, 0)` (TargetAddressNotAllowed) |
+| Swap with cbBTC as input token | yes | status 0 | `ConditionViolation(7, 0)` (ParameterNotAllowed) |
+| Swap of budget + 1 wei | yes | status 0 | `ConditionViolation(17, allowance key)` (AllowanceExceeded) |
 
-This covers three controls, not the whole matrix. The key is a public test key on a local fork; no
-transaction was sent to a public network. In this step SwapRouter02 has no owner approval; the
-"works for the owner" comparison is in the fork test only. The script is not part of CI.
+Before the agent transactions, the owner raises the ERC-20 and Permit2 approvals to 1 WETH (setup
+through the unlocked development owner account, not agent evidence), so the Roles allowance is the
+only limit the over-allowance control can meet. The structural controls are not signed.
+
+**Replay.** The fixture is deployed while the node reports chain 8453, as the fixture requires.
+The script then sets the local node's chain ID to 31337 (`anvil_setChainId`), and every agent
+transaction is signed for 31337 and checked before it is published, so a signed transaction is not
+valid on Base. Raw signed transactions exist in a shell variable only; they are not written to a
+file, a log or the records. Remaining limits: 31337 is the default ID of local development nodes,
+so the transactions are replayable on another local node with the same state, which carries no
+value; the fixture deployment itself is sent by an unlocked account and is not signed.
+
+The key is a public test key on a local fork; no transaction was sent to a public network. In this
+step SwapRouter02 has no owner approval; the "works for the owner" comparison is in the fork test
+only. The script is not part of CI.
 
 ## Criteria from the #4 traceability table
 
@@ -160,17 +205,18 @@ transaction was sent to a public network. In this step SwapRouter02 has no owner
 
 Notion "done when": valid swap succeeds (yes, also signed); transfer (A2), changed recipient (B1 to
 B3), over-allowance (B4), approve (A3, A4), unapproved token (B7, C6) rejected for the stated
-reason; signed with the agent key: positive, changed recipient and alternate router only.
+reason; signed with the agent key: positive, changed recipient, alternate router, transfer, both
+approves, unapproved token and over-allowance (6.7).
 Issue #6: wrong target (A1), wrong selector (A6), prohibited operation (A8).
 
 ## Open, inconclusive and not done
 
-- **C8b**: reason not established (empty revert data from the Roles call). Criterion 13 is
-  therefore not fully met.
+- **C8b**: no decoded reason (empty revert data from the Roles call). 6.7 shows it stops inside
+  Roles at the calldata bound of the path slice; criterion 13 is still recorded as partly met.
 - **Structural controls in Bursar**: all group C controls are inconclusive in the reusable
   classifier. The reasons above come from the fork tests.
-- **Signed evidence** exists for three controls. The other controls were called from the agent
-  address, not signed.
+- **Signed evidence** exists for the authorized swap and seven rejected controls. The other
+  controls, including all structural ones, were called from the agent address, not signed.
 - **Alternative authority paths** (Safe owners, other enabled modules, other roles, the role's
   membership itself) are not tested here. They are outside the tested scope and belong to the
   scope-of-claim checks (#10).
@@ -184,8 +230,8 @@ against a Safe on public Base.
 
 ## Passed on
 
-- **Builder:** whether C8b needs a decoded reason before the Phase 1 gate, and whether
-  `CalldataOutOfBounds()` goes into the error catalogue.
+- **Builder:** whether C8b, stopped inside Roles at the calldata bound but without a decoded
+  reason, is enough for criterion 13 and the Phase 1 gate.
 - **#7:** the typed swap description in `test/utils/ControlBase.sol` is the shape the preset's
   control builder needs. **#8:** the raised-approval state in `AllowanceControlsTest` is the
   fixture for cumulative and refill fuzzing.
