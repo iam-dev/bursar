@@ -153,3 +153,17 @@ The comparison with Zodiac's tooling and UniClaw is still open.
   is to be tracked separately. It is not on the task list and no issue was created for it, because
   scope is frozen; the builder decides whether and where to track it.
 - **No public-chain broadcast is authorised** by this decision; none was made.
+
+## 4 December 2026: #7 final implementation review, accepted in principle
+
+- **Decision (builder, in the Claude Code session, about 22:30 Netherlands time, sent as the
+  outcome of an external review that read the repository at `f89237d`):** #7 is accepted in
+  principle; four items before merge; merge approval is still to come.
+- **Items:** commit the non-canonical calldata mutation tests; ERC-1271 contract agents are
+  outside the MVP, the supported agent is an externally owned account and #9 and #10 fail closed
+  on anything else; a separate non-blocking post-MVP issue for reproducible Roles
+  source-to-bytecode verification (issue #37); a clean verification run on the final revision
+  with the commit recorded.
+- **Not changed:** the preset's functional scope. No further pairs or router versions.
+- **Still outstanding, not blocking:** competitive validation. **No public-chain broadcast is
+  authorised.**

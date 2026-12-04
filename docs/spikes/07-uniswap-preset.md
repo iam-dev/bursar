@@ -11,8 +11,10 @@ The Phase 1 fixture is now built from one parameterised preset,
 condition tree, the swap calldata, the six owner transactions and a condition-tree fingerprint.
 The Phase 1 preset name delegates to it, so every #4 to #6 control runs against it.
 
-**143 tests pass** on a fork of Base at block 65,890,000 (93 from Phase 1, unedited, plus the
-#7 tests). Output: [07-testrun.txt](07-testrun.txt).
+**147 tests pass** on a fork of Base at block 65,890,000 (93 from Phase 1, unedited, plus 54 for
+#7). Output, with the commit it was run on: [07-testrun.txt](07-testrun.txt). CI runs the same
+suite on every push to the branch (`.github/workflows/ci.yml`; there is no `pull_request`
+trigger, so the runs are listed under the branch, not under the pull request).
 
 This is fork-test evidence for a described configuration. **It is not a configuration match on a
 deployed role and not an overall role verification.** Nothing was broadcast to a public chain.
@@ -82,6 +84,15 @@ proof that no input passes.
 | Branch updated from `main` after #35 | merged; full suite rerun |
 | No public-chain broadcast | none made |
 
+## Final review items (builder, 7.7)
+
+| Item | Done |
+| --- | --- |
+| Non-canonical calldata mutation tests committed | `PresetCalldataMutationTest`: `test_everyWordMutation` (258 variants: 201 rejected, 33 failed inside, 24 the bounded swap), `test_trailingData` (6 variants, all the bounded swap), `testFuzz_oneWordMutation`, `testFuzz_twoWordMutation`. Each call is given 30 million gas; running out of gas counts as rejected with nothing changed |
+| ERC-1271 outside the MVP; agent must be an EOA | preset document, precondition 4; fail-closed criteria on issues #9 and #10 |
+| Separate hardening issue for bytecode reproducibility | issue #37, not blocking |
+| Clean verification on the final revision with the commit recorded | `07-testrun.txt` header names the tested commit |
+
 ## Observations worth keeping
 
 1. **Roles emits five logs for the six calls**, not four: `assignRoles` enables the agent as a
@@ -119,20 +130,22 @@ proof that no input passes.
   fork at one block. Another pair is shown only as far as "Roles accepts the tree".
 - **Source-to-bytecode equivalence is not established.** The Roles mastercopy was not recompiled
   from the pinned source (hardhat, solc 0.8.21, a patch script for the signature checker). Evidence
-  is the pinned codehash, topic presence and matching logs. Reproducible compilation is open as a
-  hardening item outside the hackathon scope; it is not on the task list.
+  is the pinned codehash, topic presence and matching logs. Reproducible compilation is tracked as
+  post-MVP hardening in issue #37, outside the hackathon scope.
 - **Signed relay, contract-signature form (ERC-1271) not tested.** It applies to a member that is a
   contract; the demonstration agent is an externally owned account. The exact zodiac package
   version compiled into the mastercopy is not established from source; the relay tests run
   against the deployed code.
 - The Permit2 expiry is passed through as the owner gives it (zero is rejected); a past or short
   expiry is the owner's responsibility.
-- The 7.4r reviewer's observations on non-canonical encodings came from scratch tests that are not
-  in the repository. The committed evidence for malformed encodings is #6 group C.
+- Non-canonical encodings: `test/PresetCalldataMutation.t.sol` (added at the final review, 7.7)
+  replaces the 7.4r reviewer's scratch tests. Sampled evidence, not a proof about every encoding.
+- The supported agent is an externally owned account. A contract agent is unsupported; #9 and #10
+  carry the check.
 - Only WETH was executed as input token. Tokens with a non-standard `approve`, a transfer fee or
   rebasing were not tested.
 - **Competitive validation is still outstanding** (Zodiac documentation and the UniClaw page could
   not be read from the session). No differentiation claim is made.
 - Periodic allowance refill is #8. Deployment to Base is #9. Reading and comparing a live role,
-  including the four preconditions and other authority paths, is #10.
+  including the five preconditions and other authority paths, is #10.
 - The price floor is the only price bound; see the preset document.

@@ -287,6 +287,7 @@ before the code that makes them pass.
 | 7.4 | No-overlap evidence | `test/PresetNoOverlap.t.sol`. Granted: `test_grantedPermissionsEqualLiterals` (five Roles logs, amendments 1, 2, 4), `test_reapplyRewritesTheSameGrantsAndRestoresTheBudget`. Effective: `testFuzz_otherSelectorRejected(bytes4,bytes)`, `testFuzz_otherTargetRejected(address,bool,bytes)`, `test_approvalFamilyRejected` (ten calls), the seven parameter fuzz tests of amendment 3. Also E1 `test_eventTopicsAreInTheMastercopyCode` and the four E3 boundary tests. Blocked rule of amendment 5 applies | `forge test --match-contract "PresetNoOverlap" -vv` |
 | 7.4r | Security-focused review | a fresh reviewer has read the library, the fixture and both new test files against this spec; every finding is fixed or listed as open | review record in the result document |
 | 7.5 | Preset document and fingerprint | `docs/presets/uniswap-v3-single-hop.md` has: what the role may do in plain words; parameters and the floor formula with the WETH/USDC worked example (`F = P × 10^24`); the twelve-node table; the six owner calls; the demo fingerprint; how to reuse for another pair; limits. `test_demoFingerprint` pins `conditionsHash(demoParams())` to the constant printed in the document | `forge test --match-test test_demoFingerprint` |
+| 7.7 | Final review items (added 4 December, see "7.7 Final review") | `test/PresetCalldataMutation.t.sol` holds every mutated variant to: rejected with nothing changed, failed inside with nothing changed, or the bounded swap; preset document states the EOA-agent precondition; #9 and #10 carry it as fail-closed criteria; hardening issue exists; clean run recorded with the tested commit | `forge test --match-contract PresetCalldataMutationTest -vv`; `forge fmt --check && forge clean && forge test` |
 | 7.6 | Result, review and mirroring | `docs/spikes/07-uniswap-preset.md` maps each "done when" clause to tests, keeps granted and effective findings apart and lists limits and open items; clean `forge test` output saved; whole-branch review done; checklist on issue #7 and the Notion task; `AI-USE.md`; pull request opened | `forge fmt --check && forge clean && forge test` |
 
 Order: 7.1, 7.2, 7.3, 7.4, 7.4r, 7.5, 7.6. Estimate about three hours with the two reviews.
@@ -395,3 +396,19 @@ or sentences without a test; handled as follows.
 
 Not checked by that reviewer: `script/signed-controls.sh` (rerun by the implementing session, see
 the result document), the 7.4r scratch tests, the upstream source line citations.
+
+## 7.7 Final review (builder, 4 December, about 22:30)
+
+The builder sent a final implementation review made with another AI tool, which read the
+repository on GitHub at commit `f89237d`: **accepted in principle, four items before merge**. No
+functional scope is added (no further pairs or router versions).
+
+| Item | Handling |
+| --- | --- |
+| 1. Keep the 7.4r calldata mutation tests as committed regression tests | The scratch tests no longer existed, so they were written again from the review's description: `test/PresetCalldataMutation.t.sol` (every word to fourteen values, trailing data, one-word and two-word fuzz). Not the reviewer's original files |
+| 2. ERC-1271 outside the MVP; EOA agent required; unsupported agents fail closed in #9 and #10 | Preset document precondition 4; criteria added to issues #9 and #10 |
+| 3. Separate non-blocking hardening issue for source-to-bytecode verification | Issue #37 |
+| 4. Clean verification on the final revision with the commit recorded | `docs/spikes/07-testrun.txt`; CI run on the same push |
+
+The review found no pull-request workflow runs. CI is triggered on `push` only (by design, #28),
+so the runs exist per branch commit; the run for `f89237d` succeeded.

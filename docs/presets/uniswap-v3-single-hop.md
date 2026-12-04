@@ -101,7 +101,11 @@ following hold. The library cannot enforce them: they concern the state of a liv
    overwrites the allowance, which would change what any other permission using it may spend.
 3. **Agent without other authority.** The agent holds no other role on this module, is not a Safe
    owner, and is not itself an enabled module of the Safe.
-4. **Roles module wired to the Safe.** Owner, avatar and target of the Roles module are the Safe,
+4. **The agent is an externally owned account.** The supported agent has no contract code. The
+   signed-relay path has a contract-signature form (ERC-1271) for a member that is a contract;
+   it is not tested and not supported. An agent address with code is an unsupported
+   configuration: #9 does not deploy one, and #10 reports it as "unknown", not as a match.
+5. **Roles module wired to the Safe.** Owner, avatar and target of the Roles module are the Safe,
    the module is enabled on the Safe, and it is a proxy of the v2.1.1 mastercopy.
 
 For the inspector (#10), a violation of any of these is not a note beside a pass: the
@@ -130,7 +134,7 @@ gives the same hash).
 1. Choose `tokenIn`, `tokenOut` and `fee` for an existing Uniswap v3 pool on Base.
 2. Compute `floorX36` with the formula above, for the two tokens' decimals.
 3. Choose a role key and an allowance key that are unused on the Roles module.
-4. Check the four preconditions, then have the Safe execute `ownerCalls(...)` in order.
+4. Check the five preconditions, then have the Safe execute `ownerCalls(...)` in order.
 
 `test_otherPairChangesOnlyThePathNode` and `test_rolesAcceptsTreeForAnotherPair` show that another
 pair changes only node 8 and that Roles accepts the tree. No swap was executed for another pair:
@@ -167,11 +171,13 @@ only the WETH to USDC role has execution-test evidence.
 **Encodings.**
 
 - Roles does not check the length word of `inputs[0]` or data after the end of the calldata. The
-  permitted swap therefore has more than one accepted encoding. The security review (7.4r)
-  reported that in its own scratch tests every accepted variant was the same swap or failed
-  inside with nothing changed, and that it found no case in which Roles and the router read
-  different values. **Those tests are not in the repository and cannot be rerun from it**; the
-  committed evidence for malformed encodings is #6 group C only.
+  permitted swap therefore has more than one accepted encoding. `test/PresetCalldataMutation.t.sol`
+  sets every 32-byte word of the permitted calldata to fourteen values, appends trailing data,
+  and fuzzes one and two words. Every variant was rejected with nothing changed, failed inside
+  with nothing changed, or was the bounded swap (the Safe's input within the allowance, output to
+  the Safe at or above the floor, nothing else moved). In the fixed sweep: 258 variants, 201
+  rejected, 33 failed inside, 24 the bounded swap. This replaces the 7.4r reviewer's scratch
+  tests, which were not kept. It is sampled evidence, not a proof about every encoding.
 - Calldata of one to three bytes is stopped by Roles with `FunctionSignatureTooShort`, and a
   malformed nested length by a revert without data (#6, C8b). Bursar's classifier returns
   inconclusive for both, not an expected rejection (`test_shortCalldataDoesNotExecute`; #6 C8b).
@@ -180,7 +186,8 @@ only the WETH to USDC role has execution-test evidence.
 **Other ways to submit the agent's call.** Roles accepts a call sent by the agent, and also a call
 carrying the agent's signature submitted by anyone (the zodiac-core signed-module relay). The
 relayed path was tested for the ECDSA form: same membership, permission and allowance checks, one
-use per signature (`PresetSignedRelayTest`).
+use per signature (`PresetSignedRelayTest`). The contract-signature form is outside the supported
+scope (precondition 4).
 
 **Scope of the evidence.**
 
