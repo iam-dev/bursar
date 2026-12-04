@@ -317,3 +317,36 @@ named subtask.
   verification.
 - The preset bounds the authorized input and sets a price floor. It does not protect against
   trading losses above that floor.
+
+## 7.4r Security-focused review (4 December, about 23:30)
+
+An independent reviewer (a fresh Claude agent with no part in the implementation, given the spec
+and the diff and asked to break the permission model) read the code, read the Roles and router
+sources and ran its own scratch tests. **It reported nothing blocking**: it could not construct
+calldata that Roles accepts and that does anything other than the intended swap. It is one AI
+review, not an audit.
+
+What it executed and found sound: a sweep setting every 32-byte word of the positive calldata to
+14 values (every call Roles accepted either failed inside with state unchanged or was the intended
+swap to the Safe within the allowance and at or above the floor); the default-role path
+(`NoMembership`); the agent calling the Safe directly.
+
+| # | Finding | Severity | Handling |
+| --- | --- | --- | --- |
+| 1 | `ownerCalls` revokes nothing: a wider grant already on the role key survives, and the agent can use it. Reviewer also proposed moving `assignRoles` last | should-fix | **Precondition stated** in the NatSpec; `test_preexistingGrantSurvives` pins the limit; `test_noAgentAccessDuringApplication` shows no access before the last call on a fresh key. **Order not changed**: on a fresh key there is no window, with an earlier grant the order does not help, and the order is the builder-approved table. **Open for the builder**: whether to reorder anyway |
+| 2 | `test_reapplyLeavesOneGrant` was vacuous on the allowance and compared topics only | should-fix | Fixed: spends first, compares log data with literals, asserts allowance and both approvals |
+| 3 | Refill test passes only with raised approvals; on the preset's own state a new allowance alone does not restore spending | should-fix | Fixed: `test_refillOnPresetStateNeedsTheApprovalsToo`; NatSpec says calls 0 to 2 are needed |
+| 4 | Fuzz would not hit the router's real entry points, the Safe or Roles as targets, or all command bytes | should-fix | Fixed: `test_routerEntryPointsRejected`, `test_safeAndRolesTargetsRejected`, `test_everyNonZeroCommandRejected` (all 255) |
+| 5 | Comments claiming more than the evidence (topic presence, "any amount", "only the owner") | should-fix | Reworded to what was sampled or observed |
+| 6 | Zero-amount observation logged, not pinned | note | Fixed: outer success and inner `Error("AS")` asserted |
+| 7 | `validate` accepted a zero role key or allowance key; `ownerCalls` a zero agent | note | Fixed: `"key"` and `"agent"` checks and tests (additions to the approved `validate` list). A floor of 1 stays accepted and is documented as the owner's responsibility |
+| 8 | An agent that moves the pool price around its own swap could push execution toward the floor; `amountOutMin > 0` adds nothing | note | **Carried to 7.5**: the preset document states that the floor, not the market price, bounds what a swap can lose, including agent-caused loss |
+| 9 | Roles does not check the `inputs[0]` length word or trailing calldata; no divergence found | note | **Carried to 7.5** as a limit: non-canonical encodings of the permitted swap exist |
+| 10 | The effective tests build calldata from project constants, cross-checked by `test_demoParamsEqualLiterals` | note | Accepted; stated in the result document (7.6) |
+
+Not checked by the reviewer: the zodiac-core `Modifier` source (a signed-module relay path was not
+tested); v4-periphery calldata masking (recalled, not read); recompilation of the mastercopy.
+These stay open limits for the result document.
+
+State after the fixes: 135 tests pass; the simulator reproduces the committed #5 outcomes. 7.5 has
+not started. The builder decides at this gate.

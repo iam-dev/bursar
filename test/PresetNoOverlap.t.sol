@@ -5,7 +5,7 @@ import {Vm} from "forge-std/Vm.sol";
 import {SafeRolesFixture} from "./utils/SafeRolesFixture.sol";
 import {ParameterControlBase} from "./ParameterControls.t.sol";
 import {PresetLiterals} from "./UniswapPreset.t.sol";
-import {ConditionFlat, ExecutionOptions, Status} from "../src/interfaces/IRoles.sol";
+import {ExecutionOptions, Status} from "../src/interfaces/IRoles.sol";
 import {SwapLayout} from "../src/presets/ExperimentalWethUsdcPreset.sol";
 import {UniswapV3SingleHopPreset as U} from "../src/presets/UniswapV3SingleHopPreset.sol";
 import {KnownErrors as K} from "../src/sim/KnownErrors.sol";
@@ -59,8 +59,9 @@ contract PresetGrantedTest is SafeRolesFixture, PresetLiterals {
         }
     }
 
-    /// E1: every event signature used below is a topic constant in the runtime code the tests run
-    /// against, so the pinned source and the deployed bytecode agree on these events.
+    /// E1: the hash of every event signature used below occurs as a 32-byte word in the runtime
+    /// code the tests run against. This shows topic presence only; it is not a comparison of the
+    /// bytecode with a compilation of the pinned source.
     function test_eventTopicsAreInTheMastercopyCode() public view {
         bytes memory code = L_ROLES_MASTERCOPY.code;
         assertGt(code.length, 0, "mastercopy has code");
@@ -154,6 +155,61 @@ contract PresetGrantedTest is SafeRolesFixture, PresetLiterals {
         );
     }
 
+    /// While the six calls run on a role key with no earlier grants, the agent cannot execute the
+    /// swap before the last call: a member with no scoped target, then a target with no function.
+    function test_noAgentAccessDuringApplication() public {
+        U.OwnerCall[] memory calls =
+            U.ownerCalls(U.demoParams(), address(roles), agent, uint48(block.timestamp + 1 days));
+        bytes memory swap = U.swapCalldata(U.demoParams(), address(safe), 0.01 ether, 10e6, L_FLOOR, block.timestamp);
+        for (uint256 i = 0; i < 4; i++) {
+            _safeCall(calls[i].to, calls[i].data);
+        }
+        vm.prank(agent);
+        vm.expectRevert(
+            abi.encodeWithSignature(
+                "ConditionViolation(uint8,bytes32)", uint8(Status.TargetAddressNotAllowed), bytes32(0)
+            )
+        );
+        roles.execTransactionWithRole(L_ROUTER, 0, swap, 0, L_ROLE_KEY, true);
+
+        _safeCall(calls[4].to, calls[4].data);
+        vm.prank(agent);
+        vm.expectRevert(
+            abi.encodeWithSignature(
+                "ConditionViolation(uint8,bytes32)", uint8(Status.FunctionNotAllowed), bytes32(L_EXECUTE)
+            )
+        );
+        roles.execTransactionWithRole(L_ROUTER, 0, swap, 0, L_ROLE_KEY, true);
+    }
+
+    /// LIMIT, pinned as observed: the six calls revoke nothing. A grant the owner made for the same
+    /// role key before applying the preset survives it, and the agent can use it. Here an earlier
+    /// allowTarget on WETH lets the agent create a token approval after the preset is applied.
+    /// The preset's own logs are still the five expected ones; only the earlier log shows the grant.
+    function test_preexistingGrantSurvives() public {
+        vm.recordLogs();
+        _safeCall(address(roles), abi.encodeWithSignature("allowTarget(bytes32,address,uint8)", L_ROLE_KEY, L_WETH, 0));
+        Vm.Log[] memory earlier = _rolesLogs();
+        assertEq(earlier.length, 1);
+        assertEq(earlier[0].topics[0], RolesEvents.ALLOW_TARGET, "the earlier grant is an AllowTarget log");
+
+        U.OwnerCall[] memory calls =
+            U.ownerCalls(U.demoParams(), address(roles), agent, uint48(block.timestamp + 1 days));
+        for (uint256 i = 0; i < calls.length; i++) {
+            _safeCall(calls[i].to, calls[i].data);
+        }
+        assertEq(_rolesLogs().length, 5, "the preset itself still writes five logs");
+
+        vm.prank(agent);
+        roles.execTransactionWithRole(
+            L_WETH, 0, abi.encodeWithSignature("approve(address,uint256)", agent, uint256(1)), 0, L_ROLE_KEY, true
+        );
+        (bool ok, bytes memory ret) =
+            L_WETH.staticcall(abi.encodeWithSignature("allowance(address,address)", address(safe), agent));
+        assertTrue(ok);
+        assertEq(abi.decode(ret, (uint256)), 1, "the earlier grant is still usable: not a property of the preset");
+    }
+
     /// An extra unrestricted grant by the owner is visible in the logs as a sixth, different event.
     function test_extraGrantIsVisible() public {
         U.OwnerCall[] memory calls =
@@ -215,6 +271,78 @@ contract PresetEffectiveTest is ParameterControlBase, PresetLiterals {
         vm.assume(usePermittedCalldata || data.length == 0 || data.length >= 4);
         bytes memory d = usePermittedCalldata ? _encode(_positive()) : data;
         _assertRolesRejection("other target", _desc(target, 0, d, 0), Status.TargetAddressNotAllowed, none, Field.None);
+    }
+
+    /// E3: the router's other entry points by name. A random selector would not hit them.
+    function test_routerEntryPointsRejected() public {
+        bytes4[5] memory selectors = [
+            bytes4(keccak256("execute(bytes,bytes[])")),
+            bytes4(keccak256("uniswapV3SwapCallback(int256,int256,bytes)")),
+            bytes4(keccak256("multicall(bytes[])")),
+            bytes4(keccak256("supportsInterface(bytes4)")),
+            bytes4(keccak256("unlockCallback(bytes)"))
+        ];
+        for (uint256 i = 0; i < selectors.length; i++) {
+            assertTrue(selectors[i] != L_EXECUTE);
+            _assertRolesRejection(
+                "router entry point",
+                _router(
+                    abi.encodePacked(selectors[i], abi.encode(uint256(0x40), uint256(0x60), uint256(0), uint256(0)))
+                ),
+                Status.FunctionNotAllowed,
+                none,
+                Field.None
+            );
+        }
+    }
+
+    /// E3: the targets that matter most by name. A random address would not hit them: the Safe
+    /// (modules, owners) and the Roles module itself (grants, membership, ownership, avatar).
+    function test_safeAndRolesTargetsRejected() public {
+        bytes32[] memory keys = new bytes32[](1);
+        keys[0] = L_ROLE_KEY;
+        bool[] memory member = new bool[](1);
+        member[0] = true;
+
+        bytes[2] memory safeCalls = [
+            abi.encodeWithSignature("enableModule(address)", agent),
+            abi.encodeWithSignature("addOwnerWithThreshold(address,uint256)", agent, uint256(1))
+        ];
+        for (uint256 i = 0; i < safeCalls.length; i++) {
+            _assertRolesRejection(
+                "Safe administration",
+                _desc(address(safe), 0, safeCalls[i], 0),
+                Status.TargetAddressNotAllowed,
+                none,
+                Field.None
+            );
+        }
+
+        bytes[5] memory rolesCalls = [
+            abi.encodeWithSignature("allowTarget(bytes32,address,uint8)", L_ROLE_KEY, L_WETH, 0),
+            abi.encodeWithSignature("allowFunction(bytes32,address,bytes4,uint8)", L_ROLE_KEY, L_ROUTER, L_EXECUTE, 0),
+            abi.encodeWithSignature("assignRoles(address,bytes32[],bool[])", address(0xB0B), keys, member),
+            abi.encodeWithSignature("transferOwnership(address)", agent),
+            abi.encodeWithSignature("setAvatar(address)", agent)
+        ];
+        for (uint256 i = 0; i < rolesCalls.length; i++) {
+            _assertRolesRejection(
+                "Roles administration",
+                _desc(address(roles), 0, rolesCalls[i], 0),
+                Status.TargetAddressNotAllowed,
+                none,
+                Field.None
+            );
+        }
+    }
+
+    /// E3: all 255 non-zero command bytes, not a sample of them.
+    function test_everyNonZeroCommandRejected() public {
+        Swap memory s = _positive();
+        for (uint256 command = 1; command < 256; command++) {
+            s.commands = abi.encodePacked(uint8(command));
+            _assertDirectRolesRejection(_router(_encode(s)), Status.ParameterNotAllowed);
+        }
     }
 
     /// Empty calldata on the router is selector 0x00000000: not the permitted function.
@@ -403,32 +531,98 @@ contract PresetEffectiveTest is ParameterControlBase, PresetLiterals {
         );
     }
 
-    /// Applying the preset a second time adds nothing: the same four permission writes (the agent
-    /// is already an enabled module), the one-off allowance back at the budget, and the positive
-    /// control still passes.
+    /// Applying the preset again after a swap: Roles logs the same four permission writes with
+    /// the same values (the agent is already an enabled module), the one-off allowance and both
+    /// approvals are back at the budget, and the positive control passes. Observed for one
+    /// reapplication with the demo parameters.
     function test_reapplyLeavesOneGrant() public {
         vm.revertToState(start);
+        CallDesc memory c = _router(_encode(_positive()));
+        _exec(c);
+        assertEq(_allowanceBalance(), L_BUDGET - AMOUNT_IN, "the first swap consumed the allowance");
+        assertEq(_state().erc20ToPermit2, L_BUDGET - AMOUNT_IN, "and the ERC-20 approval");
+        assertEq(_state().permit2ToRouter, L_BUDGET - AMOUNT_IN, "and the Permit2 approval");
+
         U.OwnerCall[] memory calls = U.ownerCalls(U.demoParams(), address(roles), agent, permit2Expiry);
         vm.recordLogs();
         for (uint256 i = 0; i < calls.length; i++) {
             _safeCall(calls[i].to, calls[i].data);
         }
         Vm.Log[] memory all = vm.getRecordedLogs();
-        bytes32[4] memory expected =
+
+        bytes32[] memory keys = new bytes32[](1);
+        keys[0] = L_ROLE_KEY;
+        bool[] memory member = new bool[](1);
+        member[0] = true;
+        bytes32[4] memory topics =
             [RolesEvents.SET_ALLOWANCE, RolesEvents.ASSIGN_ROLES, RolesEvents.SCOPE_TARGET, RolesEvents.SCOPE_FUNCTION];
+        bytes[4] memory datas = [
+            abi.encode(L_ALLOWANCE_KEY, L_BUDGET, type(uint128).max, uint128(0), uint64(0), uint64(block.timestamp)),
+            abi.encode(agent, keys, member),
+            abi.encode(L_ROLE_KEY, L_ROUTER),
+            abi.encode(L_ROLE_KEY, L_ROUTER, L_EXECUTE, _literalTree(), ExecutionOptions.None)
+        ];
         uint256 n;
         for (uint256 i = 0; i < all.length; i++) {
             if (all[i].emitter != address(roles)) continue;
             assertLt(n, 4, "more than four Roles logs on reapply");
-            assertEq(all[i].topics[0], expected[n], "reapply log order");
+            assertEq(all[i].topics.length, 1);
+            assertEq(all[i].topics[0], topics[n], "reapply log order");
+            assertEq(all[i].data, datas[n], "reapply log data");
             n++;
         }
         assertEq(n, 4, "four Roles logs on reapply");
-        assertEq(_allowanceBalance(), L_BUDGET, "allowance is the budget");
+        assertEq(_allowanceBalance(), L_BUDGET, "allowance is the budget again");
+        assertEq(_state().erc20ToPermit2, L_BUDGET, "ERC-20 approval is the budget again");
+        assertEq(_state().permit2ToRouter, L_BUDGET, "Permit2 approval is the budget again");
 
-        CallDesc memory c = _router(_encode(_positive()));
         Verdict memory v =
             Classifier.classify(Expectation(ExpectKind.AuthorizedSuccess, bytes4(0), 0), _exec(c), c, none, Field.None);
+        assertEq(uint8(v.outcome), uint8(Outcome.AuthorizedSuccess), v.cause);
+    }
+
+    /// On the preset's own state (approvals capped at the budget), a new allowance alone does not
+    /// restore spending after the budget is spent: Roles allows the swap and it fails downstream
+    /// for the missing approvals. Recorded as observed. Applying the six calls again restores it.
+    function test_refillOnPresetStateNeedsTheApprovalsToo() public {
+        vm.revertToState(start);
+        Swap memory s = _positive();
+        s.amountIn = L_BUDGET;
+        _exec(_router(_encode(s)));
+        assertEq(_allowanceBalance(), 0, "budget spent");
+        assertEq(_state().erc20ToPermit2, 0, "ERC-20 approval spent");
+        assertEq(_state().permit2ToRouter, 0, "Permit2 approval spent");
+
+        _safeCall(
+            address(roles),
+            abi.encodeWithSignature(
+                "setAllowance(bytes32,uint128,uint128,uint128,uint64,uint64)",
+                L_ALLOWANCE_KEY,
+                L_BUDGET,
+                uint128(0),
+                uint128(0),
+                uint64(0),
+                uint64(0)
+            )
+        );
+        State memory before = _state();
+        CallDesc memory c = _router(_encode(_positive()));
+        RawResult memory r = _exec(c);
+        assertTrue(r.success, "Roles allowed the call (no outer revert)");
+        (bool inner,) = abi.decode(r.data, (bool, bytes));
+        assertFalse(inner, "the swap itself failed downstream");
+        Verdict memory v =
+            Classifier.classify(Expectation(ExpectKind.AuthorizedSuccess, bytes4(0), 0), r, c, none, Field.None);
+        assertTrue(uint8(v.outcome) != uint8(Outcome.AuthorizedSuccess), "not an authorized success");
+        emit log_named_string("allowance refilled, approvals spent", v.cause);
+        _assertUnchanged(before);
+
+        U.OwnerCall[] memory calls = U.ownerCalls(U.demoParams(), address(roles), agent, permit2Expiry);
+        for (uint256 i = 0; i < calls.length; i++) {
+            _safeCall(calls[i].to, calls[i].data);
+        }
+        r = _exec(c);
+        v = Classifier.classify(Expectation(ExpectKind.AuthorizedSuccess, bytes4(0), 0), r, c, none, Field.None);
         assertEq(uint8(v.outcome), uint8(Outcome.AuthorizedSuccess), v.cause);
     }
 }
@@ -485,7 +679,8 @@ contract PresetAllowanceTest is ParameterControlBase, PresetLiterals {
         _assertUnchanged(before);
     }
 
-    /// Any amount above the budget, up to the largest word, is rejected for the allowance.
+    /// Sampled amounts above the budget, up to the largest word, are rejected for the allowance.
+    /// Fixed edges: budget + 1 wei and the sentinel (#6 B4, B5), exhaustion below.
     function testFuzz_amountAboveAllowanceRejected(uint256 amountIn) public {
         amountIn = bound(amountIn, uint256(L_BUDGET) + 1, type(uint256).max);
         Swap memory s = _positive();
@@ -495,7 +690,8 @@ contract PresetAllowanceTest is ParameterControlBase, PresetLiterals {
         );
     }
 
-    /// Any amount within the budget is accepted by Roles and consumes exactly that amount.
+    /// Sampled amounts from 0.01 WETH up to the budget are accepted by Roles and consume exactly
+    /// that amount. Amounts below 0.01 WETH are not sampled here.
     function testFuzz_amountWithinAllowanceConsumesExactly(uint256 amountIn) public {
         vm.revertToState(start);
         // Below this the swap output would not clear the minimum output of the control.
@@ -514,8 +710,10 @@ contract PresetAllowanceTest is ParameterControlBase, PresetLiterals {
         _assertAllowanceExceeded(AMOUNT_IN);
     }
 
-    /// Only the owner refills. The agent cannot call setAllowance, directly or through its role;
-    /// after the owner's setAllowance the next swap passes.
+    /// Two ways for the agent to refill were tried and both fail: calling setAllowance directly
+    /// and through its role. After the owner's setAllowance the next swap passes in this state,
+    /// where the approvals were raised beforehand; on the preset's own state the approvals are
+    /// needed too (PresetEffectiveTest.test_refillOnPresetStateNeedsTheApprovalsToo).
     function test_ownerRefillRestoresTheBudget() public {
         vm.revertToState(start);
         _assertSucceeds(L_BUDGET);
@@ -560,6 +758,12 @@ contract PresetAllowanceTest is ParameterControlBase, PresetLiterals {
         emit log_named_uint("  outer call succeeded (1 = yes)", r.success ? 1 : 0);
         emit log_named_bytes("  data", r.data);
         assertTrue(uint8(v.outcome) != uint8(Outcome.AuthorizedSuccess), "a zero swap is not an authorized success");
+        // Pinned as observed at the fork block: Roles allows it (no outer revert, nothing consumed)
+        // and the pool rejects a zero amount with Error("AS").
+        assertTrue(r.success, "Roles allowed the call");
+        (bool inner, bytes memory ret) = abi.decode(r.data, (bool, bytes));
+        assertFalse(inner, "the inner call failed");
+        assertEq(ret, abi.encodeWithSignature("Error(string)", "AS"), "pool: amount specified is zero");
         _assertUnchanged(before);
     }
 }

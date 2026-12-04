@@ -176,6 +176,17 @@ contract UniswapPresetTest is PresetLiterals {
         return U.ownerCalls(U.demoParams(), address(0x1111), address(0x2222), expiry).length;
     }
 
+    function ownerCallsForAgent(address roles, address agent) external pure returns (uint256) {
+        return U.ownerCalls(U.demoParams(), roles, agent, 1_900_000_000).length;
+    }
+
+    function test_agentZeroOrRolesRejected() public {
+        vm.expectRevert(bytes("agent"));
+        this.ownerCallsForAgent(address(0x1111), address(0));
+        vm.expectRevert(bytes("agent"));
+        this.ownerCallsForAgent(address(0x1111), address(0x1111));
+    }
+
     function test_expiryZeroRejected() public {
         vm.expectRevert(bytes("expiry"));
         this.ownerCallsExternal(0);
@@ -212,6 +223,13 @@ contract UniswapPresetTest is PresetLiterals {
         U.Params memory p = U.demoParams();
         p.floorX36 = 0;
         _expectRejected(p, "floor");
+
+        p = U.demoParams();
+        p.roleKey = bytes32(0);
+        _expectRejected(p, "key");
+        p = U.demoParams();
+        p.allowanceKey = bytes32(0);
+        _expectRejected(p, "key");
 
         p = U.demoParams();
         p.budget = 0;

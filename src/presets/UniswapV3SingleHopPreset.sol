@@ -64,8 +64,11 @@ library UniswapV3SingleHopPreset {
 
     /// @notice Rejects parameters that cannot describe the preset. Called by `conditions` and
     /// `ownerCalls`. It does not check that the tokens exist, that a pool exists for the pair and
-    /// fee, or that the floor suits the pair's decimals: those are the owner's to check.
+    /// fee, or that the floor is a sensible price for the pair and its decimals (a floor of 1 is
+    /// accepted and restricts almost nothing): those are the owner's to check.
     function validate(Params memory p) internal pure {
+        // Roles never authorizes the zero role key; a zero allowance key is almost certainly unset.
+        require(p.roleKey != bytes32(0) && p.allowanceKey != bytes32(0), "key");
         require(p.floorX36 > 0, "floor");
         require(p.budget > 0, "budget");
         require(p.tokenIn != address(0) && p.tokenOut != address(0) && p.tokenIn != p.tokenOut, "token");
@@ -113,9 +116,18 @@ library UniswapV3SingleHopPreset {
         c[11] = ConditionFlat(10, ParameterType.Static, Operator.GreaterThan, abi.encode(p.floorX36 - 1));
     }
 
-    /// @notice Everything that applies the preset, in order. Each call is made by the Safe on its
-    /// owner's signature; the agent makes none of them. Approvals are owner-held: the Safe approves
-    /// Permit2 for tokenIn and Permit2 approves the router, both capped at the budget.
+    /// @notice The six transactions that apply the preset, in order. Each is made by the Safe on
+    /// its owner's signature; the agent makes none of them. Approvals are owner-held: the Safe
+    /// approves Permit2 for tokenIn and Permit2 approves the router, both capped at the budget.
+    ///
+    /// PRECONDITION: `p.roleKey` has no earlier grants on this Roles module. These calls add; they
+    /// revoke nothing. A wider grant already made for the same role key (an allowed target, another
+    /// allowed or scoped function) survives them and stays usable by the agent
+    /// (test/PresetNoOverlap.t.sol, test_preexistingGrantSurvives). Whether a live role has only
+    /// these grants is a question for the inspector (#10), not something this list establishes.
+    ///
+    /// The Permit2 and ERC-20 approvals are consumed by swaps. After the budget is spent, a new
+    /// allowance alone does not restore spending: calls 0 to 2 are needed again.
     /// @param roles The Roles module of the Safe (owner = avatar = target = the Safe).
     /// @param agent The address that becomes a member of the role.
     /// @param permit2Expiry Expiry of the Permit2 approval; must be > 0 (0 would mean this block only).
@@ -126,6 +138,7 @@ library UniswapV3SingleHopPreset {
     {
         validate(p);
         require(permit2Expiry > 0, "expiry");
+        require(agent != address(0) && agent != roles, "agent");
         bytes32[] memory keys = new bytes32[](1);
         keys[0] = p.roleKey;
         bool[] memory member = new bool[](1);
