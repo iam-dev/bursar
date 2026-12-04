@@ -397,7 +397,7 @@ or sentences without a test; handled as follows.
 Not checked by that reviewer: `script/signed-controls.sh` (rerun by the implementing session, see
 the result document), the 7.4r scratch tests, the upstream source line citations.
 
-## 7.7 Final review (builder, 4 December, about 22:30)
+## 7.7 Final review (builder, 4 December, about 22:05)
 
 The builder sent a final implementation review made with another AI tool, which read the
 repository on GitHub at commit `f89237d`: **accepted in principle, four items before merge**. No

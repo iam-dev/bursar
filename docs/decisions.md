@@ -156,7 +156,7 @@ The comparison with Zodiac's tooling and UniClaw is still open.
 
 ## 4 December 2026: #7 final implementation review, accepted in principle
 
-- **Decision (builder, in the Claude Code session, about 22:30 Netherlands time, sent as the
+- **Decision (builder, in the Claude Code session, about 22:05 Netherlands time, sent as the
   outcome of an external review that read the repository at `f89237d`):** #7 is accepted in
   principle; four items before merge; merge approval is still to come.
 - **Items:** commit the non-canonical calldata mutation tests; ERC-1271 contract agents are
