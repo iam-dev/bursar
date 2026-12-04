@@ -24,6 +24,61 @@ Decisions taken by the builder, with date and reason. Claude Code records them; 
 - **Still open for the Phase 1 gate:** malformed and nested-calldata encodings (#6), decoded and
   attributable rejections (#5), competitive validation against Zodiac and UniClaw.
 
+## 4 December 2026: mentor review, decisions on five suggestions
+
+An ETHGlobal mentor reviewed Bursar on 4 December and suggested five ideas. The builder decided the
+following. Scope remains frozen; no task, integration or feature is added.
+
+1. **Realistic attack framing: adopted for presentation.** The existing negative controls are
+   presented as what a compromised (for example prompt-injected) agent would attempt: the same swap
+   with an outside recipient, or a call to an unapproved router. No prompt-injection system is built.
+   The message: even if the agent is compromised, its transaction must still satisfy the independently
+   enforced permission policy.
+2. **Wrong-router control: already required, not a new task.** Issue #6's additional criteria (added
+   3 December) cover wrong target, wrong function selector and a prohibited operation type. The
+   wrong-target control uses an actual alternate router. Current state: `test/ApplyPreset.t.sol`
+   checks the target restriction with the WETH contract as the unauthorized target
+   (`TargetAddressNotAllowed`); the alternate-router test is still to be written under #6.
+3. **Allowance refill boundaries: adopted within the existing cumulative-allowance fuzz task.** Use
+   `vm.warp` to cover just before, at and just after the refill boundary, multiple periods, failed
+   executions and the maximum refill balance. The refill-enabled fixture stays separate from the
+   one-off allowance preset, which has refills disabled; the demonstration preset does not change.
+4. **Drift: detection and manual re-verification stay in scope; no continuous monitoring.** When a
+   configuration change is detected on refresh, the previous verification is no longer presented as
+   current and re-verification is required; a detected permission mismatch gives "not verified". No
+   event subscriptions, indexers or background services.
+5. **EAS attestations and shareable evidence: future work only.** Not implemented for the hackathon.
+   A later design would have to address attester identity, configuration hashes, evidence integrity,
+   block identity, expiry and revocation; an attestation shows that a statement was published, not
+   that it is correct or current.
+6. **defi-kit: reference for preset structure and input to the competitive validation.** See the
+   source note below. Not an originality claim.
+
+**Priority for the 4 December feedback session:** show the working allowed swap and blocked swap,
+labelled as local Base fork evidence, not a live deployment and not a completed overall role
+verification.
+
+### Source note for the Phase 1 competitive validation: defi-kit Uniswap v3 on Base
+
+No competitive validation entry exists in this file yet; this note is its first recorded source.
+The comparison with Zodiac's tooling and UniClaw is still open.
+
+- **Finding:** in karpatkey's defi-kit, the Uniswap v3 protocol module exports a single action for
+  Base, `deposit`. It grants token approvals to, and `increaseLiquidity`, `decreaseLiquidity`,
+  `collect` and (when tokens are given) `mint` on, the Uniswap v3 position manager. The file contains
+  no swap action and no swap router target.
+- **Evidence:** `sdk/src/protocols/uniswap/v3/index.ts` at commit
+  `88fe5c3ea8f0b587d4dcaa3a44a16a88b61da74` (repository HEAD on 4 December), read by Claude Code.
+  The builder checked the documentation page <https://kit.kpk.io/learn/protocols/uniswap_v3/base>;
+  that page could not be reached from the Claude Code session.
+- **Limits:** this covers one file of one module at one commit. Other defi-kit modules, other
+  chains, and other published Roles presets were not checked. Do not claim that Bursar introduced
+  scoped Uniswap swaps or that no Zodiac preset supports them.
+- **Use:** defi-kit is a reference for how a reusable, protocol-specific preset is structured and
+  documented (#7). Differences from Bursar's experimental preset: approvals are inside the defi-kit
+  preset and owner-held in Bursar's; Bursar's restricts a router swap with an input allowance and a
+  per-hop price floor.
+
 ## 4 December 2026: C8b accepted for the Phase 1 gate with a documented limitation (#6)
 
 - **Decision (builder, final review of PR #32):** the malformed-encoding control C8b (declared
@@ -42,3 +97,39 @@ Decisions taken by the builder, with date and reason. Claude Code records them; 
   change on `task/30-feedback-demo` outside that branch's original scope.
 - **Not decided here:** the Phase 1 gate itself. The builder approves it after the merges.
 - Evidence: `docs/spikes/06-fork-controls.md`, `test/StructuralControls.t.sol`.
+
+## 4 December 2026: Phase 1 gate approved by the builder
+
+- **Decision (builder, in the Claude Code session, about 21:20 Netherlands time):** the Phase 1
+  gate ("a valid swap succeeds and the attacks revert for the right reasons") is approved. Phase 2
+  may start.
+- **Basis:** the merged #4, #5 and #6 evidence (`docs/spikes/04-router-spike.md`,
+  `docs/spikes/05-simulation-decoding.md`, `docs/spikes/06-fork-controls.md`), with the C8b
+  limitation recorded above. All of it is local Base fork evidence at block 65,890,000; none of it
+  is a configuration match or an overall role verification.
+- **Still open, not decided here:**
+  - **End-of-Phase-1 decision point:** whether live simulation on arbitrary (pasted) Safes stays in
+    scope. Claude Code recommended limiting live reads to the demo Safe; the builder has not yet
+    answered that question.
+  - **Phase 1 competitive validation:** the comparison with Zodiac's tooling and UniClaw is not
+    written. Claude Code could not read `docs.zodiac.eco` (host not reachable from the session) or
+    the UniClaw showcase page (HTTP 403) on 4 December, so no draft was made from unread sources.
+- **Next:** #7, spec drafted in `docs/specs/07-uniswap-preset.md`, awaiting builder approval.
+
+## 4 December 2026: end-of-Phase-1 decision, pasted Safes dropped for the MVP
+
+- **Decision (builder, in the Claude Code session, about 21:50 Netherlands time, sent as the
+  outcome of an external review of the #7 summary):** live simulation on arbitrary (pasted) Safes
+  is dropped from the current scope. Live reads are kept for the demo Safe only. Any other address
+  gets "unknown" or "unsupported", never assurance.
+- **Nature of the decision:** a deliberate scope restriction for the hackathon MVP, not a
+  permanent architectural limit. Nothing in the code may assume the demo Safe is the only Safe
+  there will ever be.
+- **Effect:** cut-order item 2 starts at level B (live on the demo Safe only); the interface labels
+  that level. #10, #12 and #33 are built for one known Safe plus the unknown path.
+- **Competitive validation:** stays outstanding and does not block #7. No differentiation claim
+  about Zodiac's tooling or UniClaw is made in the README, interface or video until the primary
+  sources have been read and the comparison is recorded here.
+- **#7:** the review's six amendments are in `docs/specs/07-uniswap-preset.md`; the builder allowed
+  the branch `task/7-uniswap-preset`. Implementation waits for the builder's approval of the
+  amended spec.
