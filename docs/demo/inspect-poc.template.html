@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bursar inspect PoC</title>
+<style>
+/* Proof of concept of the inspect screen (customer sketch, 4 Dec). It reads nothing from a chain:
+   "Inspect" replays the committed #5 simulation records for the example fixture. Outcome, layer,
+   cause and decoded reason are shown as recorded; nothing is classified here. */
+:root {
+  --navy: #102B46; --ink: #0B1929; --paper: #FFFFFF; --mist: #F4F7FA; --slate: #53657A;
+  --line: #D9E1E9; --signal: #2563A6; --ok: #15704F; --inconclusive: #946200; --mismatch: #B42318;
+  --band: #102B46; --band-sub: #C3D0DD; --field: #FFFFFF; --btn-text: #FFFFFF;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --ink: #E8EEF4; --paper: #0B1929; --mist: #12263B; --slate: #9DB0C4; --line: #24405C; --signal: #7FB2EA;
+  --ok: #4CC79A; --inconclusive: #E0B04A; --mismatch: #F08A7E; --band: #0F2740; --band-sub: #9DB0C4;
+  --field: #0F2135; --btn-text: #0B1929; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --ink: #E8EEF4; --paper: #0B1929; --mist: #12263B; --slate: #9DB0C4; --line: #24405C; --signal: #7FB2EA;
+  --ok: #4CC79A; --inconclusive: #E0B04A; --mismatch: #F08A7E; --band: #0F2740; --band-sub: #9DB0C4;
+  --field: #0F2135; --btn-text: #0B1929; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--sans); }
+.band { background: var(--band); color: #fff; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 24px; }
+.band .wrap { padding-top: 18px; padding-bottom: 18px; display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.wordmark { font-weight: 600; font-size: 26px; letter-spacing: -0.01em; }
+.tagline { color: var(--band-sub); }
+.poc { margin-left: auto; font-size: 13px; border: 1px solid rgba(255,255,255,.3); border-radius: 4px; padding: 3px 9px; background: #fff; color: #102B46; font-weight: 600; }
+main.wrap { padding-top: 32px; padding-bottom: 48px; display: flex; flex-direction: column; gap: 28px; }
+h1 { font: 600 32px/1.2 var(--sans); letter-spacing: -0.01em; margin: 0 0 8px; text-wrap: balance; }
+.lede { margin: 0; color: var(--slate); max-width: 62ch; }
+h2 { font: 600 13px/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--slate); margin: 0 0 10px; }
+form { background: var(--mist); border: 1px solid var(--line); border-radius: 10px; padding: 24px; display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); gap: 14px 24px; align-items: center; }
+label { font-weight: 600; }
+label small { display: block; font-weight: 400; font-size: 13px; color: var(--slate); }
+input, .fixed { width: 100%; font: 400 15px/1.4 var(--mono); padding: 11px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--ink); min-width: 0; }
+.fixed { font-family: var(--sans); color: var(--slate); }
+input:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+input[aria-invalid="true"] { border-color: var(--mismatch); }
+.fieldmsg { grid-column: 2; margin: -8px 0 0; font-size: 13px; color: var(--mismatch); min-height: 0; }
+.fieldmsg:empty { display: none; }
+.actions { grid-column: 2; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 6px; }
+button { font: 600 16px/1 var(--sans); border-radius: 6px; padding: 13px 22px; cursor: pointer; border: 1px solid var(--navy); }
+button.primary { background: var(--navy); color: #fff; }
+button.ghost { background: transparent; color: var(--signal); border-color: var(--line); font-weight: 500; }
+button[disabled] { opacity: .55; cursor: progress; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) button.primary { background: var(--signal); border-color: var(--signal); color: var(--btn-text); } }
+:root[data-theme="dark"] button.primary { background: var(--signal); border-color: var(--signal); color: var(--btn-text); }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.steps li { border-top: 2px solid var(--line); padding-top: 10px; color: var(--slate); font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+.steps b { color: var(--ink); font-size: 16px; }
+.steps li.active { border-top-color: var(--signal); } .steps li.done { border-top-color: var(--ok); }
+.steps .st { font-size: 13px; font-variant-numeric: tabular-nums; }
+.steps li.active .st { color: var(--signal); } .steps li.done .st { color: var(--ok); }
+#results { display: flex; flex-direction: column; gap: 24px; }
+#results[hidden] { display: none; }
+.scope { font: 400 13px/1.6 var(--mono); color: var(--slate); overflow-wrap: anywhere; margin: 0; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.result { border: 1px solid var(--line); border-top: 4px solid var(--state, var(--line)); border-radius: 8px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.result .q { font-size: 13px; color: var(--slate); }
+.result .a { font-weight: 600; font-size: 18px; color: var(--state, var(--ink)); }
+.result p { margin: 0; font-size: 14px; color: var(--slate); }
+.unknown { --state: var(--inconclusive); } .ok { --state: var(--ok); } .bad { --state: var(--mismatch); } .inconclusive { --state: var(--inconclusive); }
+.tests { display: flex; flex-direction: column; gap: 10px; }
+.test { border: 1px solid var(--line); border-left: 5px solid var(--state); border-radius: 8px; padding: 12px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: baseline; }
+.test.pending { --state: var(--line); color: var(--slate); }
+.test .name { font-weight: 500; }
+.test .out { font-weight: 600; color: var(--state); white-space: nowrap; }
+.test .why { grid-column: 1 / -1; margin: 0; font-size: 14px; color: var(--slate); }
+.test code, dd { font-family: var(--mono); font-size: 13px; }
+details { grid-column: 1 / -1; font-size: 14px; }
+summary { cursor: pointer; color: var(--signal); width: fit-content; }
+dl { margin: 8px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 3px 16px; }
+dt { color: var(--slate); } dd { margin: 0; overflow-wrap: anywhere; }
+.notice { border: 1px solid var(--line); border-left: 5px solid var(--inconclusive); border-radius: 8px; padding: 14px 16px; }
+.notice p { margin: 0; } .notice p + p { margin-top: 4px; font-size: 14px; color: var(--slate); }
+.limits { border-top: 1px solid var(--line); padding-top: 16px; font-size: 14px; color: var(--slate); }
+.limits p { margin: 0 0 4px; max-width: 75ch; }
+@media (max-width: 700px) { form { grid-template-columns: 1fr; gap: 6px; } .fieldmsg, .actions { grid-column: 1; } label { margin-top: 8px; } .three, .steps { grid-template-columns: 1fr; } .poc { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <span class="wordmark">Bursar</span><span class="tagline">Verify before you delegate</span>
+  <span class="poc">Proof of concept · recorded evidence</span>
+</div></header>
+<main class="wrap">
+  <section>
+    <h1>Inspect an agent's permissions</h1>
+    <p class="lede">Enter the Safe, the agent and the Zodiac Roles module. Bursar reads the role's configuration at one block and tests the restrictions from the agent's address.</p>
+  </section>
+
+  <form id="form" novalidate>
+    <label>Network</label>
+    <div class="fixed">Base (chain 8453) · the only supported network</div>
+
+    <label for="safe">Safe <small>the treasury</small></label>
+    <input id="safe" name="safe" autocomplete="off" spellcheck="false" placeholder="0x…">
+    <p class="fieldmsg" id="safe-msg" role="alert"></p>
+
+    <label for="agent">Agent <small>public address only, never a key</small></label>
+    <input id="agent" name="agent" autocomplete="off" spellcheck="false" placeholder="0x…">
+    <p class="fieldmsg" id="agent-msg" role="alert"></p>
+
+    <label for="roles">Zodiac Roles module</label>
+    <input id="roles" name="roles" autocomplete="off" spellcheck="false" placeholder="0x…">
+    <p class="fieldmsg" id="roles-msg" role="alert"></p>
+
+    <label for="rolekey">Role <small>the one role that is inspected</small></label>
+    <input id="rolekey" name="rolekey" autocomplete="off" spellcheck="false" placeholder="0x… (role key, 32 bytes)">
+    <p class="fieldmsg" id="rolekey-msg" role="alert"></p>
+
+    <div class="actions">
+      <button class="primary" type="submit" id="go">Inspect permissions →</button>
+      <button class="ghost" type="button" id="example">Use the example</button>
+    </div>
+  </form>
+
+  <ol class="steps" id="steps">
+    <li><b>01 · Read setup</b><span>The Safe, the Roles module and the role, at one stated block.</span><span class="st"></span></li>
+    <li><b>02 · Run tests</b><span>Authorized and unauthorized actions, simulated from the agent's address.</span><span class="st"></span></li>
+    <li><b>03 · Show results</b><span>What is verified, what is inconclusive and what is unknown.</span><span class="st"></span></li>
+  </ol>
+
+  <section id="results" hidden aria-live="polite"></section>
+
+  <section class="limits">
+    <p><strong>This page is a proof of concept.</strong> It reads nothing from a blockchain. For the example it replays execution-test records made earlier on a local fork of Base; for any other address it answers unknown.</p>
+    <p>Bursar does not certify wallet security or protect against trading losses. Unsupported configurations remain unverified.</p>
+  </section>
+</main>
+<script>
+const RECORDS = /*RECORDS*/[];
+const META = /*META*/{};
+const first = RECORDS[0] || {};
+const EXAMPLE = { safe: first.safe, agent: first.caller, roles: first.roles, rolekey: first.roleKey };
+const NAMES = {
+  "positive": `Authorized swap: ${META.amountIn} WETH for USDC, proceeds to the Safe`,
+  "recipient-agent": "Same swap, proceeds redirected to the agent",
+  "per-hop-floor": "Same swap, per-hop price floor set above the market price",
+  "minimum-output": "Same swap, minimum output set above what the pool returns",
+  "unrelated-failure": "Same swap from a Safe without enough WETH",
+};
+const STATE = {
+  "authorized action succeeded": ["ok", "Authorized action succeeded"],
+  "expected rejection": ["ok", "Expected rejection"],
+  "inconclusive": ["inconclusive", "Inconclusive"],
+  "unexpected success": ["bad", "Unexpected success"],
+};
+const LAYER = { roles: "Zodiac Roles (permission layer)", downstream: "downstream of Roles (router or token)", none: "none, the call was allowed and executed" };
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const group = n => Number(n).toLocaleString("en-US");
+const wait = ms => new Promise(r => setTimeout(r, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms));
+const decoded = d => !d || !d.present ? "" : `${d.error}(${d.status ?? d.message ?? (d.args || []).join(", ")})`;
+const same = (a, b) => String(a).toLowerCase() === String(b).toLowerCase();
+
+const FIELDS = [["safe", 40, "Safe"], ["agent", 40, "Agent"], ["roles", 40, "Roles module"], ["rolekey", 64, "Role key"]];
+function validate() {
+  let ok = true;
+  for (const [id, len, name] of FIELDS) {
+    const v = $(id).value.trim();
+    const good = new RegExp(`^0x[0-9a-fA-F]{${len}}$`).test(v);
+    $(id).setAttribute("aria-invalid", good ? "false" : "true");
+    $(id + "-msg").textContent = good ? "" : v ? `${name}: not a valid ${len === 40 ? "address (0x and 40 hex characters)" : "role key (0x and 64 hex characters)"}.` : `${name} is required.`;
+    ok = ok && good;
+  }
+  return ok;
+}
+function step(i, cls, text) {
+  const li = $("steps").children[i];
+  li.className = cls; li.querySelector(".st").textContent = text;
+}
+function resetSteps() { for (let i = 0; i < 3; i++) step(i, "", ""); }
+
+function resultCard(q, a, cls, text) {
+  const c = el("div", "result " + cls);
+  c.append(el("span", "q", q), el("span", "a", a), el("p", null, text));
+  return c;
+}
+function testRow(r) {
+  const row = el("div", "test pending");
+  row.append(el("span", "name", NAMES[r.controlId] || r.controlId), el("span", "out", "running…"));
+  row.fill = () => {
+    const [cls, label] = STATE[r.outcome] || ["bad", r.outcome];
+    row.className = "test " + cls;
+    row.querySelector(".out").textContent = label;
+    const why = el("p", "why");
+    const d = decoded(r.decoded);
+    if (d) { why.append(r.enforcementLayer === "roles" ? "Rejected by Zodiac Roles: " : "Reported downstream of Roles, not by the permission layer: ", el("code", null, d)); }
+    else why.textContent = r.cause;
+    const det = el("details"); det.append(el("summary", null, "Evidence"));
+    const dl = el("dl");
+    const add = (k, v) => { if (v !== "" && v != null) dl.append(el("dt", null, k), el("dd", null, String(v))); };
+    add("Control", r.controlId); add("Layer", LAYER[r.enforcementLayer] || r.enforcementLayer); add("Cause", r.cause);
+    add("Changed field", r.changedField); add("Target", r.target);
+    add("Block", `${group(r.simulationBlock)} on a local fork of Base at ${group(r.forkBlock)}`); add("Raw result", r.rawResult);
+    det.append(dl); row.append(why, det);
+  };
+  return row;
+}
+
+async function inspect() {
+  const out = $("results"); out.replaceChildren(); out.hidden = false; resetSteps();
+  const v = Object.fromEntries(FIELDS.map(([id]) => [id, $(id).value.trim()]));
+  const isExample = RECORDS.length && Object.keys(EXAMPLE).every(k => same(v[k], EXAMPLE[k]));
+
+  step(0, "active", "reading…"); await wait(700);
+  if (!isExample) {
+    step(0, "done", "nothing read");
+    const n = el("div", "notice");
+    n.append(el("p", null, "Unknown. This proof of concept holds recorded evidence for the example only."),
+             el("p", null, "Nothing was read from the blockchain for these addresses, and no test was run. No assurance of any kind is given. Choose “Use the example” to see a run."));
+    out.append(el("h2", null, "Result"), n);
+    return;
+  }
+  step(0, "done", `recorded · block ${group(first.simulationBlock)}`);
+  out.append(el("h2", null, "Scope of this result"));
+  out.append(el("p", "scope", `Role ${first.roleKey} on Roles ${first.roles} · Safe ${first.safe} · agent ${first.caller} · local fork of Base at ${group(first.forkBlock)}, simulated at local block ${group(first.simulationBlock)} (${first.blockHash}). ${META.evidence}. Other roles, Safe owners and other modules are outside this result.`));
+
+  out.append(el("h2", null, "Execution tests"));
+  const tests = el("div", "tests"); out.append(tests);
+  const rows = RECORDS.map(testRow); tests.append(...rows);
+  for (let i = 0; i < rows.length; i++) {
+    step(1, "active", `test ${i + 1} of ${rows.length}…`);
+    rows[i].scrollIntoView({ block: "nearest", behavior: "smooth" });
+    await wait(650); rows[i].fill();
+  }
+  const exp = RECORDS.filter(r => r.outcome === "authorized action succeeded" || r.outcome === "expected rejection").length;
+  const inc = RECORDS.filter(r => r.outcome === "inconclusive").length;
+  const bad = RECORDS.length - exp - inc;
+  step(1, "done", `${RECORDS.length} tests replayed`);
+  step(2, "active", "…"); await wait(400);
+
+  const three = el("div", "three");
+  three.append(
+    resultCard("1 · Configuration match", "Unknown", "unknown", "The role's configuration has not been compared with a preset. The preset and the inspector do not exist yet."),
+    resultCard("2 · Execution-test evidence", `${exp} as expected · ${inc} inconclusive` + (bad ? ` · ${bad} unexpected` : ""), bad ? "bad" : inc ? "inconclusive" : "ok", "Recorded on a local fork, not on public Base. An inconclusive test is not a pass."),
+    resultCard("3 · Overall role verification", "Not verified", "bad", "A verified bounded role needs a configuration that matches the preset and every required test with an established reason."));
+  const h = el("h2", null, "Three separate results");
+  out.append(h, three);
+  step(2, "done", "shown");
+  h.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+
+$("example").addEventListener("click", () => { for (const k in EXAMPLE) $(k).value = EXAMPLE[k] || ""; validate(); });
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (!validate()) { $("results").hidden = true; resetSteps(); document.querySelector('[aria-invalid="true"]').focus(); return; }
+  $("go").disabled = true; try { await inspect(); } finally { $("go").disabled = false; }
+});
+</script>
+</body>
+</html>
