@@ -288,6 +288,11 @@ no test in the plan was dropped.
 | 8.5 list | as listed, plus `test_secondPresetOverwritesTheSharedApprovals`, `test_sharedResourcesCoverBothRoles` (condition X4), `test_oneWeiOverEachBudget` | |
 | review focus 3: "8.4 excludes zero from its spend steps" | as planned; zero is pinned separately in `test_zeroAmountAtRefillMomentIsObserved` | |
 
+Added after the whole-branch review (8.7; findings and actions in
+[the result document](../spikes/08-allowance-fuzz.md)): `test_timestampPlusPeriodOverflowIsObserved`,
+`test_amountsAbove128BitsAreRejected`, `test_workedExample`, `test_zeroAmountWithNothingToSpend`;
+fuzz inputs spread over their ranges; tallies split and optionally written to a file.
+
 One observation changed an expectation in 8.5: an exhausted role called with the other role's
 path is reported by Roles as `AllowanceExceeded`, not `ParameterNotAllowed` (the amount node comes
 before the path node). The path tests therefore run with allowance left.
