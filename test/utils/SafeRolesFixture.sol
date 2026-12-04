@@ -25,15 +25,12 @@ abstract contract SafeRolesFixture is Test {
         bytes memory safeInit = abi.encodeCall(
             ISafe.setup, (owners, 1, address(0), "", A.SAFE_FALLBACK_HANDLER, address(0), 0, payable(address(0)))
         );
-        safe = ISafe(
-            ISafeProxyFactory(A.SAFE_PROXY_FACTORY).createProxyWithNonce(A.SAFE_L2_SINGLETON, safeInit, 4)
-        );
+        safe = ISafe(ISafeProxyFactory(A.SAFE_PROXY_FACTORY).createProxyWithNonce(A.SAFE_L2_SINGLETON, safeInit, 4));
 
         bytes memory rolesInit =
             abi.encodeWithSignature("setUp(bytes)", abi.encode(address(safe), address(safe), address(safe)));
-        roles = IRoles(
-            IModuleProxyFactory(A.MODULE_PROXY_FACTORY).deployModule(A.ROLES_MASTERCOPY_V2_1_1, rolesInit, 4)
-        );
+        roles =
+            IRoles(IModuleProxyFactory(A.MODULE_PROXY_FACTORY).deployModule(A.ROLES_MASTERCOPY_V2_1_1, rolesInit, 4));
 
         _safeCall(address(safe), abi.encodeCall(ISafe.enableModule, (address(roles))));
     }

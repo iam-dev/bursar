@@ -39,7 +39,9 @@ library ExperimentalWethUsdcPreset {
         require(floorX36 > 0, "floor");
         c = new ConditionFlat[](12);
         c[0] = ConditionFlat(0, ParameterType.Calldata, Operator.Matches, "");
-        c[1] = ConditionFlat(0, ParameterType.Dynamic, Operator.EqualTo, dynamicCompValue(abi.encodePacked(V3_SWAP_EXACT_IN)));
+        c[1] = ConditionFlat(
+            0, ParameterType.Dynamic, Operator.EqualTo, dynamicCompValue(abi.encodePacked(V3_SWAP_EXACT_IN))
+        );
         c[2] = ConditionFlat(0, ParameterType.Array, Operator.Matches, "");
         c[3] = ConditionFlat(0, ParameterType.Static, Operator.Pass, "");
         c[4] = ConditionFlat(2, ParameterType.AbiEncoded, Operator.Matches, "");

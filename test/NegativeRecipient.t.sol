@@ -18,7 +18,9 @@ contract NegativeRecipientTest is SpikeFixture {
         // Roles rejects before the router runs: recipient fails EqualToAvatar (an EqualTo on the
         // full word against the Safe), reported as ParameterNotAllowed with no extra info.
         vm.prank(agent);
-        vm.expectRevert(abi.encodeWithSelector(IRoles.ConditionViolation.selector, Status.ParameterNotAllowed, bytes32(0)));
+        vm.expectRevert(
+            abi.encodeWithSelector(IRoles.ConditionViolation.selector, Status.ParameterNotAllowed, bytes32(0))
+        );
         roles.execTransactionWithRole(A.UNIVERSAL_ROUTER_2_1_2, 0, _swapCalldata(agent), 0, ROLE_KEY, true);
 
         assertEq(IERC20(A.WETH).balanceOf(address(safe)), wethBefore, "Safe WETH unchanged");

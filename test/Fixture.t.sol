@@ -15,9 +15,8 @@ contract FixtureTest is SafeRolesFixture {
 
     function test_rolesProxyPointsAtMastercopy() public view {
         // EIP-1167 minimal proxy deployed by the ModuleProxyFactory
-        bytes memory expected = abi.encodePacked(
-            hex"363d3d373d3d3d363d73", A.ROLES_MASTERCOPY_V2_1_1, hex"5af43d82803e903d91602b57fd5bf3"
-        );
+        bytes memory expected =
+            abi.encodePacked(hex"363d3d373d3d3d363d73", A.ROLES_MASTERCOPY_V2_1_1, hex"5af43d82803e903d91602b57fd5bf3");
         assertEq(address(roles).code, expected);
     }
 

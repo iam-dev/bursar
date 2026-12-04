@@ -13,7 +13,8 @@ contract PositiveControlTest is SpikeFixture {
         uint128 allowanceBefore = _allowanceBalance();
 
         vm.prank(agent);
-        bool ok = roles.execTransactionWithRole(A.UNIVERSAL_ROUTER_2_1_2, 0, _swapCalldata(address(safe)), 0, ROLE_KEY, true);
+        bool ok =
+            roles.execTransactionWithRole(A.UNIVERSAL_ROUTER_2_1_2, 0, _swapCalldata(address(safe)), 0, ROLE_KEY, true);
         assertTrue(ok, "execution");
 
         uint256 usdcOut = IERC20(A.USDC).balanceOf(address(safe)) - usdcBefore;

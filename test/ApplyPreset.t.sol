@@ -48,7 +48,9 @@ contract ApplyPresetTest is SpikeFixture {
 
     function test_memberScopedToRouterOnly() public {
         vm.prank(agent);
-        vm.expectRevert(abi.encodeWithSelector(IRoles.ConditionViolation.selector, Status.TargetAddressNotAllowed, bytes32(0)));
+        vm.expectRevert(
+            abi.encodeWithSelector(IRoles.ConditionViolation.selector, Status.TargetAddressNotAllowed, bytes32(0))
+        );
         roles.execTransactionWithRole(A.WETH, 0, abi.encodeCall(IERC20.approve, (agent, 1)), 0, ROLE_KEY, true);
     }
 
@@ -56,7 +58,9 @@ contract ApplyPresetTest is SpikeFixture {
         // execute(bytes,bytes[]) without deadline: a different selector on the same target
         bytes memory data = abi.encodeWithSignature("execute(bytes,bytes[])", hex"00", new bytes[](0));
         vm.prank(agent);
-        vm.expectRevert(abi.encodeWithSelector(IRoles.ConditionViolation.selector, Status.FunctionNotAllowed, bytes32(bytes4(data))));
+        vm.expectRevert(
+            abi.encodeWithSelector(IRoles.ConditionViolation.selector, Status.FunctionNotAllowed, bytes32(bytes4(data)))
+        );
         roles.execTransactionWithRole(A.UNIVERSAL_ROUTER_2_1_2, 0, data, 0, ROLE_KEY, true);
     }
 }
