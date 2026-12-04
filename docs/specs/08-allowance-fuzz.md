@@ -1,8 +1,9 @@
 # #8 Fuzz test: cumulative allowance (spec and implementation plan)
 
-Fri 4 December 2026, drafted by Claude Code. **Status: awaiting builder approval. No code is
-written before that.** Issue: [#8](https://github.com/iam-dev/bursar/issues/8). Branch:
-`task/8-allowance-fuzz` (needs the builder's permission to push).
+Fri 4 December 2026, drafted by Claude Code. **Status: amended after the builder's review (five
+amendments, section "Review amendments"); awaiting builder approval of the amended spec. No code
+is written before that.** Where an earlier section and an amendment differ, the amendment holds. Issue: [#8](https://github.com/iam-dev/bursar/issues/8). Branch:
+`task/8-allowance-fuzz` (push allowed by the builder on 4 December).
 
 **Goal:** show by test that sequential spending through the agent role cannot exceed the Roles
 allowance, including after a refill and after a failed execution, and describe the refill
@@ -62,9 +63,86 @@ An allowance is `(refill, maxRefill, period, balance, timestamp)`.
    `balance₀ + refill × floor((t − timestamp₀) / period)`, and no single call can exceed
    `max(balance₀, maxRefill)`. Only `period = 0` gives a lifetime bound (`balance₀`).
 
+## Review amendments (builder, 4 December)
+
+The builder reviewed the summary of this spec with another AI tool (which could not read the
+file: the branch was not yet pushed) and approved the approach with five amendments.
+
+**A. Cross-role isolation ("item 15").** The builder states this regression was agreed to move
+from #7 to #8. It is not recorded anywhere in the repository, so the requirement is taken from the
+builder's review as written. New subtask 8.5. Two roles held by the same agent on one Roles
+module, each built with `U.ownerCalls` from its own parameters; nothing under `src/` changes:
+
+| | Role A | Role B |
+| --- | --- | --- |
+| Role key | the demonstration key | `keccak256("bursar.test.role-b")` |
+| Allowance key | the demonstration key | `keccak256("bursar.test.role-b.WETH")` |
+| Path | WETH, fee 500, USDC | WETH, fee 3000, USDC |
+| Owner floor | 1,000 USDC per WETH (`1_000e24`) | 500 USDC per WETH (`500e24`), the weaker one |
+| Budget | 0.05 WETH | 0.03 WETH |
+
+Both roles spend the same input token, so the two allowances are the only thing that separates
+their spending. 8.5 first shows a positive control through each role; if the fee-3000 pool cannot
+execute the control at the pinned block, the subtask stops and another existing pool is proposed
+to the builder (the rule is "two different paths", not this pool). **This is a test
+configuration, not a supported one:** an agent with two roles violates precondition 3 of the
+preset, and #10 reports it as not verified. The tests show what Roles enforces between roles; they
+add no supported trading functionality.
+
+**B. Independent model; stored versus effective.** The reference model no longer mirrors the
+lazy computation in `AllowanceTracker`. It is an **eager tick model**: time is a grid
+`timestamp₀ + k × period`; at every grid moment, if the balance is below the cap, it becomes
+`min(balance + refill, cap)`; a successful spend subtracts at once; nothing else changes it. No
+division, no elapsed-interval multiplication, no stored timestamp. Two separate predictions are
+asserted:
+
+- **Effective allowance** at time `t` (what can be spent now): the model's balance after all grid
+  moments up to `t`. Probed by behaviour: a spend of exactly that amount passes and one wei more
+  is rejected (there is no view for it on Roles).
+- **Stored record** (`roles.allowances(key)`): the effective balance and the grid moment as of the
+  **last call that used the allowance and was not reverted**, because accounting is lazy. Between
+  such calls the stored record is stale by design. Predicted by a separate small function
+  (`stored`) and compared field by field.
+
+The closed-form bound of statement 9 stays as a third, independent check. Statements 4 to 6 are
+reworded in the mechanics document in these terms.
+
+**C. Deterministic refill boundaries.** Added to 8.2 and 8.3 so none depends on random
+generation: one second before, exactly at and **one second after** the refill moment; several
+elapsed periods with the cap; **repeated executions at the same timestamp** (three spends in one
+second at a refill moment: one credit only); a downstream failure immediately after a refill
+becomes available, then a spend in the same second; **partial spending followed by an owner
+reset** (`setAllowance` replaces the record: the unspent remainder is not added to the new
+balance, and the grid restarts at the new timestamp); **the agent cannot change its own
+allowance** (direct `setAllowance` from the agent, and `setAllowance` through its role, both
+rejected with the record unchanged).
+
+**D. Four quantities, not one.** The mechanics document and the result document distinguish:
+
+| Quantity | Meaning |
+| --- | --- |
+| One-off budget (`period = 0`) | most cumulative input until the owner acts again |
+| Periodic refill amount (`refill` per `period`) | what is added at each grid moment while the balance is below the cap. **Not a cap on spending within a period** |
+| Maximum accumulated balance (`maxRefill`) | the level refills stop at. The most a single moment can offer is the larger of this and a balance the owner set above it. `maxRefill = 0` is stored as "no cap" |
+| Lifetime spending | unbounded with a periodic allowance (grows with elapsed periods), and raised by every owner reset |
+
+A reader of Bursar's output gets these as separate facts. The earlier sentence "reported as an
+amount per period" is withdrawn: unused allowance accumulates up to the cap, so more than one
+refill amount can be spent within one period. 8.2 gains
+`test_moreThanOneRefillAmountSpentWithinOnePeriod`.
+
+**E. Reproducible fuzz evidence.** The recorded run is made with a fixed seed and stated run count
+through environment variables (`FOUNDRY_FUZZ_SEED`, `FOUNDRY_FUZZ_RUNS=256`); `foundry.toml` is
+not changed, so CI keeps sampling with fresh seeds. The header of `08-testrun.txt` and the result
+document record seed, runs, sequence depth (twelve steps), fork block and tested commit. Because
+twelve steps is short, 8.4 adds one deterministic long sequence,
+`test_scriptedSixtyStepSequence` (sixty steps over thirty days with exhaustion, refills, failures
+and one owner reset), checked against the same model and bound.
+
 ## Approaches
 
-1. **Sequence fuzz in one test function against a reference model (chosen).** A fuzz input
+1. **Sequence fuzz in one test function against a reference model (chosen; model changed by
+   amendment B).** A fuzz input
    decodes into up to twelve steps (spend, forced failure, time warp, owner action). After every
    step the on-chain record must equal the model and total spending must respect the closed-form
    bound. One seed reproduces a counterexample; no handler contract; runs in the normal `forge
@@ -95,7 +173,8 @@ An allowance is `(refill, maxRefill, period, balance, timestamp)`.
 | --- | --- |
 | `test/utils/AllowanceModel.sol` (new) | `struct Model`, `accrue`, `spend`, `fail`; pure, written from the statements above |
 | `test/AllowanceBoundaries.t.sol` (new) | `AllowanceBase` (state, helpers) and `AllowanceBoundariesTest`: literal boundary cases |
-| `test/AllowanceSequenceFuzz.t.sol` (new) | `AllowanceSequenceFuzzTest`: the two sequence fuzz tests |
+| `test/AllowanceSequenceFuzz.t.sol` (new) | `AllowanceSequenceFuzzTest`: the two sequence fuzz tests and the scripted long sequence |
+| `test/CrossRoleIsolation.t.sol` (new) | `CrossRoleIsolationTest`: two roles, one agent (amendment A) |
 | `docs/presets/allowance-mechanics.md` (new) | the mechanics in plain words, each statement with its test |
 | `docs/spikes/08-allowance-fuzz.md`, `08-testrun.txt` (new) | result, clause by clause; saved run with the tested commit |
 
@@ -104,12 +183,21 @@ An allowance is `(refill, maxRefill, period, balance, timestamp)`.
 ```solidity
 // test/utils/AllowanceModel.sol
 library AllowanceModel {
-    struct Model { uint128 refill; uint128 maxRefill; uint64 period; uint128 balance; uint64 timestamp; }
+    // Amendment B: eager tick model. `grid0` is the first grid moment (the owner's timestamp);
+    // `ticked` counts grid moments already applied; `cap` is maxRefill with 0 normalised to max.
+    struct Model { uint128 refill; uint128 cap; uint64 period; uint64 grid0; uint128 balance; uint64 ticked;
+                   uint128 touchBalance; uint64 touchMoment; }
     function set(uint128 balance, uint128 maxRefill, uint128 refill, uint64 period, uint64 timestamp, uint64 nowTs)
-        internal pure returns (Model memory);                       // statement 1
-    function accrue(Model memory m, uint64 nowTs) internal pure returns (Model memory);  // 2 to 5
-    function spend(Model memory m, uint64 nowTs, uint128 amount) internal pure returns (Model memory, bool allowed); // 6, 7
-    function fail(Model memory m, uint64 nowTs) internal pure returns (Model memory);    // 8, shouldRevert = false
+        internal pure returns (Model memory);                        // owner call; also the reset
+    function advance(Model memory m, uint64 nowTs) internal pure returns (Model memory);
+        // applies each grid moment <= nowTs one at a time: if balance < cap, balance = min(balance + refill, cap)
+    function effective(Model memory m, uint64 nowTs) internal pure returns (uint128);
+    function spend(Model memory m, uint64 nowTs, uint128 amount) internal pure returns (Model memory, bool allowed);
+        // allowed iff amount <= effective; on success subtracts and records the touch
+    function fail(Model memory m, uint64 nowTs) internal pure returns (Model memory);
+        // allowed call whose execution failed (shouldRevert = false): balance unchanged, touch recorded
+    function stored(Model memory m) internal pure returns (uint128 balance, uint64 timestamp);
+        // (touchBalance, touchMoment): what roles.allowances(key) must show
 }
 
 // test/AllowanceBoundaries.t.sol
@@ -135,12 +223,13 @@ the builder is told in the result document.
 | # | Subtask | Done when | Verify |
 | --- | --- | --- | --- |
 | 8.0 | Spec and branch | this file approved by the builder; branch `task/8-allowance-fuzz` allowed | builder approval in the session |
-| 8.1 | Reference model | `test/utils/AllowanceModel.sol` and `AllowanceModelTest` in `test/AllowanceBoundaries.t.sol` with hand-computed cases, no fork needed: `test_model_set_normalises` (maxRefill 0 → max, timestamp 0 → now); `test_model_periodZeroNeverRefills`; `test_model_beforePeriodNoRefill` (now = ts + period − 1); `test_model_atPeriodOneInterval` (balance 1, refill 10, period 100, now = ts + 100 → balance 11, ts + 100); `test_model_threeIntervalsAndRemainder` (now = ts + 350 → balance 31, ts + 300); `test_model_capAtMaxRefill` (maxRefill 25 → 25); `test_model_aboveCapUntouched` (balance 40, maxRefill 25 → 40, timestamp still advances); `test_model_spendAndFail` | `forge test --match-contract AllowanceModelTest` |
-| 8.2 | Boundaries on the deployed Roles | `AllowanceBoundariesTest`, allowance `(balance 0.03, maxRefill 0.05, refill 0.02, period 1 days)` in WETH unless stated: `test_storedRecordEqualsLiterals`; `test_exactlyAtAllowance_thenOneWei` (0.03 passes, then 1 wei is exceeded); `test_oneWeiOver` (0.03 + 1 exceeded, record unchanged); `test_oneSecondBeforeRefill` (after spending 0.03: at ts + 1 days − 1, 1e12 wei is exceeded); `test_atRefillMoment` (at ts + 1 days: 0.02 passes, 0.02 + 1 beforehand is exceeded; stored timestamp = ts + 1 days); `test_refillGridDoesNotRestartAtSpend` (spend at ts + 1.5 days, next refill is at ts + 2 days, not ts + 2.5 days); `test_severalIntervalsAtOnce_cappedAtMaxRefill` (after 10 days balance 0.05, not 0.23); `test_balanceAboveMaxRefillNeitherRefillsNorShrinks` (owner sets balance 0.08: after 3 days still 0.08); `test_periodZeroIsLifetime` (after 365 days no refill); `test_lifetimeExceedsOnePeriod` (spending 0.02 on each of five days after the first 0.03: total 0.13 > maxRefill 0.05, statement 9) | `forge test --match-contract AllowanceBoundariesTest -vv` |
+| 8.1 | Reference model | `test/utils/AllowanceModel.sol` and `AllowanceModelTest` in `test/AllowanceBoundaries.t.sol` with hand-computed cases, no fork needed: (eager tick model, amendment B) `test_model_set_normalises` (maxRefill 0 → no cap, timestamp 0 → now); `test_model_periodZeroNeverRefills`; `test_model_beforeFirstGridMoment` (now = grid0 + period − 1: effective 1); `test_model_atFirstGridMoment` (balance 1, refill 10, period 100, now = grid0 + 100 → effective 11); `test_model_threeMomentsAndRemainder` (now = grid0 + 350 → effective 31); `test_model_capStopsRefills` (cap 25 → 25); `test_model_aboveCapUntouched` (balance 40, cap 25 → 40); `test_model_storedIsStaleUntilTouched` (after a warp with no call, `stored` is the old pair while `effective` has grown; after `spend` or `fail` they agree); `test_model_resetReplacesEverything` | `forge test --match-contract AllowanceModelTest` |
+| 8.2 | Boundaries on the deployed Roles | `AllowanceBoundariesTest`, allowance `(balance 0.03, maxRefill 0.05, refill 0.02, period 1 days)` in WETH unless stated: `test_storedRecordEqualsLiterals`; `test_exactlyAtAllowance_thenOneWei` (0.03 passes, then 1 wei is exceeded); `test_oneWeiOver` (0.03 + 1 exceeded, record unchanged); `test_oneSecondBeforeRefill` (after spending 0.03: at ts + 1 days − 1, 1e12 wei is exceeded); `test_atRefillMoment` (at ts + 1 days: 0.02 passes, 0.02 + 1 beforehand is exceeded; stored timestamp = ts + 1 days); `test_oneSecondAfterRefill` (at ts + 1 days + 1: same credit, stored timestamp still ts + 1 days); `test_repeatedExecutionsAtTheSameTimestamp` (three spends in one second at a refill moment: one credit); `test_storedRecordIsStaleUntilUsed` (after a warp across two refill moments with no call, `allowances()` still shows the old balance and timestamp while a spend of the grown amount passes); `test_partialSpendThenOwnerReset` (spend 0.01 of 0.03, owner sets 0.02 with a new timestamp: effective is 0.02, not 0.04, and the next refill is one period after the new timestamp); `test_agentCannotChangeItsAllowance` (direct call and through the role, record unchanged); `test_moreThanOneRefillAmountSpentWithinOnePeriod` (amendment D); `test_refillGridDoesNotRestartAtSpend` (spend at ts + 1.5 days, next refill is at ts + 2 days, not ts + 2.5 days); `test_severalIntervalsAtOnce_cappedAtMaxRefill` (after 10 days balance 0.05, not 0.23); `test_balanceAboveMaxRefillNeitherRefillsNorShrinks` (owner sets balance 0.08: after 3 days still 0.08); `test_periodZeroIsLifetime` (after 365 days no refill); `test_lifetimeExceedsOnePeriod` (spending 0.02 on each of five days after the first 0.03: total 0.13 > maxRefill 0.05, statement 9) | `forge test --match-contract AllowanceBoundariesTest -vv` |
 | 8.3 | Failed and rejected executions | in `AllowanceBoundariesTest`: `test_failedExecutionConsumesNothing` (`_spendFailing(0.01)`: Roles allowed, inner failure decoded as `V3TooLittleReceived`, Safe balances unchanged, stored balance unchanged; then 0.03 still passes and 1 wei more is exceeded: no double credit, no lost credit); `test_failedExecutionAfterRefillMomentStoresTheAccrual` (stored balance = accrued, timestamp advanced, statement 8); `test_shouldRevertTrueRevertsEverything` (`execTransactionWithRole(..., true)` → `ModuleTransactionFailed()`, record unchanged including timestamp); `test_rejectedCallStoresNothing` (exceeded at a refill moment: record unchanged, statement 7); `test_failThenSucceedRepeated` (ten alternations: total spent equals the sum of the successes and never exceeds the credit) | same command |
-| 8.4 | Sequence fuzz | `AllowanceSequenceFuzzTest`. `testFuzz_sequenceNeverExceedsCredit(uint128 balance0, uint128 refill, uint128 maxRefill, uint64 period, uint8[12] kinds, uint128[12] amounts, uint32[12] warps)`: configuration bounded to balance0 ≤ 0.05, refill ≤ 0.02, maxRefill 0 or ≤ 0.1 (WETH), period 0 or 1 second to 1 day; each step warps 0 to 3 days (with a one-in-four choice of landing exactly on, or one second before, the next refill moment) and then does one of: spend within the accrued balance, spend exactly the accrued balance, spend accrued + 1 wei, spend far above, forced failure. After every step: outcome as the model says (allowed spends succeed and move exactly `amount`; over-spends are the exact `AllowanceExceeded` bytes with nothing changed; failures change no balance); `_stored()` equals the model; total Safe WETH spent ≤ `balance0 + refill × floor((now − ts0) / period)` (statement 9, computed without the model). `testFuzz_sequenceWithOwnerRefills(...)`: the same with a sixth step kind, owner `setAllowance` with fuzzed values; the closed-form bound restarts from each owner call and the totals are summed. Both log how many steps of each kind ran; a run with no successful spend is discarded with `vm.assume` so the bound is exercised | `forge test --match-contract AllowanceSequenceFuzzTest -vv` |
-| 8.5 | Mechanics document | `docs/presets/allowance-mechanics.md`: the nine statements as confirmed or corrected, each naming its test; a worked example with the 8.2 numbers; "per period versus lifetime" with the consequence for a reader of Bursar's output (a periodic allowance is reported as an amount per period, never as a total); how this relates to the preset (one-off; approvals capped at the budget are a second, separate cap, see `test_refillOnPresetStateNeedsTheApprovalsToo`); limits. The preset document links to it | file review; every test name in it exists (`grep`) |
-| 8.6 | Result, review, mirroring | `docs/spikes/08-allowance-fuzz.md` maps each "done when" clause and the additional criterion to tests; `08-testrun.txt` from `forge fmt --check && forge clean && forge test` with the tested commit; one whole-branch review by a fresh agent, findings fixed or listed; checklist on issue #8 and the Notion task; `AI-USE.md`; pull request opened. Acceptance and merge are the builder's | the clean command; `script/simulate.sh`; `script/signed-controls.sh` (outcomes unchanged) |
+| 8.4 | Sequence fuzz | `AllowanceSequenceFuzzTest`. `testFuzz_sequenceNeverExceedsCredit(uint128 balance0, uint128 refill, uint128 maxRefill, uint64 period, uint8[12] kinds, uint128[12] amounts, uint32[12] warps)`: configuration bounded to balance0 ≤ 0.05, refill ≤ 0.02, maxRefill 0 or ≤ 0.1 (WETH), period 0 or 60 seconds to 1 day (the tick model walks every grid moment; shorter periods are in the deterministic tests); each step warps 0 to 3 days (with a one-in-four choice of landing exactly on, or one second before, the next refill moment) and then does one of: spend within the accrued balance, spend exactly the accrued balance, spend accrued + 1 wei, spend far above, forced failure. After every step: outcome as the model says (allowed spends succeed and move exactly `amount`; over-spends are the exact `AllowanceExceeded` bytes with nothing changed; failures change no balance); `_stored()` equals the model's `stored` (amendment B) and, every third step, the effective allowance is probed (exact amount passes in a snapshot that is then reverted, one wei more is rejected); total Safe WETH spent ≤ `balance0 + refill × floor((now − ts0) / period)` (statement 9, computed without the model). `testFuzz_sequenceWithOwnerRefills(...)`: the same with a sixth step kind, owner `setAllowance` with fuzzed values; the closed-form bound restarts from each owner call and the totals are summed. Both log how many steps of each kind ran; a run with no successful spend is discarded with `vm.assume` so the bound is exercised. Plus `test_scriptedSixtyStepSequence` (amendment E) | `forge test --match-contract AllowanceSequenceFuzzTest -vv` |
+| 8.5 | Cross-role isolation (amendment A) | `test/CrossRoleIsolation.t.sol`, `CrossRoleIsolationTest`, both roles applied by the owner and approvals raised. `test_positiveControlThroughEachRole`; `test_pathOfTheOtherRoleRejected` (B's path through A and A's path through B: `ParameterNotAllowed` at the path node, each with every other field valid for the role used); `test_weakerFloorWithCorrectPathRejected` (A's path with B's floor through A: `ParameterLessThanAllowed` at the floor node; and B's path with a floor one below B's through B); `test_strongerFloorAcceptedByTheWeakerRole` (B's path with A's floor through B passes: the floor is a minimum); `test_spendingConsumesOnlyTheOwnAllowance` (through A: key A falls by the amount, key B's record byte-equal before and after; and the reverse); `test_exhaustingOneRoleLeavesTheOther` (A exhausted: one wei through A is `AllowanceExceeded` with key A in the error; the full 0.03 through B still passes; then the reverse order from a fresh state); `test_roleKeyOfARoleTheAgentLacksRejected` (a third key: `NoMembership`); `testFuzz_crossRoleSequence(uint8[12] roles, uint128[12] amounts)` (interleaved spends: each role's total ≤ its budget, the two totals are independent). Every rejection asserts the exact error bytes and unchanged state including both allowance records | `forge test --match-contract CrossRoleIsolationTest -vv` |
+| 8.6 | Mechanics document | `docs/presets/allowance-mechanics.md`: the nine statements as confirmed or corrected, each naming its test; a worked example with the 8.2 numbers; "per period versus lifetime" with the consequence for a reader of Bursar's output (a periodic allowance is reported as an amount per period, never as a total); how this relates to the preset (one-off; approvals capped at the budget are a second, separate cap, see `test_refillOnPresetStateNeedsTheApprovalsToo`); limits. The preset document links to it | file review; every test name in it exists (`grep`) |
+| 8.7 | Result, review, mirroring | `docs/spikes/08-allowance-fuzz.md` maps each "done when" clause and the additional criterion to tests; `08-testrun.txt` from `forge fmt --check && forge clean && forge test` with the tested commit, recorded with the fixed seed and run count of amendment E; one whole-branch review by a fresh agent told to concentrate on the model's correctness and independence, the cumulative bound, cross-role isolation and whether any fuzz assertion can pass vacuously; findings fixed or listed; checklist on issue #8 and the Notion task; `AI-USE.md`; pull request opened. Acceptance and merge are the builder's | the clean command; `script/simulate.sh`; `script/signed-controls.sh` (outcomes unchanged) |
 
 ## Review focus
 
@@ -164,7 +253,11 @@ subtask shown.
 
 ## Limits known in advance
 
-- One allowance key used by one condition of one role, WETH input, one router version, a local
+- **Approvals are shared.** The Safe's ERC-20 and Permit2 approvals for a token are per Safe, not
+  per role. With two roles on one input token, the owner-held approval is a cap they share; only
+  the Roles allowances are per role. 8.5 raises the approvals and says so; the mechanics document
+  records it.
+- One allowance key per role, each used by one condition, WETH input, one router version, a local
   fork at one block with warped time. Shared allowance keys are excluded by precondition 2 of the
   preset and are not tested.
 - The sequence tests sample configurations and step orders; they do not enumerate them.
@@ -174,7 +267,7 @@ subtask shown.
 
 ## Execution
 
-One implementing session (this one), subtasks in order, one fresh whole-branch review in 8.6. No
+One implementing session (this one), subtasks in order, one fresh whole-branch review in 8.7. No
 separate security gate is planned: #8 adds no permission and changes nothing under `src/`. If a
 test contradicts statements 1 to 9 in a way that allows spending above the allowance, work stops
 and the builder is told before anything else.
