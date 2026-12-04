@@ -115,3 +115,21 @@ The comparison with Zodiac's tooling and UniClaw is still open.
     written. Claude Code could not read `docs.zodiac.eco` (host not reachable from the session) or
     the UniClaw showcase page (HTTP 403) on 4 December, so no draft was made from unread sources.
 - **Next:** #7, spec drafted in `docs/specs/07-uniswap-preset.md`, awaiting builder approval.
+
+## 4 December 2026: end-of-Phase-1 decision, pasted Safes dropped for the MVP
+
+- **Decision (builder, in the Claude Code session, about 21:50 Netherlands time, sent as the
+  outcome of an external review of the #7 summary):** live simulation on arbitrary (pasted) Safes
+  is dropped from the current scope. Live reads are kept for the demo Safe only. Any other address
+  gets "unknown" or "unsupported", never assurance.
+- **Nature of the decision:** a deliberate scope restriction for the hackathon MVP, not a
+  permanent architectural limit. Nothing in the code may assume the demo Safe is the only Safe
+  there will ever be.
+- **Effect:** cut-order item 2 starts at level B (live on the demo Safe only); the interface labels
+  that level. #10, #12 and #33 are built for one known Safe plus the unknown path.
+- **Competitive validation:** stays outstanding and does not block #7. No differentiation claim
+  about Zodiac's tooling or UniClaw is made in the README, interface or video until the primary
+  sources have been read and the comparison is recorded here.
+- **#7:** the review's six amendments are in `docs/specs/07-uniswap-preset.md`; the builder allowed
+  the branch `task/7-uniswap-preset`. Implementation waits for the builder's approval of the
+  amended spec.
