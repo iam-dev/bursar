@@ -1,0 +1,151 @@
+# How a Roles allowance works (as tested for #8)
+
+What the allowance of an agent's role allows over time, on Zodiac Roles v2.1.1 as deployed on
+Base. Every statement below names the test that shows it on a fork at block 65,890,000. The
+rules were first read from the source (`gnosisguild/zodiac-modifier-roles@6ccfb2c`,
+`AllowanceTracker.sol` lines 20 to 111, `PermissionBuilder.sol` lines 158 to 177, `Roles.sol`
+lines 116 to 204) and all nine statements of the spec held when tested; none had to be corrected.
+
+This is evidence from tests on one fork with warped time. It is not a statement about what a swap
+returns: the allowance bounds **authorized input**, nothing else. The price floor is in the
+[preset document](uniswap-v3-single-hop.md).
+
+## The record
+
+The owner sets an allowance with `setAllowance(key, balance, maxRefill, refill, period,
+timestamp)`. It replaces the whole record.
+
+| Field | Meaning |
+| --- | --- |
+| `balance` | what can be spent now, as of `timestamp` |
+| `refill` | amount added at each refill moment |
+| `period` | seconds between refill moments; `0` means no refill, ever |
+| `maxRefill` | the cap: refills stop when the balance is at or above it. `0` is stored as "no cap" |
+| `timestamp` | the start of the refill grid. `0` is stored as the time of the call |
+
+(`test_storedRecordEqualsLiterals`, `test_setAllowanceNormalisesZeroCapAndZeroTimestamp`)
+
+## Four quantities that must not be mixed up
+
+| Quantity | What it is | What it is not |
+| --- | --- | --- |
+| **One-off budget** (`period = 0`) | the most cumulative input until the owner sets the allowance again (`test_periodZeroIsLifetime`) | |
+| **Refill amount** (`refill` every `period`) | what is added at each refill moment while the balance is below the cap | **not a cap on spending within a period**: unused allowance accumulates and can be spent at once (`test_moreThanOneRefillAmountSpentWithinOnePeriod`: 0.05 spent in one period with a refill of 0.02) |
+| **Accumulation cap** (`maxRefill`) | the level at which refills stop (`test_severalIntervalsAtOnce_cappedAtMaxRefill`, `test_refillIsCutAtTheCap`) | not a cap on a balance the owner sets directly: a balance above it stays, and is neither refilled nor cut (`test_balanceAboveMaxRefillNeitherRefillsNorShrinks`) |
+| **Lifetime spending** | with a periodic allowance it grows with every elapsed period and has no fixed limit (`test_lifetimeExceedsOnePeriod`: 0.13 spent with a cap of 0.05) | not bounded by the cap or by the refill amount |
+
+Two special cases:
+
+- `period > 0` with `refill = 0` gives **no continuing credit**
+  (`test_refillZeroGivesNoContinuingCredit`). A period alone means nothing.
+- An **owner reset replaces** what was left. It does not add to it and can lower it; the refill
+  grid restarts at the new timestamp (`test_partialSpendThenOwnerReset`). Every reset starts a new
+  budget, so resets raise lifetime spending by whatever the owner sets.
+
+What can be said without an owner action: by time `t`, total input is at most
+`balance set + refill × whole periods elapsed since timestamp`, and at any one moment at most the
+larger of the cap and a balance the owner set above it. Only a one-off budget is a lifetime bound.
+
+## Refill moments
+
+- Refill moments lie on a grid: `timestamp + k × period`. One second before a moment there is no
+  refill; at the moment and after it there is (`test_oneSecondBeforeRefill`,
+  `test_atRefillMoment`, `test_oneSecondAfterRefill`).
+- The grid does not restart when the agent spends. A spend halfway through a period is followed by
+  a refill half a period later (`test_refillGridDoesNotRestartAtSpend`).
+- Several elapsed moments are credited together, up to the cap
+  (`test_severalIntervalsAtOnce_cappedAtMaxRefill`).
+- A refill is credited once, however many calls arrive in the same second
+  (`test_repeatedExecutionsAtTheSameTimestamp`).
+- A `timestamp` in the past grants the moments already elapsed at once; one in the future delays
+  the first refill to `timestamp + period` (`test_pastTimestampGrantsElapsedIntervals`,
+  `test_futureTimestampDelaysTheFirstRefill`).
+
+## Stored record versus effective allowance
+
+Roles accounts lazily. `allowances(key)` shows the balance and the latest refill moment **as of
+the last call that used the allowance and was not reverted**. Between such calls the record is
+stale: it can show a balance of zero while the agent can spend
+(`test_storedRecordIsStaleUntilUsed`). There is no view for the effective allowance.
+
+**Consequence for a reader of onchain data, and for #10:** the spendable amount at a block is not
+the stored `balance`. It has to be computed from the five fields and the block time. The
+reference model in `test/utils/AllowanceModel.sol` does this one refill moment at a time and
+agreed with the deployed contract in every sampled sequence.
+
+## Failed and rejected calls
+
+- A call above the effective allowance is rejected by Roles with
+  `ConditionViolation(AllowanceExceeded, key)`. Nothing is stored, not even the refills that had
+  become due (`test_oneWeiOver`, `test_rejectedCallStoresNothing`).
+- A call Roles allows whose swap then fails (sent with `shouldRevert = false`) consumes nothing.
+  The refills that had become due are stored. The allowance is neither lost nor credited twice
+  (`test_failedExecutionConsumesNothing`, `test_failedExecutionAfterRefillMomentStoresTheAccrual`,
+  `test_failThenSucceedRepeated`).
+- With `shouldRevert = true` the whole call reverts with `ModuleTransactionFailed()` and nothing is
+  stored (`test_shouldRevertTrueRevertsEverything`).
+- The agent cannot change its allowance, directly or through its role
+  (`test_agentCannotChangeItsAllowance`).
+
+## Two observed edge cases
+
+- **Zero amount.** A swap of zero input is allowed by Roles whatever the allowance, fails in the
+  pool, moves nothing, and stores the due refills like any other allowed call
+  (`test_zeroAmountAtRefillMomentIsObserved`). It says nothing about the allowance boundary.
+- **Refill overflow.** If `refill × elapsed periods` does not fit in 128 bits, every call that
+  uses the allowance reverts with an arithmetic panic until the owner sets the allowance again.
+  No input moves. It is a lock-out, not extra spending, and it is not an `AllowanceExceeded`
+  rejection: Bursar's classifier must not report it as an expected rejection
+  (`test_refillOverflowIsObserved`).
+
+## Sequences
+
+`test/AllowanceSequenceFuzz.t.sol` runs sequences of spends, forced failures, time warps and
+owner resets. After every step three things must agree: the reference model, the closed-form
+bound above (computed without the model, restarted at each owner reset from the new balance
+only), and the Safe's WETH balance. Each spend is sorted into *rejected by Roles*, *allowed and
+executed*, or *allowed but failed downstream*; the three are never merged. Sequences in which
+everything is rejected are kept. A scripted sixty-step sequence asserts that every outcome
+occurs. Breaking the model on purpose (no cap; a failure that moves the grid) made all three
+tests fail, so they are not satisfied trivially.
+
+## More than one role (cross-role isolation)
+
+`test/CrossRoleIsolation.t.sol`: one agent with two roles on the same input token, separate
+allowance keys, different paths and owner floors. **A test configuration, not a supported one**
+(the preset requires an agent without other roles).
+
+- Each role accepts only its own path, and its own floor or a stronger one
+  (`test_pathOfTheOtherRoleRejected`, `test_weakerFloorWithCorrectPathRejected`,
+  `test_strongerFloorAcceptedByTheWeakerRole`).
+- Spending through one role consumes only that role's allowance; exhausting one leaves the other
+  whole, in both directions (`test_spendingConsumesOnlyTheOwnAllowance`,
+  `test_exhaustingRoleALeavesRoleB`, `test_exhaustingRoleBLeavesRoleA`,
+  `testFuzz_crossRoleSequence`).
+- When a call breaks two conditions, Roles reports one: an exhausted role called with the other
+  role's path is reported as `AllowanceExceeded`, not as a wrong path. The path and the floor are
+  therefore tested on their own, with everything else valid.
+- **Approvals are shared.** The Safe's ERC-20 and Permit2 approvals belong to the Safe and the
+  token, not to a role. Applying a second preset on the same input token overwrites them with the
+  second budget (`test_secondPresetOverwritesTheSharedApprovals`). In these tests they are raised
+  so that the allowances are the only caps (`test_sharedResourcesCoverBothRoles`).
+
+## How this relates to the preset
+
+The #7 preset sets a **one-off budget** (`period = 0`). Periodic refill is Roles behaviour an
+owner can configure; it is not part of the preset and nothing in `src/` sets it. The preset's
+approvals, capped at the budget, are a second and separate cap
+(`test_refillOnPresetStateNeedsTheApprovalsToo`).
+
+## Limits
+
+- One input token (WETH), one router version, single hop, a local fork at one block with warped
+  time. One allowance key per role, each used by one condition; shared allowance keys are excluded
+  by precondition 2 of the preset and are not tested.
+- The sequence tests sample configurations (balance up to 0.05 WETH, refill up to 0.02 WETH, cap
+  none or up to 0.1 WETH, period none or 60 seconds to one day) and twelve steps per run; shorter
+  periods and longer runs are in the deterministic tests only.
+- The model is a second, differently built implementation of the rules as read from the source.
+  Agreement supports the description. It does not establish that the deployed code was compiled
+  from that source (issue #37).
+- Fuzzing is evidence over sampled inputs, not a proof.

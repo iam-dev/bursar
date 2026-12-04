@@ -157,8 +157,9 @@ only the WETH to USDC role has execution-test evidence.
 
 **Spending and replenishing.**
 
-- The allowance is one-off: no periodic refill. Periodic refill is not part of this preset (#8
-  tests the allowance mechanics separately).
+- The allowance is one-off: no periodic refill. Periodic refill is not part of this preset. What
+  a Roles allowance allows over time, including refills, is in
+  [allowance-mechanics.md](allowance-mechanics.md) (#8).
 - Swaps consume the Roles allowance and both approvals. After the budget is spent, a new allowance
   alone does not restore spending: the swap is allowed by Roles and fails downstream in Permit2
   with `InsufficientAllowance` (`test_refillOnPresetStateNeedsTheApprovalsToo`). Calls 0 to 2, or all six,
