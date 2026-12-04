@@ -168,6 +168,30 @@ The comparison with Zodiac's tooling and UniClaw is still open.
 - **Still outstanding, not blocking:** competitive validation. **No public-chain broadcast is
   authorised.**
 
+## 4 December 2026: Phase 1 security-gate checklist reconciled; items 15 and 16
+
+- **Context:** the "Phase 1 security gate" checklist on Notion task 25 (20 proposed acceptance
+  tests) still said none had been run. Claude Code mapped it to the merged #4, #5 and #6 evidence
+  at the builder's request: 15 items ticked with their evidence; cumulative spending (Phase 2,
+  "Fuzz test: cumulative allowance") and revocation (Phase 3, "Role revocation flow") stay open;
+  the fallback's `sqrtPriceLimitX96` item does not apply (fallback not activated).
+- **Item 15, another pair's allowance key or a weaker floor (builder decision, after an external
+  review made with another AI tool):** add a cross-role isolation regression. Two roles with
+  distinct allowance keys and different owner floors, both held by the agent. Path substitution
+  and a weaker floor are tested separately, so one rejection cannot mask another; positive
+  controls for each role where a viable execution fixture exists; allowance isolation (an
+  exhausted role A stays rejected while role B has allowance left; a role A swap leaves role B's
+  allowance unchanged); each rejection asserted with its specific Roles status and unchanged state.
+  No new trading functionality. Within one role, the allowance key and owner floor are fixed by the
+  role's rules; the per-hop floor in the calldata is supplied by the agent and bounded below by the
+  owner floor.
+- **Where it goes:** #7 (PR #36) was merged before the amendment could be added. Proposed home:
+  the #8 cumulative-allowance spec, which already concerns allowance behaviour. **The builder
+  confirms the home; not decided here.**
+- **Item 16, both directions with different decimals:** outside the verified MVP scope; not
+  passed. Execution-tested: WETH (18) → USDC (6). Shown at configuration level only: another
+  pair's condition tree (#7.3). Not execution-verified: the reverse direction and any other pair.
+
 ## 4 December 2026: item 15 (cross-role isolation) goes into #8
 
 - **Decision (builder, in the Claude Code session, about 22:40 Netherlands time, with the approval
