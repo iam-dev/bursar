@@ -85,7 +85,7 @@ AGENT_KEY=$(cast wallet private-key "$DEV_MNEMONIC" "m/44'/60'/0'/0/1")
 wei() { cast to-wei "$(sed -n "s/.*constant $1 = \([0-9._]*\) ether;.*/\1/p" "$PRESET")"; }
 AMOUNT_IN=$(wei AMOUNT_IN)
 BUDGET=$(wei BUDGET)
-OVER=$(cast --to-dec "$(cast --to-hex $(( BUDGET + 1 )))")
+OVER=$(( BUDGET + 1 ))
 ALLOWANCE_KEY=$(cast keccak "$(sed -n 's/.*constant ALLOWANCE_KEY = keccak256("\([^"]*\)");.*/\1/p' "$PRESET")")
 RAISED=$(cast to-wei 1)
 MIN_OUT=$(sed -n 's/.*constant MIN_OUT = \([0-9]*\)e6;.*/\1/p' "$PRESET")000000
@@ -136,7 +136,7 @@ send() {
   signedFor=$(( $(jq -r .chainId <<<"$decoded") ))
   [ "$signedFor" = "$SIGN_CHAIN_ID" ] || die "$id: signed for chain $signedFor, not $SIGN_CHAIN_ID; not published"
   before=$(usdc "$SAFE"); wbefore=$(bal "$WETH" "$SAFE")
-  hash=$(cast publish --rpc-url "$LOCAL" "$raw" --async 2>/dev/null || true)
+  cast publish --rpc-url "$LOCAL" "$raw" --async >/dev/null 2>&1 || true
   hash=$(jq -r .hash <<<"$decoded")
   receipt=""
   for _ in $(seq 1 40); do

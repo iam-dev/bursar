@@ -362,15 +362,6 @@ contract AllowanceBoundariesTest is AllowanceBase {
         _assertSpent(BAL); // nothing was consumed
     }
 
-    /// As _assertExceeded, without the funding precondition (no Safe holds 2**128 wei).
-    function _assertExceededUnfunded(uint256 amountIn) internal {
-        State memory b = _state();
-        bytes memory rec = _storedFor(L_ALLOWANCE_KEY);
-        assertEq(_spend(amountIn), REJECTED, "expected AllowanceExceeded");
-        _assertUnchanged(b);
-        assertEq(_storedFor(L_ALLOWANCE_KEY), rec, "allowance record changed by a rejected call");
-    }
-
     /// The worked example of docs/presets/allowance-mechanics.md, row by row.
     function test_workedExample() public {
         _assertStored(BAL, t0);

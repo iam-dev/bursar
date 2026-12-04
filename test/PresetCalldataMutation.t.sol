@@ -65,12 +65,6 @@ contract PresetCalldataMutationTest is ParameterControlBase, PresetLiterals {
         return SWAPPED;
     }
 
-    function _set(bytes memory d, uint256 at, uint256 v) internal pure {
-        assembly {
-            mstore(add(add(d, 32), at), v)
-        }
-    }
-
     function _values(uint256 orig, address agent_) internal pure returns (uint256[14] memory v) {
         unchecked {
             v = [
@@ -108,7 +102,7 @@ contract PresetCalldataMutationTest is ParameterControlBase, PresetLiterals {
             for (uint256 i = 0; i < vs.length; i++) {
                 if (vs[i] == orig) continue;
                 bytes memory d = bytes.concat(base);
-                _set(d, at, vs[i]);
+                _setWord(d, at, vs[i]);
                 n[_run(d)]++;
             }
         }
@@ -144,7 +138,7 @@ contract PresetCalldataMutationTest is ParameterControlBase, PresetLiterals {
     /// The same check with one random word set to a random value.
     function testFuzz_oneWordMutation(uint256 word, uint256 value) public {
         bytes memory d = _encode(_positive());
-        _set(d, 4 + 32 * (word % ((d.length - 4) / 32)), value);
+        _setWord(d, 4 + 32 * (word % ((d.length - 4) / 32)), value);
         _run(d);
     }
 
@@ -152,8 +146,8 @@ contract PresetCalldataMutationTest is ParameterControlBase, PresetLiterals {
     function testFuzz_twoWordMutation(uint256 w1, uint256 v1, uint256 w2, uint256 v2) public {
         bytes memory d = _encode(_positive());
         uint256 words = (d.length - 4) / 32;
-        _set(d, 4 + 32 * (w1 % words), v1);
-        _set(d, 4 + 32 * (w2 % words), v2);
+        _setWord(d, 4 + 32 * (w1 % words), v1);
+        _setWord(d, 4 + 32 * (w2 % words), v2);
         _run(d);
     }
 }

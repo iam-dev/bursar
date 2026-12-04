@@ -29,10 +29,7 @@ abstract contract SpikeFixture is SafeRolesFixture {
         // The owner applies the preset (#7): owner-held approvals Safe -> Permit2 -> router capped at
         // the budget, the one-off allowance, the role scoped to the router's execute with the
         // preset's conditions, and last the agent's membership.
-        U.OwnerCall[] memory calls = U.ownerCalls(U.demoParams(), address(roles), agent, permit2Expiry);
-        for (uint256 i = 0; i < calls.length; i++) {
-            _safeCall(calls[i].to, calls[i].data);
-        }
+        _applyPreset(U.demoParams(), permit2Expiry);
     }
 
     /// @dev Universal Router execute(commands = 0x00, inputs = [V3_SWAP_EXACT_IN], deadline).
