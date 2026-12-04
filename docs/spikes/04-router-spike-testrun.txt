@@ -1,0 +1,44 @@
+# forge test, commit e915ded, 2026-12-04 12:32 CET, after forge clean
+# forge 1.5.1-stable; solc 0.8.28+commit.7893614a (sha256 9a0fb7e0db2c0641dbae1c5cc645dc686820c83af516226abb1c0a2f76636f25, matches the official solc-bin list); fork block 65,890,000; RPC URL removed
+Compiling 33 files with Solc 0.8.28
+Solc 0.8.28 finished in 3.21s
+Compiler run successful!
+Ran 5 tests for test/Fixture.t.sol:FixtureTest
+[PASS] test_ownerAndAgentDistinct() (gas: 10061)
+[PASS] test_rolesEnabledAsSafeModule() (gas: 17786)
+[PASS] test_rolesOwnerAvatarTargetAreSafe() (gas: 23794)
+[PASS] test_rolesProxyPointsAtMastercopy() (gas: 8486)
+[PASS] test_safeIsOneOfOneOwnedByOwner() (gas: 27242)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 493.77ms (1.49ms CPU time)
+Ran 4 tests for test/DeployedContracts.t.sol:DeployedContractsTest
+[PASS] test_chainId() (gas: 3091)
+[PASS] test_codeExistsAtEveryAddress() (gas: 40073)
+[PASS] test_codehashesMatchRecorded() (gas: 22412)
+[PASS] test_poolIsWethUsdc500FromFactory() (gas: 15573)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 493.93ms (4.43ms CPU time)
+Ran 1 test for test/NegativeRecipient.t.sol:NegativeRecipientTest
+[PASS] test_negative_recipient() (gas: 144129)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 497.47ms (1.55ms CPU time)
+Ran 7 tests for test/ApplyPreset.t.sol:ApplyPresetTest
+[PASS] test_allowanceStruct() (gas: 19357)
+[PASS] test_erc20ApprovalCappedAtBudget() (gas: 14452)
+[PASS] test_memberScopedToExecuteOnly() (gas: 28137)
+[PASS] test_memberScopedToRouterOnly() (gas: 25503)
+[PASS] test_nonMemberRejected() (gas: 20038)
+[PASS] test_permit2ApprovalCappedWithExpiry() (gas: 14657)
+[PASS] test_safeHoldsDemoWeth() (gas: 10601)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 498.23ms (2.32ms CPU time)
+Ran 1 test for test/Scaffold.t.sol:ScaffoldTest
+[PASS] test_forkIsBaseAtPinnedBlock() (gas: 4069)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 168.26ms (89.82µs CPU time)
+Ran 5 tests for test/PresetBuilder.t.sol:PresetBuilderTest
+[PASS] test_pathIsWeth500Usdc() (gas: 4689)
+[PASS] test_rejectsZeroFloor() (gas: 6185)
+[PASS] test_rolesAcceptsTree() (gas: 314700)
+[PASS] test_selectorIsExecuteWithDeadline() (gas: 3152)
+[PASS] test_shape() (gas: 50378)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 169.73ms (1.25ms CPU time)
+Ran 1 test for test/PositiveControl.t.sol:PositiveControlTest
+[PASS] test_positiveControl() (gas: 305411)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 168.39ms (1.47ms CPU time)
+Ran 7 test suites in 671.50ms (2.49s CPU time): 24 tests passed, 0 failed, 0 skipped (24 total tests)

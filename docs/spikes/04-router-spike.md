@@ -5,6 +5,9 @@ Fri 4 December 2026, Claude Code, branch `task/4-router-spike`. Spec:
 
 ## Outcome
 
+**Builder decision (4 Dec, after the implementation review): keep Universal Router 2.1.2 on Base;
+SwapRouter02 is not needed.** Recorded in [docs/decisions.md](../decisions.md).
+
 **The primary route works.** A Zodiac Roles v2.1.1 condition restricts the agent to one single-hop
 WETH → USDC exact-in swap through Universal Router 2.1.2 on Base, and a swap that differs only in
 the recipient is rejected by Roles. **Recommendation: keep Universal Router 2.1.2; the SwapRouter02
@@ -43,6 +46,42 @@ forge-std v1.9.7, fork block 65,890,000.
 Implementation: [`src/presets/ExperimentalWethUsdcPreset.sol`](../../src/presets/ExperimentalWethUsdcPreset.sol)
 (condition tree), [`test/utils/SpikeFixture.sol`](../../test/utils/SpikeFixture.sol) (owner applies it),
 [`src/config/BaseAddresses.sol`](../../src/config/BaseAddresses.sol).
+
+## Evidence for review (4.9, after the implementation review)
+
+| Item | Value |
+| --- | --- |
+| Tested commit | `e915ded` (task branch after merging `main`; Solidity code unchanged since `3528410`) |
+| Result | 24 passed, 0 failed, 7 suites; twice from `forge clean` |
+| Output | [04-router-spike-testrun.txt](04-router-spike-testrun.txt) (RPC URL removed) |
+| Foundry | forge 1.5.1-stable |
+| Compiler | solc 0.8.28+commit.7893614a, SHA-256 `9a0fb7e0db2c0641dbae1c5cc645dc686820c83af516226abb1c0a2f76636f25`, equal to the official [solc-bin list](https://github.com/ethereum/solc-bin/blob/gh-pages/linux-amd64/list.json) entry |
+| Fork block | 65,890,000 |
+
+**Addresses against official records** (read by Claude Code on 4 Dec from the projects' own
+repositories):
+
+- Roles v2.1.1 `0xF2964CE6161ce0e75964Fe7927cE114cb0B283D5`: listed for Base in the
+  [Roles v2 README](https://github.com/zodiaceco/zodiac-modifier-roles-v2#deployments) and named as
+  the 2.1.1 fix in its `SECURITY_NOTICES.md`.
+- Universal Router 2.1.2 `0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40`: `UniversalRouterV2_1_2` in
+  Uniswap's [`deploy-addresses/base.json`](https://github.com/Uniswap/universal-router/blob/main/deploy-addresses/base.json).
+
+This confirms the **published release addresses**. It is not an independent bytecode-to-source
+verification: Basescan's verified source was not opened, and the deployed bytecode was not compared
+with a local compilation. The tests pin the runtime codehashes, so any change is detected.
+
+## Carried into later tasks (from the implementation review)
+
+- **#6:** nested-calldata compatibility and malformed encodings (offsets, lengths, overlapping
+  fields, extra commands, allow-revert flag, recipient aliases, CONTRACT_BALANCE sentinel, path,
+  payer, price floor) are mandatory **Phase 1** criteria. Source review alone is not enough.
+- **#6 and #8:** isolate Roles allowance enforcement from the ERC-20 and Permit2 caps. Fixtures for
+  allowance tests give approvals large enough for the attempted swap and keep the restrictive Roles
+  allowance, then assert `AllowanceExceeded` and unchanged state. The demo preset keeps its caps.
+- **#5:** keep Roles permission rejections apart from downstream execution failures. An
+  unexplained revert is never an expected rejection. For criterion 17, show that the router's
+  price-floor check caused the revert.
 
 ## Findings
 
