@@ -4,9 +4,9 @@ Workflow: `.github/workflows/ci.yml`. Spec: `docs/specs/28-ci-pipeline.md`.
 
 ## Status
 
-**Not yet green.** The workflow is in place and its six commands pass locally. The first run on
-GitHub stopped at the "Require the RPC secret" step: the workflow received an empty
-`BASE_RPC_URL`. Subtasks 28.4 to 28.6 are open until a run is green.
+**Green.** Push-triggered run on `task/28-ci-pipeline`, commit `19d16bc`:
+https://github.com/iam-dev/bursar/actions/runs/47348750867 (third attempt of that run; see 28.4).
+Open: 28.5 reconciliation with `main` after #26 and #27, and 28.6 after the merge.
 
 ## 28.2 Local run of the six commands
 
@@ -31,7 +31,30 @@ Regenerated record files were discarded, not committed.
 - The secret is passed to four steps only: the check above, `forge test` and the two simulator
   steps. The spec said three; the check step needs it to test for emptiness.
 - Checkout runs with `persist-credentials: false`; job permissions are `contents: read`.
-- Still open: search of a green run's log for the RPC URL.
+- The green run's job log (918 lines) contains no RPC URL: a search for the provider host and the
+  key path returns no match.
+
+## 28.4 Pipeline execution
+
+Run 47348750867 on commit `19d16bc`, runner `ubuntu-24.04`, forge and anvil 1.5.1-v1.5.1, about
+35 seconds.
+
+| Attempt | Result | Cause |
+| --- | --- | --- |
+| 1 | red at "Require the RPC secret" | the secret did not reach the workflow |
+| 2 | red at `forge test`: 45 passed, 13 failed, `chain id: 84532 != 8453` | the secret pointed at Base Sepolia; the fork tests need Base mainnet |
+| 3 | green | the builder corrected the secret; no code change between attempts |
+
+Attempt 3: all eleven steps succeeded. `forge test`: 58 passed, 0 failed, 0 skipped, 10 suites.
+`script/simulate.sh`: authorized action succeeded; expected rejection (Roles,
+`ConditionViolation(ParameterNotAllowed)`); expected rejection (downstream,
+`V3TooLittleReceivedPerHop`); expected rejection (downstream, `V3TooLittleReceived`); inconclusive
+(`Error("TRANSFER_FROM_FAILED")`); simulation block 65890003 on a local fork of Base at 65890000,
+state unchanged by the calls. `script/simulate.sh --selftest`: 8 failure modes, all inconclusive.
+These match the #5 records.
+
+This run validates the #4 and #5 code at this branch's commit. It attaches no check to PR #26 or
+PR #27.
 
 ## Pinned versions
 
