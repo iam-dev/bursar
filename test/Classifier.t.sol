@@ -12,16 +12,17 @@ import {
     CallDesc,
     Baseline,
     Field,
-    SwapLayout,
     RawResult,
     Verdict
 } from "../src/sim/Classifier.sol";
+import {SwapLayout} from "../src/presets/ExperimentalWethUsdcPreset.sol";
+import {Status} from "../src/interfaces/IRoles.sol";
 
 /// #5.3 Classifier, offline. Synthetic data for every cell of the classification table, the
 /// differential checks and malformed input. These vectors are the ones to reuse when the decoder
 /// is ported to another language.
 contract ClassifierTest is Test {
-    uint8 internal constant PARAM_NOT_ALLOWED = 7;
+    uint8 internal constant PARAM_NOT_ALLOWED = uint8(Status.ParameterNotAllowed);
     uint256 internal constant FIELD = SwapLayout.RECIPIENT_AT;
     uint256 internal constant BASE_FLOOR = 1e27;
     uint256 internal constant BASE_MIN_OUT = 10e6;
@@ -518,7 +519,7 @@ contract ClassifierTest is Test {
         Expectation memory e;
         uint8 k = kind % 3;
         if (k == 0) e = _success();
-        else if (k == 1) e = _roles(status % 20);
+        else if (k == 1) e = _roles(status % K.STATUS_COUNT);
         else e = _downstream(K.V3_TOO_LITTLE_RECEIVED_PER_HOP);
         // Random bytes are, with overwhelming probability, not a valid result of any kind.
         vm.assume(data.length < 4 || !_startsWithKnownSelector(data));
@@ -538,7 +539,7 @@ contract ClassifierTest is Test {
         _run(e, RawResult("", false, withSel));
         _run(e, _innerFail(withSel));
         _run(e, _innerFail(abi.encodePacked(K.EXECUTION_FAILED, tail)));
-        _run(_roles(status % 20), RawResult("", false, abi.encodePacked(K.CONDITION_VIOLATION, tail)));
+        _run(_roles(status % K.STATUS_COUNT), RawResult("", false, abi.encodePacked(K.CONDITION_VIOLATION, tail)));
     }
 
     function _startsWithKnownSelector(bytes memory data) internal pure returns (bool) {

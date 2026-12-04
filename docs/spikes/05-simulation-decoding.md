@@ -143,6 +143,28 @@ positive control; all are inconclusive with a stated cause (six cases here, eigh
 The classifier still takes the baseline's outcome from its caller. In the simulator and the fork
 tests that outcome is the classifier's own verdict for the positive control in the same run.
 
+## 5.9 Cleanup pass (no behaviour change)
+
+A quality review of the #4 and #5 code (reuse, simplification, efficiency, depth), applied where
+the change was small and safe:
+
+- One swap calldata builder, `ExperimentalWethUsdcPreset.swapCalldata`, with `SwapLayout` next to
+  it and its selector taken from the preset. The fork fixture, the attribution tests and the
+  simulation script had three copies.
+- One `SpikeParams` library for the role key, allowance key, budget, floor and swap amounts,
+  used by the fork fixture and both scripts (four copies before).
+- Roles statuses come from the `Status` enum in `IRoles.sol`, not from bare numbers.
+- The record's `expected` text is derived from the expectation the classifier is given; the
+  launcher applies the state override from a `zeroSafeWeth` flag, not from the scenario text.
+- The two forge scripts that talk to the local node no longer write its state into forge's RPC
+  cache as Base blocks (`--no-storage-caching`).
+
+Same 58 tests and the same simulation and self-test outcomes afterwards; see
+[05-testrun.txt](05-testrun.txt) for the commit tested. Left as is, on purpose: the Safe and
+preset set-up still exists once in the test fixture and once in the deploy script; the three ABI
+tail validators in the classifier are not merged; per-error rules stay in the classifier; the
+launcher keeps its own copy of the addresses and the fork block.
+
 ## Limits
 
 - One pair and direction, the experimental #4 preset, the demo fixture on a **local fork**. Nothing

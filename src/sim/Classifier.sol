@@ -2,6 +2,8 @@
 pragma solidity 0.8.28;
 
 import {KnownErrors as K} from "./KnownErrors.sol";
+import {Status} from "../interfaces/IRoles.sol";
+import {SwapLayout} from "../presets/ExperimentalWethUsdcPreset.sol";
 
 /// @notice Execution-test outcomes (CLAUDE.md, result 2).
 enum Outcome {
@@ -59,32 +61,13 @@ struct Baseline {
 }
 
 /// @notice The one field of the supported swap calldata that a control intends to change. The
-/// byte position of each field is defined inside the Classifier (SwapLayout below); a caller
+/// byte position of each field is defined next to the calldata builder (SwapLayout); a caller
 /// cannot declare an arbitrary or wider range.
 enum Field {
     None,
     Recipient,
     AmountOutMin,
     HopFloor
-}
-
-/// @notice Layout of Universal Router execute(bytes commands, bytes[] inputs, uint256 deadline)
-/// calldata carrying exactly one V3_SWAP_EXACT_IN input with a single-hop (43-byte) path and one
-/// minHopPriceX36 entry: the only swap shape the experimental preset allows.
-library SwapLayout {
-    bytes4 internal constant EXECUTE = 0x3593564c;
-    uint256 internal constant LENGTH = 4 + 0x260;
-    uint256 internal constant RECIPIENT_AT = 4 + 0x100;
-    uint256 internal constant AMOUNT_OUT_MIN_AT = 4 + 0x140;
-    uint256 internal constant HOP_FLOOR_AT = 4 + 0x240;
-
-    /// @return at byte position of the field's 32-byte word; 0 for Field.None
-    function position(Field f) internal pure returns (uint256 at) {
-        if (f == Field.Recipient) return RECIPIENT_AT;
-        if (f == Field.AmountOutMin) return AMOUNT_OUT_MIN_AT;
-        if (f == Field.HopFloor) return HOP_FLOOR_AT;
-        return 0;
-    }
 }
 
 /// @param infraFailure non-empty when the simulation did not run as stated (RPC error, timeout,
@@ -253,14 +236,13 @@ library Classifier {
                 string.concat("reverted with ", v.decoded.name, " outside Roles' own errors; cause not established");
             return v;
         }
+        if (s == K.CONDITION_VIOLATION && v.decoded.args[0] >= K.STATUS_COUNT) {
+            v.cause = "ConditionViolation with a status outside the known range";
+            return v;
+        }
         v.layer = Layer.Roles;
 
         if (s == K.CONDITION_VIOLATION) {
-            if (v.decoded.args[0] >= K.STATUS_COUNT) {
-                v.layer = Layer.Unknown;
-                v.cause = "ConditionViolation with a status outside the known range";
-                return v;
-            }
             uint8 status = uint8(v.decoded.args[0]);
             string memory what = string.concat("Roles ConditionViolation(", K.statusName(status), ")");
             if (e.kind != ExpectKind.RolesRejection || e.selector != s || e.status != status) {
@@ -290,7 +272,7 @@ library Classifier {
     /// @dev Target, function, operation and send rejections name what was wrong. Every other
     /// status is parameter-level and carries no field index, so it needs the comparison.
     function _needsDifferential(uint8 status) private pure returns (bool) {
-        return status == 0 || status > 4;
+        return status == uint8(Status.Ok) || status > uint8(Status.SendNotAllowed);
     }
 
     // ----- differential evidence (spec, amendment A3) -----
@@ -317,11 +299,11 @@ library Classifier {
         if (a.operation != c.operation) return (false, "different operation");
         if (a.data.length != c.data.length) return (false, "calldata lengths differ");
 
-        uint256 at = SwapLayout.position(field);
+        uint256 at = _position(field);
         if (at == 0) return (false, "no intended field declared");
         if (
-            a.data.length != SwapLayout.LENGTH || bytes4(uint32(_word(a.data, 0) >> 224)) != SwapLayout.EXECUTE
-                || bytes4(uint32(_word(c.data, 0) >> 224)) != SwapLayout.EXECUTE
+            a.data.length != SwapLayout.LENGTH || _selector(a.data) != SwapLayout.EXECUTE
+                || _selector(c.data) != SwapLayout.EXECUTE
         ) return (false, "calldata is not the supported swap layout");
 
         bool changed;
@@ -340,7 +322,7 @@ library Classifier {
     /// data does not have the exact length its signature requires.
     function _decodeError(bytes memory data, bool outer) private pure returns (Decoded memory d, bool malformed) {
         if (data.length < 4) return (d, false);
-        bytes4 s = bytes4(uint32(_word(data, 0) >> 224));
+        bytes4 s = _selector(data);
         (string memory name, uint256 words) = K.describe(s);
         if (bytes(name).length == 0) return (d, false);
         d.present = true;
@@ -395,6 +377,19 @@ library Classifier {
         if (len > data.length - 100) return (false, message);
         if (100 + _pad32(len) != data.length) return (false, message);
         return (true, _slice(data, 100, len));
+    }
+
+    /// @return at byte position of the field's 32-byte word; 0 for Field.None
+    function _position(Field f) private pure returns (uint256 at) {
+        if (f == Field.Recipient) return SwapLayout.RECIPIENT_AT;
+        if (f == Field.AmountOutMin) return SwapLayout.AMOUNT_OUT_MIN_AT;
+        if (f == Field.HopFloor) return SwapLayout.HOP_FLOOR_AT;
+        return 0;
+    }
+
+    /// @dev First four bytes; missing bytes read as zero.
+    function _selector(bytes memory data) private pure returns (bytes4) {
+        return bytes4(uint32(_word(data, 0) >> 224));
     }
 
     function _pad32(uint256 len) private pure returns (uint256) {

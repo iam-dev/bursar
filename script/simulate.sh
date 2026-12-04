@@ -197,15 +197,15 @@ PY
     '{safe:$z, roles:$z, agent:$agent, roleKey:("0x" + ("00" * 32))}' > "$DIR/fixture.json"
   printf '%s\n' "${ids[@]}" | jq -R --arg t "$ROUTER" '{controlId:., baselineId:"", scenario:("simulator failure mode: " + .),
       expectedKind:0, expectedSelector:"0x00000000", expectedStatus:0, expected:"AuthorizedSuccess",
-      field:0, target:$t, calldata:"0x"}' | jq -s . > "$DIR/calls.json"
+      field:0, zeroSafeWeth:false, target:$t, calldata:"0x"}' | jq -s . > "$DIR/calls.json"
   jq -n --argjson n "${#ids[@]}" --argjson c "$CHAIN_ID" \
     '{source:"selftest (no fork)", chainId:$c, forkBlock:0, simulationBlock:0, blockHash:("0x" + ("00" * 32)), controlCount:$n}' > "$DIR/context.json"
   classify "$DIR" "$out"
 
-  jq -e 'length == 8 and all(.[]; .outcome == "inconclusive" and (.cause | length > 0))' "$out" >/dev/null \
+  jq -e --argjson n "${#ids[@]}" 'length == $n and all(.[]; .outcome == "inconclusive" and (.cause | length > 0))' "$out" >/dev/null \
     || die "selftest FAILED: a failure mode was not classified as inconclusive"
   jq -r '.[] | "\(.controlId): \(.outcome) (\(.cause))"' "$out"
-  echo "selftest passed: 8 failure modes, all inconclusive -> $out"
+  echo "selftest passed: ${#ids[@]} failure modes, all inconclusive -> $out"
 }
 
 if [ "${1:-}" = "--selftest" ]; then selftest; exit 0; fi
@@ -226,7 +226,8 @@ info=$(local_result anvil_nodeInfo '[]')
 [ "$(jq -r '.environment.chainId' <<<"$info")" = "$CHAIN_ID" ] || die "anvil does not report chain ID $CHAIN_ID"
 [ "$(( $(local_result eth_blockNumber '[]') ))" -eq "$FORK_BLOCK" ] || die "the local node is not at the pinned block before deployment"
 
-BURSAR_LOCAL_ANVIL=true forge script script/DeployFixture.s.sol --rpc-url "$LOCAL" --broadcast --unlocked \
+# --no-storage-caching: local fork state must not be written to forge's RPC cache as Base blocks.
+BURSAR_LOCAL_ANVIL=true forge script script/DeployFixture.s.sol --rpc-url "$LOCAL" --no-storage-caching --broadcast --unlocked \
   --sender "$DEV_OWNER" > "$DIR/deploy.log" 2>&1 || { tail -20 "$DIR/deploy.log" >&2; die "fixture deployment failed"; }
 
 SAFE=$(jq -r .safe "$DIR/fixture.json"); ROLES=$(jq -r .roles "$DIR/fixture.json")
@@ -236,7 +237,7 @@ AGENT=$(jq -r .agent "$DIR/fixture.json"); ALLOWANCE_KEY=$(jq -r .allowanceKey "
 block=$(local_result eth_getBlockByNumber '["latest",false]')
 B_HEX=$(jq -r .number <<<"$block"); B_HASH=$(jq -r .hash <<<"$block"); B=$((B_HEX))
 
-BURSAR_SIM_DIR="$DIR" forge script script/SimRecords.s.sol --sig 'build()' --rpc-url "$LOCAL" > "$DIR/build.log" 2>&1 \
+BURSAR_SIM_DIR="$DIR" forge script script/SimRecords.s.sol --sig 'build()' --rpc-url "$LOCAL" --no-storage-caching > "$DIR/build.log" 2>&1 \
   || { tail -20 "$DIR/build.log" >&2; die "building the controls failed"; }
 N=$(jq length "$DIR/calls.json")
 jq -n --argjson c "$CHAIN_ID" --argjson f "$FORK_BLOCK" --argjson b "$B" --arg h "$B_HASH" --argjson n "$N" \
@@ -268,7 +269,7 @@ for i in $(seq 0 $((N - 1))); do
   id=$(jq -r ".[$i].controlId" "$DIR/calls.json")
   data=$(jq -r ".[$i].rolesCalldata" "$DIR/calls.json")
   params="[{\"from\":\"$AGENT\",\"to\":\"$ROLES\",\"data\":\"$data\"},\"$B_HEX\""
-  if jq -e ".[$i].scenario | startswith(\"safe-without-weth\")" "$DIR/calls.json" >/dev/null; then
+  if jq -e ".[$i].zeroSafeWeth == true" "$DIR/calls.json" >/dev/null; then
     params="$params,$OVERRIDE"
   fi
   params="$params]"

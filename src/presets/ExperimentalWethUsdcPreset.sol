@@ -33,6 +33,23 @@ library ExperimentalWethUsdcPreset {
         return abi.encodePacked(A.WETH, FEE, A.USDC);
     }
 
+    /// @notice The one swap shape the preset allows: execute(commands = V3_SWAP_EXACT_IN,
+    /// inputs = [(recipient, amountIn, amountOutMin, path, payerIsUser = true, [hopFloorX36])], deadline).
+    /// SwapLayout below gives the byte positions of its fields; keep the two together.
+    function swapCalldata(
+        address recipient,
+        uint256 amountIn,
+        uint256 amountOutMin,
+        uint256 hopFloorX36,
+        uint256 deadline
+    ) internal pure returns (bytes memory) {
+        uint256[] memory minHopPriceX36 = new uint256[](1);
+        minHopPriceX36[0] = hopFloorX36;
+        bytes[] memory inputs = new bytes[](1);
+        inputs[0] = abi.encode(recipient, amountIn, amountOutMin, path(), true, minHopPriceX36);
+        return abi.encodeWithSelector(EXECUTE_SELECTOR, abi.encodePacked(V3_SWAP_EXACT_IN), inputs, deadline);
+    }
+
     /// @param allowanceKey Roles allowance key for the input token (WETH).
     /// @param floorX36 Owner floor F = P * 10^24 for a minimum of P USDC per WETH; must be > 0.
     function conditions(bytes32 allowanceKey, uint256 floorX36) internal pure returns (ConditionFlat[] memory c) {
@@ -61,4 +78,26 @@ library ExperimentalWethUsdcPreset {
     function dynamicCompValue(bytes memory value) internal pure returns (bytes memory) {
         return abi.encode(value);
     }
+}
+
+/// @notice Byte positions inside ExperimentalWethUsdcPreset.swapCalldata(...) (selector included).
+/// test/Attribution.t.sol::test_calldataLayout pins them to the builder.
+library SwapLayout {
+    bytes4 internal constant EXECUTE = ExperimentalWethUsdcPreset.EXECUTE_SELECTOR;
+    uint256 internal constant LENGTH = 4 + 0x260;
+    uint256 internal constant RECIPIENT_AT = 4 + 0x100;
+    uint256 internal constant AMOUNT_OUT_MIN_AT = 4 + 0x140;
+    uint256 internal constant HOP_FLOOR_AT = 4 + 0x240;
+}
+
+/// @notice Parameters of the spike fixture and its controls (specs #4.5 to #4.7), shared by the
+/// fork tests and the local-fork simulation so both run the same role and the same swap.
+library SpikeParams {
+    bytes32 internal constant ROLE_KEY = keccak256("bursar.spike4.agent");
+    bytes32 internal constant ALLOWANCE_KEY = keccak256("bursar.spike4.WETH");
+    uint256 internal constant SAFE_WETH = 1 ether; // demo funds on a fork only
+    uint128 internal constant BUDGET = 0.05 ether; // Roles allowance, ERC-20 and Permit2 approval
+    uint256 internal constant FLOOR_X36 = 1_000e24; // minimum 1,000 USDC per WETH: F = P * 10^24
+    uint256 internal constant AMOUNT_IN = 0.01 ether;
+    uint256 internal constant MIN_OUT = 10e6; // 10 USDC: > 0, below the market at the pinned block
 }

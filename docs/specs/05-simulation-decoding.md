@@ -315,6 +315,15 @@ Added after the review of PR #27; the earlier subtasks stay as completed. Narrow
   clean, and the evidence file names the tested commit.
 - **Verify:** `forge clean && forge test && script/simulate.sh && script/simulate.sh --selftest`.
 
+### 5.9 Cleanup pass (builder request, 4 Dec)
+
+Quality-only changes to the #4 and #5 code: one swap calldata builder with its layout, one
+parameters library, named Roles statuses, derived `expected` text, no local-fork state in forge's
+RPC cache. No behaviour change.
+
+- **Done when:** the same tests and simulator outcomes as 5.8, re-recorded for the new commit.
+- **Verify:** `forge clean && forge test && script/simulate.sh && script/simulate.sh --selftest`.
+
 ## Estimate
 
 About 3 to 3.5 working hours: 5.1 to 5.3 about 1 h, 5.4 about 45 min, 5.5 and 5.6 about 1 h,

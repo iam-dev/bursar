@@ -5,22 +5,21 @@ import {SafeRolesFixture} from "./SafeRolesFixture.sol";
 import {BaseAddresses as A} from "../../src/config/BaseAddresses.sol";
 import {ExecutionOptions} from "../../src/interfaces/IRoles.sol";
 import {IPermit2, IERC20} from "../../src/interfaces/IPermit2.sol";
-import {ExperimentalWethUsdcPreset as P} from "../../src/presets/ExperimentalWethUsdcPreset.sol";
+import {ExperimentalWethUsdcPreset as P, SpikeParams as S} from "../../src/presets/ExperimentalWethUsdcPreset.sol";
 
 /// @notice SafeRolesFixture plus the experimental preset applied by the owner through the Safe.
 /// Parameters are fixed in docs/specs/04-router-spike.md (subtask 4.5).
 abstract contract SpikeFixture is SafeRolesFixture {
-    bytes32 internal constant ROLE_KEY = keccak256("bursar.spike4.agent");
-    bytes32 internal constant ALLOWANCE_KEY = keccak256("bursar.spike4.WETH");
-
-    uint256 internal constant SAFE_WETH = 1 ether; // demo funds on the fork only
-    uint128 internal constant BUDGET = 0.05 ether; // allowance, ERC-20 and Permit2 approval
-    uint256 internal constant FLOOR_X36 = 1_000e24; // minimum 1,000 USDC per WETH: F = P * 10^24
+    bytes32 internal constant ROLE_KEY = S.ROLE_KEY;
+    bytes32 internal constant ALLOWANCE_KEY = S.ALLOWANCE_KEY;
+    uint256 internal constant SAFE_WETH = S.SAFE_WETH;
+    uint128 internal constant BUDGET = S.BUDGET;
+    uint256 internal constant FLOOR_X36 = S.FLOOR_X36;
     uint48 internal permit2Expiry;
 
     // The swap used by the controls (spec 4.6 / 4.7).
-    uint256 internal constant AMOUNT_IN = 0.01 ether;
-    uint256 internal constant MIN_OUT = 10e6; // 10 USDC: > 0, below the market at the pinned block
+    uint256 internal constant AMOUNT_IN = S.AMOUNT_IN;
+    uint256 internal constant MIN_OUT = S.MIN_OUT;
 
     function setUp() public virtual override {
         super.setUp();
@@ -61,11 +60,7 @@ abstract contract SpikeFixture is SafeRolesFixture {
 
     /// @dev Universal Router execute(commands = 0x00, inputs = [V3_SWAP_EXACT_IN], deadline).
     function _swapCalldata(address recipient) internal view returns (bytes memory) {
-        uint256[] memory minHopPriceX36 = new uint256[](1);
-        minHopPriceX36[0] = FLOOR_X36;
-        bytes[] memory inputs = new bytes[](1);
-        inputs[0] = abi.encode(recipient, AMOUNT_IN, MIN_OUT, P.path(), true, minHopPriceX36);
-        return abi.encodeWithSelector(P.EXECUTE_SELECTOR, hex"00", inputs, block.timestamp + 600);
+        return P.swapCalldata(recipient, AMOUNT_IN, MIN_OUT, FLOOR_X36, block.timestamp + 600);
     }
 
     function _allowanceBalance() internal view returns (uint128 balance) {

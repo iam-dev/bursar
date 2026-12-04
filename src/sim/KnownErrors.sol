@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
+import {Status} from "../interfaces/IRoles.sol";
+
 /// @notice Error signatures the simulator can decode (#5.2). A selector match is a decoded
 /// signature, not proof of which contract raised it: the Classifier takes the layer from where
 /// the data appeared (outer revert of the Roles call, or inner data returned by it).
@@ -47,7 +49,7 @@ library KnownErrors {
     bytes4 internal constant PANIC = bytes4(keccak256("Panic(uint256)"));
 
     /// @dev Number of members in the Roles Status enum (Types.sol), Ok = 0 .. EtherAllowanceExceeded = 19.
-    uint8 internal constant STATUS_COUNT = 20;
+    uint8 internal constant STATUS_COUNT = uint8(type(Status).max) + 1;
 
     /// @return name the signature name, or "" when unknown
     /// @return staticWords number of 32-byte argument words for all-static signatures;

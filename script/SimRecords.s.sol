@@ -3,9 +3,9 @@ pragma solidity 0.8.28;
 
 import {Script} from "forge-std/Script.sol";
 import {BaseAddresses as A} from "../src/config/BaseAddresses.sol";
-import {IRoles} from "../src/interfaces/IRoles.sol";
+import {IRoles, Status} from "../src/interfaces/IRoles.sol";
 import {IERC20} from "../src/interfaces/IPermit2.sol";
-import {ExperimentalWethUsdcPreset as P} from "../src/presets/ExperimentalWethUsdcPreset.sol";
+import {ExperimentalWethUsdcPreset as P, SpikeParams as S} from "../src/presets/ExperimentalWethUsdcPreset.sol";
 import {KnownErrors as K} from "../src/sim/KnownErrors.sol";
 import {
     Classifier,
@@ -27,10 +27,6 @@ import {
 /// classify(): offline. Reads <dir>/calls.json, <dir>/context.json and the normalised JSON-RPC
 ///             responses in <dir>/responses/, runs the Classifier and writes the evidence records.
 contract SimRecords is Script {
-    uint256 internal constant AMOUNT_IN = 0.01 ether;
-    uint256 internal constant MIN_OUT = 10e6;
-    uint256 internal constant FLOOR_X36 = 1_000e24;
-
     string internal dir;
     address internal safe;
     address internal roles;
@@ -55,29 +51,19 @@ contract SimRecords is Script {
 
         // What the positive control yields at this block, to place the per-hop floor and the
         // minimum output just above what is achievable. Simulated here; nothing is sent.
-        bytes memory swapData = _swap(safe, MIN_OUT, FLOOR_X36);
+        bytes memory swapData = _swap(safe, S.MIN_OUT, S.FLOOR_X36);
         uint256 before = IERC20(A.USDC).balanceOf(safe);
         vm.prank(agent);
         (bool ok,) =
             IRoles(roles).execTransactionWithRoleReturnData(A.UNIVERSAL_ROUTER_2_1_2, 0, swapData, 0, roleKey, false);
         uint256 usdcOut = IERC20(A.USDC).balanceOf(safe) - before;
         require(ok && usdcOut > 0, "positive control did not execute in the build step");
-        uint256 achievable = usdcOut * 1e36 / AMOUNT_IN;
+        uint256 achievable = usdcOut * 1e36 / S.AMOUNT_IN;
 
         string memory out = "[";
         out = string.concat(
             out,
-            _call(
-                "positive",
-                "",
-                "fixture",
-                ExpectKind.AuthorizedSuccess,
-                bytes4(0),
-                0,
-                "AuthorizedSuccess",
-                Field.None,
-                swapData
-            ),
+            _call("positive", "", "fixture", false, ExpectKind.AuthorizedSuccess, bytes4(0), 0, Field.None, swapData),
             ","
         );
         out = string.concat(
@@ -86,12 +72,12 @@ contract SimRecords is Script {
                 "recipient-agent",
                 "positive",
                 "fixture",
+                false,
                 ExpectKind.RolesRejection,
                 K.CONDITION_VIOLATION,
-                7,
-                "RolesRejection(ConditionViolation: ParameterNotAllowed)",
+                uint8(Status.ParameterNotAllowed),
                 Field.Recipient,
-                _swap(agent, MIN_OUT, FLOOR_X36)
+                _swap(agent, S.MIN_OUT, S.FLOOR_X36)
             ),
             ","
         );
@@ -101,12 +87,12 @@ contract SimRecords is Script {
                 "per-hop-floor",
                 "positive",
                 "fixture",
+                false,
                 ExpectKind.DownstreamRejection,
                 K.V3_TOO_LITTLE_RECEIVED_PER_HOP,
                 0,
-                "DownstreamRejection(V3TooLittleReceivedPerHop)",
                 Field.HopFloor,
-                _swap(safe, MIN_OUT, achievable + 1)
+                _swap(safe, S.MIN_OUT, achievable + 1)
             ),
             ","
         );
@@ -116,12 +102,12 @@ contract SimRecords is Script {
                 "minimum-output",
                 "positive",
                 "fixture",
+                false,
                 ExpectKind.DownstreamRejection,
                 K.V3_TOO_LITTLE_RECEIVED,
                 0,
-                "DownstreamRejection(V3TooLittleReceived)",
                 Field.AmountOutMin,
-                _swap(safe, usdcOut + 1, FLOOR_X36)
+                _swap(safe, usdcOut + 1, S.FLOOR_X36)
             ),
             ","
         );
@@ -132,10 +118,10 @@ contract SimRecords is Script {
                 "unrelated-failure",
                 "",
                 "safe-without-weth (state override on the Safe's WETH balance)",
+                true,
                 ExpectKind.AuthorizedSuccess,
                 bytes4(0),
                 0,
-                "AuthorizedSuccess",
                 Field.None,
                 swapData
             ),
@@ -145,21 +131,26 @@ contract SimRecords is Script {
     }
 
     function _swap(address recipient, uint256 minOut, uint256 hopFloor) internal view returns (bytes memory) {
-        uint256[] memory minHopPriceX36 = new uint256[](1);
-        minHopPriceX36[0] = hopFloor;
-        bytes[] memory inputs = new bytes[](1);
-        inputs[0] = abi.encode(recipient, AMOUNT_IN, minOut, P.path(), true, minHopPriceX36);
-        return abi.encodeWithSelector(P.EXECUTE_SELECTOR, hex"00", inputs, deadline);
+        return P.swapCalldata(recipient, S.AMOUNT_IN, minOut, hopFloor, deadline);
+    }
+
+    /// @dev The expectation as shown in the record, derived from what the classifier is given.
+    function _label(ExpectKind kind, bytes4 selector, uint8 status) internal pure returns (string memory) {
+        if (kind == ExpectKind.AuthorizedSuccess) return "AuthorizedSuccess";
+        (string memory name,) = K.describe(selector);
+        if (kind == ExpectKind.DownstreamRejection) return string.concat("DownstreamRejection(", name, ")");
+        if (selector != K.CONDITION_VIOLATION) return string.concat("RolesRejection(", name, ")");
+        return string.concat("RolesRejection(", name, ": ", K.statusName(status), ")");
     }
 
     function _call(
         string memory id,
         string memory baselineId,
         string memory scenario,
+        bool zeroSafeWeth,
         ExpectKind kind,
         bytes4 selector,
         uint8 status,
-        string memory expected,
         Field field,
         bytes memory data
     ) internal returns (string memory) {
@@ -170,7 +161,8 @@ contract SimRecords is Script {
         vm.serializeUint(o, "expectedKind", uint8(kind));
         vm.serializeBytes(o, "expectedSelector", abi.encodePacked(selector));
         vm.serializeUint(o, "expectedStatus", status);
-        vm.serializeString(o, "expected", expected);
+        vm.serializeString(o, "expected", _label(kind, selector, status));
+        vm.serializeBool(o, "zeroSafeWeth", zeroSafeWeth);
         vm.serializeUint(o, "field", uint8(field));
         vm.serializeAddress(o, "target", A.UNIVERSAL_ROUTER_2_1_2);
         vm.serializeBytes(o, "calldata", data);

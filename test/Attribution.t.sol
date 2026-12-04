@@ -5,7 +5,7 @@ import {SpikeFixture} from "./utils/SpikeFixture.sol";
 import {BaseAddresses as A} from "../src/config/BaseAddresses.sol";
 import {IRoles, Status} from "../src/interfaces/IRoles.sol";
 import {IERC20} from "../src/interfaces/IPermit2.sol";
-import {ExperimentalWethUsdcPreset as P} from "../src/presets/ExperimentalWethUsdcPreset.sol";
+import {ExperimentalWethUsdcPreset as P, SwapLayout} from "../src/presets/ExperimentalWethUsdcPreset.sol";
 import {KnownErrors as K} from "../src/sim/KnownErrors.sol";
 import {
     Classifier,
@@ -16,7 +16,6 @@ import {
     CallDesc,
     Baseline,
     Field,
-    SwapLayout,
     RawResult,
     Verdict
 } from "../src/sim/Classifier.sol";
@@ -42,11 +41,7 @@ contract AttributionTest is SpikeFixture {
     }
 
     function _swap(address recipient, uint256 minOut, uint256 hopFloor) internal view returns (bytes memory) {
-        uint256[] memory minHopPriceX36 = new uint256[](1);
-        minHopPriceX36[0] = hopFloor;
-        bytes[] memory inputs = new bytes[](1);
-        inputs[0] = abi.encode(recipient, AMOUNT_IN, minOut, P.path(), true, minHopPriceX36);
-        return abi.encodeWithSelector(P.EXECUTE_SELECTOR, hex"00", inputs, deadline);
+        return P.swapCalldata(recipient, AMOUNT_IN, minOut, hopFloor, deadline);
     }
 
     function _desc(bytes memory data) internal view returns (CallDesc memory c) {
@@ -107,7 +102,6 @@ contract AttributionTest is SpikeFixture {
         bytes memory d = _swap(address(safe), MIN_OUT, FLOOR_X36);
         assertEq(d.length, SwapLayout.LENGTH);
         assertEq(bytes4(d), SwapLayout.EXECUTE);
-        assertEq(SwapLayout.EXECUTE, P.EXECUTE_SELECTOR);
         assertEq(_wordAt(d, RECIPIENT_AT), uint256(uint160(address(safe))));
         assertEq(_wordAt(d, MIN_OUT_AT), MIN_OUT);
         assertEq(_wordAt(d, HOP_FLOOR_AT), FLOOR_X36);

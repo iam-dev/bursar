@@ -4,12 +4,12 @@ pragma solidity 0.8.28;
 import {SafeRolesFixture} from "./utils/SafeRolesFixture.sol";
 import {BaseAddresses as A} from "../src/config/BaseAddresses.sol";
 import {ConditionFlat, ParameterType, Operator, ExecutionOptions} from "../src/interfaces/IRoles.sol";
-import {ExperimentalWethUsdcPreset as P} from "../src/presets/ExperimentalWethUsdcPreset.sol";
+import {ExperimentalWethUsdcPreset as P, SpikeParams as S} from "../src/presets/ExperimentalWethUsdcPreset.sol";
 
 /// #4.4: the experimental preset has exactly the intended shape, and Roles v2.1.1 accepts it.
 contract PresetBuilderTest is SafeRolesFixture {
-    bytes32 constant KEY = keccak256("bursar.spike4.WETH");
-    uint256 constant FLOOR = 1_000e24; // 1,000 USDC per WETH
+    bytes32 constant KEY = S.ALLOWANCE_KEY;
+    uint256 constant FLOOR = S.FLOOR_X36; // 1,000 USDC per WETH
 
     function _check(ConditionFlat memory c, uint8 parent, ParameterType t, Operator o, bytes memory comp)
         internal
