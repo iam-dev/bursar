@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-import {ConditionFlat, ParameterType, Operator} from "../interfaces/IRoles.sol";
+import {ConditionFlat} from "../interfaces/IRoles.sol";
 import {UniswapV3SingleHopPreset as U} from "./UniswapV3SingleHopPreset.sol";
 
 /// @notice Phase 1 name of the WETH -> USDC preset (spike #4). Since #7 the tree and the swap

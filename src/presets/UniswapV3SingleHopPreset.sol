@@ -62,6 +62,16 @@ library UniswapV3SingleHopPreset {
         p.budget = 0.05 ether;
     }
 
+    /// @notice Rejects parameters that cannot describe the preset. Called by `conditions` and
+    /// `ownerCalls`. It does not check that the tokens exist, that a pool exists for the pair and
+    /// fee, or that the floor suits the pair's decimals: those are the owner's to check.
+    function validate(Params memory p) internal pure {
+        require(p.floorX36 > 0, "floor");
+        require(p.budget > 0, "budget");
+        require(p.tokenIn != address(0) && p.tokenOut != address(0) && p.tokenIn != p.tokenOut, "token");
+        require(p.fee > 0, "fee");
+    }
+
     function path(Params memory p) internal pure returns (bytes memory) {
         return abi.encodePacked(p.tokenIn, p.fee, p.tokenOut);
     }
@@ -84,7 +94,7 @@ library UniswapV3SingleHopPreset {
     }
 
     function conditions(Params memory p) internal pure returns (ConditionFlat[] memory c) {
-        require(p.floorX36 > 0, "floor");
+        validate(p);
         c = new ConditionFlat[](12);
         c[0] = ConditionFlat(0, ParameterType.Calldata, Operator.Matches, "");
         c[1] = ConditionFlat(
@@ -114,6 +124,7 @@ library UniswapV3SingleHopPreset {
         pure
         returns (OwnerCall[] memory calls)
     {
+        validate(p);
         require(permit2Expiry > 0, "expiry");
         bytes32[] memory keys = new bytes32[](1);
         keys[0] = p.roleKey;

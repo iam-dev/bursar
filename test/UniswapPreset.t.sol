@@ -4,6 +4,7 @@ pragma solidity 0.8.28;
 import {Test} from "forge-std/Test.sol";
 import {ConditionFlat, ParameterType, Operator, ExecutionOptions} from "../src/interfaces/IRoles.sol";
 import {UniswapV3SingleHopPreset as U} from "../src/presets/UniswapV3SingleHopPreset.sol";
+import {SafeRolesFixture} from "./utils/SafeRolesFixture.sol";
 
 /// @notice Expected values of the supported preset, written out as literals. Nothing here is
 /// computed by the preset library (spec #7, amendment 2): a mistake in the library shows as a
@@ -178,5 +179,111 @@ contract UniswapPresetTest is PresetLiterals {
     function test_expiryZeroRejected() public {
         vm.expectRevert(bytes("expiry"));
         this.ownerCallsExternal(0);
+    }
+
+    // ----- #7.3: parameters and validation -----
+
+    function validateExternal(U.Params memory p) external pure {
+        U.validate(p);
+    }
+
+    function conditionsExternal(U.Params memory p) external pure returns (uint256) {
+        return U.conditions(p).length;
+    }
+
+    function ownerCallsFor(U.Params memory p) external pure returns (uint256) {
+        return U.ownerCalls(p, address(0x1111), address(0x2222), 1_900_000_000).length;
+    }
+
+    function _expectRejected(U.Params memory p, string memory reason) internal {
+        vm.expectRevert(bytes(reason));
+        this.validateExternal(p);
+        vm.expectRevert(bytes(reason));
+        this.conditionsExternal(p);
+        vm.expectRevert(bytes(reason));
+        this.ownerCallsFor(p);
+    }
+
+    function test_validateAcceptsDemoParams() public view {
+        this.validateExternal(U.demoParams());
+    }
+
+    function test_validateRejects() public {
+        U.Params memory p = U.demoParams();
+        p.floorX36 = 0;
+        _expectRejected(p, "floor");
+
+        p = U.demoParams();
+        p.budget = 0;
+        _expectRejected(p, "budget");
+
+        p = U.demoParams();
+        p.tokenIn = address(0);
+        _expectRejected(p, "token");
+        p = U.demoParams();
+        p.tokenOut = address(0);
+        _expectRejected(p, "token");
+        p = U.demoParams();
+        p.tokenOut = p.tokenIn;
+        _expectRejected(p, "token");
+
+        p = U.demoParams();
+        p.fee = 0;
+        _expectRejected(p, "fee");
+    }
+
+    /// Another output token changes node 8 and nothing else.
+    function test_otherPairChangesOnlyThePathNode() public pure {
+        U.Params memory p = U.demoParams();
+        p.tokenOut = L_CBBTC;
+        bytes memory cbbtcPath =
+            hex"42000000000000000000000000000000000000060001f4cbB7C0000aB88B473b1f5aFd9ef808440eed33Bf";
+        assertEq(cbbtcPath.length, 43);
+        _checkLiteralTree(U.conditions(p), abi.encodePacked(uint256(32), uint256(43), cbbtcPath, bytes21(0)), L_FLOOR);
+        assertEq(U.path(p), cbbtcPath);
+    }
+
+    /// Another fee tier and input token also only move node 8.
+    function test_otherFeeAndInputChangeOnlyThePathNode() public pure {
+        U.Params memory p = U.demoParams();
+        p.tokenIn = L_CBBTC;
+        p.fee = 3000;
+        bytes memory otherPath =
+            hex"cbB7C0000aB88B473b1f5aFd9ef808440eed33Bf000bb8833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+        _checkLiteralTree(U.conditions(p), abi.encodePacked(uint256(32), uint256(43), otherPath, bytes21(0)), L_FLOOR);
+    }
+
+    /// The library compares the floor exactly as given: it never rescales for token decimals.
+    function test_floorIsComparedAsGiven() public pure {
+        U.Params memory p = U.demoParams();
+        p.floorX36 = 123_456_789;
+        _checkLiteralTree(U.conditions(p), _demoPathComp(), 123_456_789);
+        p.floorX36 = 1;
+        _checkLiteralTree(U.conditions(p), _demoPathComp(), 1);
+        p.floorX36 = type(uint256).max;
+        _checkLiteralTree(U.conditions(p), _demoPathComp(), type(uint256).max);
+    }
+}
+
+/// #7.3 on the fork: Roles v2.1.1 runs its Integrity checks inside scopeFunction and accepts the
+/// tree for the demo pair and for a second pair.
+contract UniswapPresetForkTest is SafeRolesFixture {
+    function _scope(U.Params memory p) internal {
+        vm.startPrank(address(safe));
+        roles.scopeTarget(p.roleKey, U.ROUTER);
+        roles.scopeFunction(p.roleKey, U.ROUTER, U.EXECUTE_SELECTOR, U.conditions(p), ExecutionOptions.None);
+        vm.stopPrank();
+    }
+
+    function test_rolesAcceptsDemoTree() public {
+        _scope(U.demoParams());
+    }
+
+    function test_rolesAcceptsTreeForAnotherPair() public {
+        U.Params memory p = U.demoParams();
+        p.roleKey = keccak256("bursar.test.other-pair");
+        p.tokenOut = 0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf;
+        p.fee = 3000;
+        _scope(p);
     }
 }
