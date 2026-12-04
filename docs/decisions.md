@@ -167,3 +167,15 @@ The comparison with Zodiac's tooling and UniClaw is still open.
 - **Not changed:** the preset's functional scope. No further pairs or router versions.
 - **Still outstanding, not blocking:** competitive validation. **No public-chain broadcast is
   authorised.**
+
+## 4 December 2026: item 15 (cross-role isolation) goes into #8
+
+- **Decision (builder, in the Claude Code session, about 23:00 Netherlands time, with the approval
+  of the amended #8 spec):** the cross-role isolation regression (item 15 of the Phase 1
+  security-gate checklist) is done in #8, as subtask 8.5.
+- **Earlier record:** the requirement itself was recorded on 4 December on branch
+  `claude/peaceful-hawking-hd80oq` (commit `02d8e26`), which named #8 as the proposed home and
+  left the confirmation to the builder. That branch is not merged here; when it lands, the two
+  entries describe the same decision.
+- **Scope:** test coverage only. Two roles on one agent is not a supported configuration (preset
+  precondition 3). No change under `src/`; the preset's allowance stays one-off.

@@ -1,8 +1,8 @@
 # #8 Fuzz test: cumulative allowance (spec and implementation plan)
 
-Fri 4 December 2026, drafted by Claude Code. **Status: amended after the builder's review (five
-amendments, section "Review amendments"); awaiting builder approval of the amended spec. No code
-is written before that.** Where an earlier section and an amendment differ, the amendment holds. Issue: [#8](https://github.com/iam-dev/bursar/issues/8). Branch:
+Fri 4 December 2026, drafted by Claude Code. **Status: approved by the builder on 4 December (about 23:00) with five
+amendments (section "Review amendments") and five execution conditions (section "Execution
+conditions").** Where an earlier section and an amendment differ, the amendment holds. Issue: [#8](https://github.com/iam-dev/bursar/issues/8). Branch:
 `task/8-allowance-fuzz` (push allowed by the builder on 4 December).
 
 **Goal:** show by test that sequential spending through the agent role cannot exceed the Roles
@@ -139,6 +139,41 @@ twelve steps is short, 8.4 adds one deterministic long sequence,
 `test_scriptedSixtyStepSequence` (sixty steps over thirty days with exhaustion, refills, failures
 and one owner reset), checked against the same model and bound.
 
+## Execution conditions (builder, approval of the amended spec, 4 December)
+
+The builder read the pushed spec with another AI tool and approved it: proceed through 8.1 to
+8.7 without another approval round; stop for any demonstrated allowance violation or blocked
+mandatory criterion; return with evidence and a pull request. No merge and no public-chain
+broadcast. Conditions for the implementation:
+
+- **X1 Wording.** The sentence in 8.6 about "an amount per period" is removed (done above).
+  `refill = 0` with `period > 0` gives no continuing credit. An owner reset **replaces** the
+  remaining balance; it does not necessarily increase it. The closed-form bound restarts at each
+  owner call from the new balance and never adds the previous unspent balance.
+- **X2 Permission acceptance versus swap execution.** Every spend has one of three outcomes, kept
+  apart: *rejected by Roles* (the exact `AllowanceExceeded` bytes, nothing changed), *allowed and
+  executed*, *allowed but failed downstream*. The allowance boundary is a statement about the
+  first versus the other two. Exact-boundary probes are sent with the exact amount, never clamped:
+  for an effective allowance of zero the exact probe is skipped and counted as "not applicable"
+  (a zero amount tests nothing about the allowance) and only the one-wei-over probe runs; for
+  dust or amounts beyond the viable swap range the probe asserts Roles acceptance only, and the
+  test logs how many probes ended in each outcome. Inside the viable range (`1e12` wei to 1 WETH,
+  covered by Safe funds and approvals) an allowed swap must execute; a downstream failure there
+  fails the test.
+- **X3 No discarded sequences.** The `vm.assume` on "no successful spend" is dropped; all-rejection
+  sequences stay. Non-vacuity comes from the deterministic tests, the scripted sixty-step
+  sequence (which asserts a minimum count of every outcome) and a constructed fuzz whose first two
+  steps are an owner set with a spendable balance and a spend within it.
+- **X4 Shared resources in the cross-role fixture.** Applying the second preset overwrites the
+  Safe's ERC-20 and Permit2 approvals with the second budget. The fixture raises funds and both
+  approvals afterwards, and `test_sharedResourcesCoverBothRoles` asserts each is at least the sum
+  of both budgets before any isolation test; `test_secondPresetOverwritesTheSharedApprovals`
+  records the overwrite itself.
+- **X5 Item 15 record.** The decision is recorded in `docs/decisions.md` on branch
+  `claude/peaceful-hawking-hd80oq` (commit `02d8e26`, "Phase 1 security-gate checklist reconciled;
+  items 15 and 16"), which left the home open. This branch records only that the builder confirmed
+  #8 as the home and points to that commit; it does not copy that branch's commits.
+
 ## Approaches
 
 1. **Sequence fuzz in one test function against a reference model (chosen; model changed by
@@ -228,7 +263,7 @@ the builder is told in the result document.
 | 8.3 | Failed and rejected executions | in `AllowanceBoundariesTest`: `test_failedExecutionConsumesNothing` (`_spendFailing(0.01)`: Roles allowed, inner failure decoded as `V3TooLittleReceived`, Safe balances unchanged, stored balance unchanged; then 0.03 still passes and 1 wei more is exceeded: no double credit, no lost credit); `test_failedExecutionAfterRefillMomentStoresTheAccrual` (stored balance = accrued, timestamp advanced, statement 8); `test_shouldRevertTrueRevertsEverything` (`execTransactionWithRole(..., true)` → `ModuleTransactionFailed()`, record unchanged including timestamp); `test_rejectedCallStoresNothing` (exceeded at a refill moment: record unchanged, statement 7); `test_failThenSucceedRepeated` (ten alternations: total spent equals the sum of the successes and never exceeds the credit) | same command |
 | 8.4 | Sequence fuzz | `AllowanceSequenceFuzzTest`. `testFuzz_sequenceNeverExceedsCredit(uint128 balance0, uint128 refill, uint128 maxRefill, uint64 period, uint8[12] kinds, uint128[12] amounts, uint32[12] warps)`: configuration bounded to balance0 ≤ 0.05, refill ≤ 0.02, maxRefill 0 or ≤ 0.1 (WETH), period 0 or 60 seconds to 1 day (the tick model walks every grid moment; shorter periods are in the deterministic tests); each step warps 0 to 3 days (with a one-in-four choice of landing exactly on, or one second before, the next refill moment) and then does one of: spend within the accrued balance, spend exactly the accrued balance, spend accrued + 1 wei, spend far above, forced failure. After every step: outcome as the model says (allowed spends succeed and move exactly `amount`; over-spends are the exact `AllowanceExceeded` bytes with nothing changed; failures change no balance); `_stored()` equals the model's `stored` (amendment B) and, every third step, the effective allowance is probed (exact amount passes in a snapshot that is then reverted, one wei more is rejected); total Safe WETH spent ≤ `balance0 + refill × floor((now − ts0) / period)` (statement 9, computed without the model). `testFuzz_sequenceWithOwnerRefills(...)`: the same with a sixth step kind, owner `setAllowance` with fuzzed values; the closed-form bound restarts from each owner call and the totals are summed. Both log how many steps of each kind ran; a run with no successful spend is discarded with `vm.assume` so the bound is exercised. Plus `test_scriptedSixtyStepSequence` (amendment E) | `forge test --match-contract AllowanceSequenceFuzzTest -vv` |
 | 8.5 | Cross-role isolation (amendment A) | `test/CrossRoleIsolation.t.sol`, `CrossRoleIsolationTest`, both roles applied by the owner and approvals raised. `test_positiveControlThroughEachRole`; `test_pathOfTheOtherRoleRejected` (B's path through A and A's path through B: `ParameterNotAllowed` at the path node, each with every other field valid for the role used); `test_weakerFloorWithCorrectPathRejected` (A's path with B's floor through A: `ParameterLessThanAllowed` at the floor node; and B's path with a floor one below B's through B); `test_strongerFloorAcceptedByTheWeakerRole` (B's path with A's floor through B passes: the floor is a minimum); `test_spendingConsumesOnlyTheOwnAllowance` (through A: key A falls by the amount, key B's record byte-equal before and after; and the reverse); `test_exhaustingOneRoleLeavesTheOther` (A exhausted: one wei through A is `AllowanceExceeded` with key A in the error; the full 0.03 through B still passes; then the reverse order from a fresh state); `test_roleKeyOfARoleTheAgentLacksRejected` (a third key: `NoMembership`); `testFuzz_crossRoleSequence(uint8[12] roles, uint128[12] amounts)` (interleaved spends: each role's total ≤ its budget, the two totals are independent). Every rejection asserts the exact error bytes and unchanged state including both allowance records | `forge test --match-contract CrossRoleIsolationTest -vv` |
-| 8.6 | Mechanics document | `docs/presets/allowance-mechanics.md`: the nine statements as confirmed or corrected, each naming its test; a worked example with the 8.2 numbers; "per period versus lifetime" with the consequence for a reader of Bursar's output (a periodic allowance is reported as an amount per period, never as a total); how this relates to the preset (one-off; approvals capped at the budget are a second, separate cap, see `test_refillOnPresetStateNeedsTheApprovalsToo`); limits. The preset document links to it | file review; every test name in it exists (`grep`) |
+| 8.6 | Mechanics document | `docs/presets/allowance-mechanics.md`: the nine statements as confirmed or corrected, each naming its test; a worked example with the 8.2 numbers; the four quantities of amendment D kept apart (refill amount, effective spendable balance, accumulation cap, lifetime spending), including that `refill = 0` with `period > 0` gives no continuing credit and that an owner reset replaces the remaining balance (it can lower it); how this relates to the preset (one-off; approvals capped at the budget are a second, separate cap, see `test_refillOnPresetStateNeedsTheApprovalsToo`); limits. The preset document links to it | file review; every test name in it exists (`grep`) |
 | 8.7 | Result, review, mirroring | `docs/spikes/08-allowance-fuzz.md` maps each "done when" clause and the additional criterion to tests; `08-testrun.txt` from `forge fmt --check && forge clean && forge test` with the tested commit, recorded with the fixed seed and run count of amendment E; one whole-branch review by a fresh agent told to concentrate on the model's correctness and independence, the cumulative bound, cross-role isolation and whether any fuzz assertion can pass vacuously; findings fixed or listed; checklist on issue #8 and the Notion task; `AI-USE.md`; pull request opened. Acceptance and merge are the builder's | the clean command; `script/simulate.sh`; `script/signed-controls.sh` (outcomes unchanged) |
 
 ## Review focus
