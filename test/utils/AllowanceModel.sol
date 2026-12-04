@@ -56,7 +56,7 @@ library AllowanceModel {
     }
 
     function effective(Model memory m, uint64 nowTs) internal pure returns (uint128) {
-        return advance(_copy(m), nowTs).balance;
+        return advance(copy(m), nowTs).balance;
     }
 
     /// A spend of `amount` at `nowTs` that executes. Not allowed (and nothing changes, not even
@@ -83,7 +83,7 @@ library AllowanceModel {
         return (m.touchBalance, m.touchMoment);
     }
 
-    function _copy(Model memory m) private pure returns (Model memory c) {
+    function copy(Model memory m) internal pure returns (Model memory c) {
         c = Model(m.refill, m.cap, m.period, m.moment, m.balance, m.touchBalance, m.touchMoment);
     }
 }
