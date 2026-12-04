@@ -2,7 +2,7 @@
 pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
-import {ConditionFlat, ParameterType, Operator} from "../src/interfaces/IRoles.sol";
+import {ConditionFlat, ParameterType, Operator, ExecutionOptions} from "../src/interfaces/IRoles.sol";
 import {UniswapV3SingleHopPreset as U} from "../src/presets/UniswapV3SingleHopPreset.sol";
 
 /// @notice Expected values of the supported preset, written out as literals. Nothing here is
@@ -53,6 +53,25 @@ abstract contract PresetLiterals is Test {
         _checkNode(c[11], 10, ParameterType.Static, Operator.GreaterThan, abi.encode(floor - 1));
     }
 
+    /// The same twelve nodes as values, for encoding expected calls and events by hand.
+    function _literalTree() internal pure returns (ConditionFlat[] memory c) {
+        c = new ConditionFlat[](12);
+        c[0] = ConditionFlat(0, ParameterType.Calldata, Operator.Matches, "");
+        c[1] = ConditionFlat(
+            0, ParameterType.Dynamic, Operator.EqualTo, abi.encodePacked(uint256(32), uint256(1), bytes32(0))
+        );
+        c[2] = ConditionFlat(0, ParameterType.Array, Operator.Matches, "");
+        c[3] = ConditionFlat(0, ParameterType.Static, Operator.Pass, "");
+        c[4] = ConditionFlat(2, ParameterType.AbiEncoded, Operator.Matches, "");
+        c[5] = ConditionFlat(4, ParameterType.Static, Operator.EqualToAvatar, "");
+        c[6] = ConditionFlat(4, ParameterType.Static, Operator.WithinAllowance, abi.encode(L_ALLOWANCE_KEY));
+        c[7] = ConditionFlat(4, ParameterType.Static, Operator.GreaterThan, abi.encode(uint256(0)));
+        c[8] = ConditionFlat(4, ParameterType.Dynamic, Operator.EqualTo, _demoPathComp());
+        c[9] = ConditionFlat(4, ParameterType.Static, Operator.EqualTo, abi.encode(true));
+        c[10] = ConditionFlat(4, ParameterType.Array, Operator.Matches, "");
+        c[11] = ConditionFlat(10, ParameterType.Static, Operator.GreaterThan, abi.encode(L_FLOOR - 1));
+    }
+
     function _demoPathComp() internal pure returns (bytes memory) {
         return abi.encodePacked(uint256(32), uint256(43), L_PATH, bytes21(0));
     }
@@ -92,5 +111,72 @@ contract UniswapPresetTest is PresetLiterals {
         inputs[0] = abi.encode(recipient, uint256(0.01 ether), uint256(10e6), L_PATH, true, floors);
         bytes memory expected = abi.encodeWithSelector(L_EXECUTE, hex"00", inputs, deadline);
         assertEq(U.swapCalldata(U.demoParams(), recipient, 0.01 ether, 10e6, L_FLOOR, deadline), expected);
+    }
+
+    // ----- #7.2: the owner's transactions -----
+
+    function test_ownerCallsEqualLiteralCalls() public pure {
+        address roles = address(0x1111);
+        address agent = address(0x2222);
+        uint48 expiry = 1_900_000_000;
+        U.OwnerCall[] memory calls = U.ownerCalls(U.demoParams(), roles, agent, expiry);
+        assertEq(calls.length, 6, "six owner calls");
+
+        assertEq(calls[0].to, L_WETH, "0 to");
+        assertEq(calls[0].data, abi.encodeWithSignature("approve(address,uint256)", L_PERMIT2, uint256(L_BUDGET)));
+
+        assertEq(calls[1].to, L_PERMIT2, "1 to");
+        assertEq(
+            calls[1].data,
+            abi.encodeWithSignature(
+                "approve(address,address,uint160,uint48)", L_WETH, L_ROUTER, uint160(L_BUDGET), expiry
+            )
+        );
+
+        assertEq(calls[2].to, roles, "2 to");
+        assertEq(
+            calls[2].data,
+            abi.encodeWithSignature(
+                "setAllowance(bytes32,uint128,uint128,uint128,uint64,uint64)",
+                L_ALLOWANCE_KEY,
+                L_BUDGET,
+                uint128(0),
+                uint128(0),
+                uint64(0),
+                uint64(0)
+            )
+        );
+
+        bytes32[] memory keys = new bytes32[](1);
+        keys[0] = L_ROLE_KEY;
+        bool[] memory member = new bool[](1);
+        member[0] = true;
+        assertEq(calls[3].to, roles, "3 to");
+        assertEq(calls[3].data, abi.encodeWithSignature("assignRoles(address,bytes32[],bool[])", agent, keys, member));
+
+        assertEq(calls[4].to, roles, "4 to");
+        assertEq(calls[4].data, abi.encodeWithSignature("scopeTarget(bytes32,address)", L_ROLE_KEY, L_ROUTER));
+
+        assertEq(calls[5].to, roles, "5 to");
+        assertEq(
+            calls[5].data,
+            abi.encodeWithSignature(
+                "scopeFunction(bytes32,address,bytes4,(uint8,uint8,uint8,bytes)[],uint8)",
+                L_ROLE_KEY,
+                L_ROUTER,
+                L_EXECUTE,
+                _literalTree(),
+                ExecutionOptions.None
+            )
+        );
+    }
+
+    function ownerCallsExternal(uint48 expiry) external pure returns (uint256) {
+        return U.ownerCalls(U.demoParams(), address(0x1111), address(0x2222), expiry).length;
+    }
+
+    function test_expiryZeroRejected() public {
+        vm.expectRevert(bytes("expiry"));
+        this.ownerCallsExternal(0);
     }
 }

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-import {ConditionFlat, ParameterType, Operator} from "../interfaces/IRoles.sol";
+import {ConditionFlat, ParameterType, Operator, ExecutionOptions, IRoles} from "../interfaces/IRoles.sol";
+import {IPermit2, IERC20} from "../interfaces/IPermit2.sol";
 import {BaseAddresses as A} from "../config/BaseAddresses.sol";
 
 /// @notice The one preset Bursar supports (#7): a Zodiac Roles v2.1.1 role that may call
@@ -35,6 +36,12 @@ library UniswapV3SingleHopPreset {
         uint256 floorX36;
         /// Roles allowance balance for tokenIn; also the ERC-20 and Permit2 approval amount.
         uint128 budget;
+    }
+
+    /// One transaction the Safe makes on its owner's signature.
+    struct OwnerCall {
+        address to;
+        bytes data;
     }
 
     /// Universal Router `execute(bytes,bytes[],uint256)`
@@ -94,6 +101,40 @@ library UniswapV3SingleHopPreset {
         c[10] = ConditionFlat(4, ParameterType.Array, Operator.Matches, "");
         // GreaterThan is strict: compare against floor - 1 to allow exactly the floor.
         c[11] = ConditionFlat(10, ParameterType.Static, Operator.GreaterThan, abi.encode(p.floorX36 - 1));
+    }
+
+    /// @notice Everything that applies the preset, in order. Each call is made by the Safe on its
+    /// owner's signature; the agent makes none of them. Approvals are owner-held: the Safe approves
+    /// Permit2 for tokenIn and Permit2 approves the router, both capped at the budget.
+    /// @param roles The Roles module of the Safe (owner = avatar = target = the Safe).
+    /// @param agent The address that becomes a member of the role.
+    /// @param permit2Expiry Expiry of the Permit2 approval; must be > 0 (0 would mean this block only).
+    function ownerCalls(Params memory p, address roles, address agent, uint48 permit2Expiry)
+        internal
+        pure
+        returns (OwnerCall[] memory calls)
+    {
+        require(permit2Expiry > 0, "expiry");
+        bytes32[] memory keys = new bytes32[](1);
+        keys[0] = p.roleKey;
+        bool[] memory member = new bool[](1);
+        member[0] = true;
+
+        calls = new OwnerCall[](6);
+        calls[0] = OwnerCall(p.tokenIn, abi.encodeCall(IERC20.approve, (A.PERMIT2, p.budget)));
+        calls[1] = OwnerCall(
+            A.PERMIT2, abi.encodeCall(IPermit2.approve, (p.tokenIn, ROUTER, uint160(p.budget), permit2Expiry))
+        );
+        // One-off allowance: balance = budget, no refill.
+        calls[2] = OwnerCall(roles, abi.encodeCall(IRoles.setAllowance, (p.allowanceKey, p.budget, 0, 0, 0, 0)));
+        calls[3] = OwnerCall(roles, abi.encodeCall(IRoles.assignRoles, (agent, keys, member)));
+        calls[4] = OwnerCall(roles, abi.encodeCall(IRoles.scopeTarget, (p.roleKey, ROUTER)));
+        calls[5] = OwnerCall(
+            roles,
+            abi.encodeCall(
+                IRoles.scopeFunction, (p.roleKey, ROUTER, EXECUTE_SELECTOR, conditions(p), ExecutionOptions.None)
+            )
+        );
     }
 
     /// @dev Roles v2.1.1 expects an EqualTo compValue for a non-inline value as plain

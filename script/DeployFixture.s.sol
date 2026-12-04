@@ -4,9 +4,10 @@ pragma solidity 0.8.28;
 import {Script} from "forge-std/Script.sol";
 import {BaseAddresses as A} from "../src/config/BaseAddresses.sol";
 import {ISafe, ISafeProxyFactory} from "../src/interfaces/ISafe.sol";
-import {IRoles, IModuleProxyFactory, ExecutionOptions} from "../src/interfaces/IRoles.sol";
-import {IPermit2, IERC20} from "../src/interfaces/IPermit2.sol";
-import {ExperimentalWethUsdcPreset as P, SpikeParams as S} from "../src/presets/ExperimentalWethUsdcPreset.sol";
+import {IRoles, IModuleProxyFactory} from "../src/interfaces/IRoles.sol";
+import {IERC20} from "../src/interfaces/IPermit2.sol";
+import {SpikeParams as S} from "../src/presets/ExperimentalWethUsdcPreset.sol";
+import {UniswapV3SingleHopPreset as U} from "../src/presets/UniswapV3SingleHopPreset.sol";
 
 interface IWETH {
     function deposit() external payable;
@@ -48,31 +49,10 @@ contract DeployFixture is Script {
         require(IERC20(A.WETH).transfer(address(safe), S.SAFE_WETH), "fund");
 
         uint48 expiry = uint48(block.timestamp + 30 days);
-        _safeCall(A.WETH, abi.encodeCall(IERC20.approve, (A.PERMIT2, S.BUDGET)));
-        _safeCall(
-            A.PERMIT2, abi.encodeCall(IPermit2.approve, (A.WETH, A.UNIVERSAL_ROUTER_2_1_2, uint160(S.BUDGET), expiry))
-        );
-        _safeCall(address(roles), abi.encodeCall(roles.setAllowance, (S.ALLOWANCE_KEY, S.BUDGET, 0, 0, 0, 0)));
-
-        bytes32[] memory keys = new bytes32[](1);
-        keys[0] = S.ROLE_KEY;
-        bool[] memory member = new bool[](1);
-        member[0] = true;
-        _safeCall(address(roles), abi.encodeCall(roles.assignRoles, (DEV_AGENT, keys, member)));
-        _safeCall(address(roles), abi.encodeCall(roles.scopeTarget, (S.ROLE_KEY, A.UNIVERSAL_ROUTER_2_1_2)));
-        _safeCall(
-            address(roles),
-            abi.encodeCall(
-                roles.scopeFunction,
-                (
-                    S.ROLE_KEY,
-                    A.UNIVERSAL_ROUTER_2_1_2,
-                    P.EXECUTE_SELECTOR,
-                    P.conditions(S.ALLOWANCE_KEY, S.FLOOR_X36),
-                    ExecutionOptions.None
-                )
-            )
-        );
+        U.OwnerCall[] memory calls = U.ownerCalls(U.demoParams(), address(roles), DEV_AGENT, expiry);
+        for (uint256 i = 0; i < calls.length; i++) {
+            _safeCall(calls[i].to, calls[i].data);
+        }
         vm.stopBroadcast();
 
         string memory o = "fixture";
