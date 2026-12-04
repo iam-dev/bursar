@@ -97,3 +97,21 @@ The comparison with Zodiac's tooling and UniClaw is still open.
   change on `task/30-feedback-demo` outside that branch's original scope.
 - **Not decided here:** the Phase 1 gate itself. The builder approves it after the merges.
 - Evidence: `docs/spikes/06-fork-controls.md`, `test/StructuralControls.t.sol`.
+
+## 4 December 2026: Phase 1 gate approved by the builder
+
+- **Decision (builder, in the Claude Code session, about 21:20 Netherlands time):** the Phase 1
+  gate ("a valid swap succeeds and the attacks revert for the right reasons") is approved. Phase 2
+  may start.
+- **Basis:** the merged #4, #5 and #6 evidence (`docs/spikes/04-router-spike.md`,
+  `docs/spikes/05-simulation-decoding.md`, `docs/spikes/06-fork-controls.md`), with the C8b
+  limitation recorded above. All of it is local Base fork evidence at block 65,890,000; none of it
+  is a configuration match or an overall role verification.
+- **Still open, not decided here:**
+  - **End-of-Phase-1 decision point:** whether live simulation on arbitrary (pasted) Safes stays in
+    scope. Claude Code recommended limiting live reads to the demo Safe; the builder has not yet
+    answered that question.
+  - **Phase 1 competitive validation:** the comparison with Zodiac's tooling and UniClaw is not
+    written. Claude Code could not read `docs.zodiac.eco` (host not reachable from the session) or
+    the UniClaw showcase page (HTTP 403) on 4 December, so no draft was made from unread sources.
+- **Next:** #7, spec drafted in `docs/specs/07-uniswap-preset.md`, awaiting builder approval.
