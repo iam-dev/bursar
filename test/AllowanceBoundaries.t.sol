@@ -1,0 +1,234 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.28;
+
+import {AllowanceBase} from "./utils/AllowanceBase.sol";
+import {IRoles, Status} from "../src/interfaces/IRoles.sol";
+import {RawResult, Field} from "../src/sim/Classifier.sol";
+
+/// @notice #8.2 and #8.3: the allowance of the agent's role on the deployed Roles v2.1.1, against
+/// numbers worked out by hand. Unless a test says otherwise the owner has set
+///   balance 0.03 WETH, cap (maxRefill) 0.05 WETH, refill 0.02 WETH every day, starting at t0.
+/// "Effective" is what can be spent now; "stored" is what allowances(key) shows.
+contract AllowanceBoundariesTest is AllowanceBase {
+    uint128 internal constant BAL = 0.03 ether;
+    uint128 internal constant CAP = 0.05 ether;
+    uint128 internal constant REFILL = 0.02 ether;
+    uint64 internal constant DAY = 1 days;
+
+    function setUp() public override {
+        super.setUp();
+        _setAllowance(BAL, CAP, REFILL, DAY, 0);
+    }
+
+    // ----- 8.2 boundaries -----
+
+    function test_storedRecordEqualsLiterals() public view {
+        assertEq(_storedFor(L_ALLOWANCE_KEY), abi.encode(REFILL, CAP, DAY, BAL, t0));
+    }
+
+    function test_setAllowanceNormalisesZeroCapAndZeroTimestamp() public {
+        _setAllowance(BAL, 0, REFILL, DAY, 0);
+        assertEq(_storedFor(L_ALLOWANCE_KEY), abi.encode(REFILL, type(uint128).max, DAY, BAL, t0));
+    }
+
+    function test_exactlyAtAllowance_thenOneWei() public {
+        _assertSpent(BAL);
+        _assertStored(0, t0);
+        _assertExceeded(1);
+    }
+
+    function test_oneWeiOver() public {
+        _assertExceeded(uint256(BAL) + 1);
+        _assertStored(BAL, t0);
+    }
+
+    function test_oneSecondBeforeRefill() public {
+        _assertSpent(BAL);
+        vm.warp(t0 + DAY - 1);
+        _assertExceeded(VIABLE_MIN);
+        _assertExceeded(1);
+        _assertStored(0, t0);
+    }
+
+    /// Review focus 4: the refill is credited once, also for two swaps in the same second.
+    function test_atRefillMoment() public {
+        _assertSpent(BAL);
+        vm.warp(t0 + DAY);
+        _assertExceeded(uint256(REFILL) + 1);
+        _assertStored(0, t0); // the rejected call stored nothing
+        _assertSpent(REFILL);
+        _assertStored(0, t0 + DAY);
+        _assertExceeded(1);
+    }
+
+    function test_oneSecondAfterRefill() public {
+        _assertSpent(BAL);
+        vm.warp(t0 + DAY + 1);
+        _assertExceeded(uint256(REFILL) + 1);
+        _assertSpent(REFILL);
+        _assertStored(0, t0 + DAY); // the grid moment, not the time of the call
+    }
+
+    function test_repeatedExecutionsAtTheSameTimestamp() public {
+        _assertSpent(BAL);
+        vm.warp(t0 + DAY);
+        _assertSpent(0.005 ether);
+        _assertSpent(0.005 ether);
+        _assertSpent(0.005 ether);
+        _assertStored(0.005 ether, t0 + DAY);
+        _assertExceeded(0.005 ether + 1);
+        _assertSpent(0.005 ether);
+        _assertExceeded(1);
+    }
+
+    /// Accounting is lazy: with no call, the record does not move while the effective balance grows.
+    function test_storedRecordIsStaleUntilUsed() public {
+        _assertSpent(BAL);
+        vm.warp(t0 + 2 * DAY + 5);
+        _assertStored(0, t0);
+        _assertExceeded(0.04 ether + 1);
+        _assertStored(0, t0);
+        _assertSpent(0.04 ether);
+        _assertStored(0, t0 + 2 * DAY);
+    }
+
+    function test_refillGridDoesNotRestartAtSpend() public {
+        _assertSpent(BAL);
+        vm.warp(t0 + DAY + DAY / 2);
+        _assertSpent(REFILL);
+        vm.warp(t0 + 2 * DAY - 1);
+        _assertExceeded(1);
+        vm.warp(t0 + 2 * DAY); // half a day after the spend, not a whole one
+        _assertSpent(REFILL);
+        _assertStored(0, t0 + 2 * DAY);
+    }
+
+    function test_severalIntervalsAtOnce_cappedAtMaxRefill() public {
+        _assertSpent(BAL);
+        vm.warp(t0 + 10 * DAY);
+        _assertExceeded(uint256(CAP) + 1); // ten refills would be 0.2
+        _assertSpent(CAP);
+        _assertStored(0, t0 + 10 * DAY);
+    }
+
+    function test_refillIsCutAtTheCap() public {
+        vm.warp(t0 + DAY); // 0.03 + 0.02 = 0.05, the cap
+        vm.warp(t0 + 2 * DAY); // would be 0.07
+        _assertExceeded(uint256(CAP) + 1);
+        _assertSpent(CAP);
+    }
+
+    function test_balanceAboveMaxRefillNeitherRefillsNorShrinks() public {
+        _setAllowance(0.08 ether, CAP, REFILL, DAY, 0);
+        vm.warp(t0 + 3 * DAY);
+        _assertExceeded(0.08 ether + 1);
+        _assertSpent(0.08 ether);
+        _assertStored(0, t0 + 3 * DAY);
+    }
+
+    function test_periodZeroIsLifetime() public {
+        _setAllowance(BAL, 0, REFILL, 0, 0);
+        vm.warp(t0 + 365 * DAY);
+        _assertExceeded(uint256(BAL) + 1);
+        _assertSpent(BAL);
+        _assertStored(0, t0);
+        vm.warp(t0 + 730 * DAY);
+        _assertExceeded(1);
+    }
+
+    /// Execution condition X1: a period without a refill amount gives no continuing credit.
+    function test_refillZeroGivesNoContinuingCredit() public {
+        _setAllowance(BAL, 0, 0, DAY, 0);
+        _assertSpent(BAL);
+        vm.warp(t0 + 30 * DAY);
+        _assertExceeded(1);
+    }
+
+    /// Statement 9: a periodic allowance does not bound lifetime spending.
+    function test_lifetimeExceedsOnePeriod() public {
+        uint256 before = _state().safeWeth;
+        _assertSpent(BAL);
+        for (uint64 d = 1; d <= 5; d++) {
+            vm.warp(t0 + d * DAY);
+            _assertSpent(REFILL);
+            _assertExceeded(1);
+        }
+        uint256 total = before - _state().safeWeth;
+        assertEq(total, 0.13 ether, "0.03 + five refills of 0.02");
+        assertGt(total, CAP, "more than the cap, and more than any one moment offered");
+    }
+
+    /// Amendment D: the refill amount is not a cap on spending within a period. Unused allowance
+    /// accumulates up to the cap and can be spent at once.
+    function test_moreThanOneRefillAmountSpentWithinOnePeriod() public {
+        vm.warp(t0 + DAY + 10);
+        _assertSpent(CAP); // 0.05 within the second period; the refill amount is 0.02
+        assertGt(CAP, REFILL);
+        vm.warp(t0 + 2 * DAY - 1);
+        _assertExceeded(1);
+    }
+
+    /// An owner reset replaces the record: the remainder is not added, the new balance may be
+    /// lower than the remainder, and the grid restarts at the new timestamp.
+    function test_partialSpendThenOwnerReset() public {
+        _assertSpent(0.01 ether); // 0.02 left
+        vm.warp(t0 + 100);
+        _setAllowance(0.015 ether, CAP, REFILL, DAY, 0);
+        _assertStored(0.015 ether, t0 + 100);
+        _assertExceeded(0.015 ether + 1); // not 0.035, and less than the 0.02 that was left
+        vm.warp(t0 + DAY); // a moment of the old grid
+        _assertExceeded(0.015 ether + 1);
+        vm.warp(t0 + 100 + DAY - 1);
+        _assertExceeded(0.015 ether + 1);
+        vm.warp(t0 + 100 + DAY);
+        _assertExceeded(0.035 ether + 1);
+        _assertSpent(0.035 ether);
+        _assertStored(0, t0 + 100 + DAY);
+    }
+
+    function test_agentCannotChangeItsAllowance() public {
+        _assertSpent(BAL);
+        bytes memory rec = _storedFor(L_ALLOWANCE_KEY);
+        bytes memory refill = abi.encodeWithSignature(
+            "setAllowance(bytes32,uint128,uint128,uint128,uint64,uint64)",
+            L_ALLOWANCE_KEY,
+            BAL,
+            uint128(0),
+            uint128(0),
+            uint64(0),
+            uint64(0)
+        );
+        vm.prank(agent);
+        (bool direct,) = address(roles).call(refill);
+        assertFalse(direct, "the agent is not the owner of Roles");
+        _assertRolesRejection(
+            "setAllowance through the role",
+            _desc(address(roles), 0, refill, 0),
+            Status.TargetAddressNotAllowed,
+            none,
+            Field.None
+        );
+        assertEq(_storedFor(L_ALLOWANCE_KEY), rec, "record unchanged");
+        _assertExceeded(1);
+    }
+
+    /// Review focus 2: a timestamp in the past grants the refill moments already elapsed.
+    function test_pastTimestampGrantsElapsedIntervals() public {
+        _setAllowance(0, CAP, REFILL, DAY, t0 - 2 * DAY - 10);
+        _assertExceeded(0.04 ether + 1);
+        _assertSpent(0.04 ether);
+        _assertStored(0, t0 - 10);
+    }
+
+    /// Review focus 2: a timestamp in the future delays the first refill to timestamp + period.
+    function test_futureTimestampDelaysTheFirstRefill() public {
+        _setAllowance(0.01 ether, CAP, REFILL, DAY, t0 + DAY);
+        _assertSpent(0.01 ether);
+        _assertStored(0, t0 + DAY);
+        vm.warp(t0 + 2 * DAY - 1);
+        _assertExceeded(1);
+        vm.warp(t0 + 2 * DAY);
+        _assertSpent(REFILL);
+        _assertStored(0, t0 + 2 * DAY);
+    }
+}
