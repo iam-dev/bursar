@@ -12,8 +12,8 @@ pragma solidity 0.8.28;
 /// - Uniswap/universal-router @ 3be05ae044039af7610414da0ac36e4944eea566:
 ///   interfaces/IUniversalRouter.sol, base/Dispatcher.sol, modules/uniswap/v3/V3SwapRouter.sol,
 ///   modules/uniswap/v3/BytesLib.sol, modules/Payments.sol.
-/// - Permit2 IAllowanceTransfer (AllowanceExpired, InsufficientAllowance): written from the
-///   published interface, NOT checked against a pinned source in this spike.
+/// - Uniswap/permit2 @ cc56ad0f3439c502c246fc5cfcc3db92bb8b7219:
+///   src/interfaces/IAllowanceTransfer.sol (AllowanceExpired line 12, InsufficientAllowance line 16).
 library KnownErrors {
     // --- Roles v2.1.1 (outer layer) ---
     bytes4 internal constant CONDITION_VIOLATION = bytes4(keccak256("ConditionViolation(uint8,bytes32)"));

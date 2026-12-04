@@ -55,22 +55,32 @@ local_result() {
   rm -f "$tmp"
 }
 
-# normalise CURL_EXIT BODYFILE OUTFILE: turn a transport result into
-# {"kind": "result" | "revert" | "infra", "data": "0x..", "cause": ".."} without trusting the body.
+# normalise CURL_EXIT BODYFILE OUTFILE OBSERVED_CHAIN_ID: turn a transport result into
+# {"kind": "result" | "revert" | "infra", "data": "0x..", "cause": "..", "observedChainId": n}
+# without trusting the body. OBSERVED_CHAIN_ID is what the responding node reported (0 = none).
+# Anything ambiguous is "infra", which the classifier reports as inconclusive: the reply must be
+# a JSON-RPC 2.0 object answering request id 1, with exactly one of result and error.
 normalise() {
-  local rc=$1 body=$2 out=$3
+  local rc=$1 body=$2 out=$3 chain=${4:-0}
   local hex='^0x([0-9a-fA-F]{2})*$'
+  infra() { jq -n --arg c "$1" --argjson n "$chain" '{kind:"infra",data:"",cause:$c,observedChainId:$n}' > "$out"; }
   case "$rc" in
     0) ;;
-    7) jq -n '{kind:"infra",data:"",cause:"RPC unreachable"}' > "$out"; return ;;
-    28) jq -n '{kind:"infra",data:"",cause:"RPC timeout"}' > "$out"; return ;;
-    *) jq -n --arg rc "$rc" '{kind:"infra",data:"",cause:("RPC transport error " + $rc)}' > "$out"; return ;;
+    7) infra "RPC unreachable"; return ;;
+    28) infra "RPC timeout"; return ;;
+    *) infra "RPC transport error $rc"; return ;;
   esac
-  if ! jq -e 'type == "object" and .jsonrpc == "2.0" and (has("result") or has("error"))' "$body" >/dev/null 2>&1; then
-    jq -n '{kind:"infra",data:"",cause:"malformed RPC response"}' > "$out"; return
+  if ! jq -e 'type == "object" and .jsonrpc == "2.0"' "$body" >/dev/null 2>&1; then
+    infra "malformed RPC response"; return
   fi
-  jq --arg hex "$hex" '
-    if has("result") then
+  if ! jq -e '.id == 1' "$body" >/dev/null 2>&1; then
+    infra "malformed RPC response: response id does not match the request"; return
+  fi
+  if ! jq -e '(has("result") and (has("error") | not)) or (has("error") and (has("result") | not))' "$body" >/dev/null 2>&1; then
+    infra "malformed RPC response: must contain exactly one of result and error"; return
+  fi
+  jq --arg hex "$hex" --argjson n "$chain" '
+    (if has("result") then
       if (.result | type == "string") and (.result | test($hex))
       then {kind:"result", data:(.result | ascii_downcase), cause:""}
       else {kind:"infra", data:"", cause:"malformed RPC response: result is not hex data"} end
@@ -79,10 +89,17 @@ normalise() {
        | if ($d | type == "string") and ($d | test($hex))
          then {kind:"revert", data:($d | ascii_downcase), cause:""}
          else {kind:"infra", data:"", cause:"malformed RPC response: revert data is not hex data"} end)
-    else
+    elif (.error | type == "object") then
       {kind:"infra", data:"",
        cause:("RPC error " + ((.error.code // "?") | tostring) + ": " + ((.error.message // "") | tostring | .[0:120]))}
-    end' "$body" > "$out"
+    else
+      {kind:"infra", data:"", cause:"malformed RPC response: error is not an object"}
+    end) + {observedChainId:$n}' "$body" > "$out"
+}
+
+stop_anvil() {
+  [ -z "$ANVIL_PID" ] || { kill "$ANVIL_PID" 2>/dev/null || true; wait "$ANVIL_PID" 2>/dev/null || true; }
+  ANVIL_PID=""
 }
 
 start_anvil() { # extra anvil arguments follow
@@ -112,11 +129,15 @@ selftest() {
   local out=docs/spikes/05-selftest-records.json
   local agent=0x70997970C51812dc3A010C7d01b50e0d17dc79C8
   local call="{\"from\":\"$agent\",\"to\":\"$ROUTER\",\"data\":\"0x\"}"
-  local ids=(rpc-unreachable rpc-timeout wrong-chain-id missing-block malformed-response invalid-return-data)
+  local ids=(rpc-unreachable rpc-timeout wrong-chain-id missing-block malformed-response
+    mismatched-response-id result-and-error invalid-return-data)
+  craft() { # ID BODY: a reply that never came from a node (observed chain ID 0)
+    printf '%s\n' "$2" > "$DIR/raw/$1.json"; normalise 0 "$DIR/raw/$1.json" "$DIR/responses/$1.json" 0
+  }
 
   # 1 dead port
   set +e; rpc "http://127.0.0.1:9" eth_call "[$call,\"latest\"]" "$DIR/raw/rpc-unreachable.json" 3; rc=$?; set -e
-  normalise "$rc" "$DIR/raw/rpc-unreachable.json" "$DIR/responses/rpc-unreachable.json"
+  normalise "$rc" "$DIR/raw/rpc-unreachable.json" "$DIR/responses/rpc-unreachable.json" 0
 
   # 2 and 5: a local listener that never answers, then one that answers with something else
   python3 - "$DIR" <<'PY' &
@@ -139,40 +160,52 @@ PY
   HELPER_PID=$!
   sleep 1
   set +e; rpc "http://127.0.0.1:8547" eth_call "[$call,\"latest\"]" "$DIR/raw/rpc-timeout.json" 2; rc=$?; set -e
-  normalise "$rc" "$DIR/raw/rpc-timeout.json" "$DIR/responses/rpc-timeout.json"
+  normalise "$rc" "$DIR/raw/rpc-timeout.json" "$DIR/responses/rpc-timeout.json" 0
   set +e; rpc "http://127.0.0.1:8548" eth_call "[$call,\"latest\"]" "$DIR/raw/malformed-response.json" 3; rc=$?; set -e
-  normalise "$rc" "$DIR/raw/malformed-response.json" "$DIR/responses/malformed-response.json"
+  normalise "$rc" "$DIR/raw/malformed-response.json" "$DIR/responses/malformed-response.json" 0
 
-  # 3 and 4: a plain local anvil (no fork, no upstream) with the wrong chain ID
+  # 3: a plain local anvil (no fork, no upstream) that reports another chain ID
   start_anvil --chain-id 1
   local got; got=$(( $(local_result eth_chainId '[]') ))
-  if [ "$got" -ne "$CHAIN_ID" ]; then
-    jq -n --arg got "$got" --arg want "$CHAIN_ID" \
-      '{kind:"infra",data:"",cause:("wrong chain ID: node reports " + $got + ", expected " + $want)}' > "$DIR/responses/wrong-chain-id.json"
-  else
-    die "selftest: the wrong-chain node reported the expected chain ID"
-  fi
-  set +e; rpc "$LOCAL" eth_call "[$call,\"0xfffffffff\"]" "$DIR/raw/missing-block.json" 5; rc=$?; set -e
-  normalise "$rc" "$DIR/raw/missing-block.json" "$DIR/responses/missing-block.json"
+  [ "$got" -ne "$CHAIN_ID" ] || die "selftest: the wrong-chain node reported the expected chain ID"
+  jq -n --argjson got "$got" --arg want "$CHAIN_ID" \
+    '{kind:"infra",data:"",cause:("wrong chain ID: node reports " + ($got|tostring) + ", expected " + $want),observedChainId:$got}' \
+    > "$DIR/responses/wrong-chain-id.json"
+  stop_anvil
 
-  # 6 a well-formed JSON-RPC reply whose result is not a (bool, bytes) encoding
-  echo '{"jsonrpc":"2.0","id":1,"result":"0x00000000000000000000000000000000000000000000000000000000000000010000"}' > "$DIR/raw/invalid-return-data.json"
-  normalise 0 "$DIR/raw/invalid-return-data.json" "$DIR/responses/invalid-return-data.json"
+  # 4: a plain local anvil on the expected chain ID, asked for a block it does not have
+  start_anvil --chain-id "$CHAIN_ID"
+  got=$(( $(local_result eth_chainId '[]') ))
+  set +e; rpc "$LOCAL" eth_call "[$call,\"0xfffffffff\"]" "$DIR/raw/missing-block.json" 5; rc=$?; set -e
+  normalise "$rc" "$DIR/raw/missing-block.json" "$DIR/responses/missing-block.json" "$got"
+  stop_anvil
+
+  # 6 to 8: crafted replies. A valid (true, "") result under the wrong id, the same result next
+  # to an error, and a well-formed reply whose result is not a (bool, bytes) encoding.
+  local okret; okret="0x$(printf '%064x%064x%064x' 1 64 0)"
+  craft mismatched-response-id "{\"jsonrpc\":\"2.0\",\"id\":2,\"result\":\"$okret\"}"
+  craft result-and-error "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"$okret\",\"error\":{\"code\":3,\"message\":\"execution reverted\",\"data\":\"0x\"}}"
+  craft invalid-return-data '{"jsonrpc":"2.0","id":1,"result":"0x00000000000000000000000000000000000000000000000000000000000000010000"}'
+  # The crafted "ok" result really is a pass when it arrives in a valid reply: the two cases
+  # above are rejected for the envelope, not for the payload.
+  printf '%s\n' "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":\"$okret\"}" > "$DIR/raw/valid-envelope.json"
+  normalise 0 "$DIR/raw/valid-envelope.json" "$DIR/raw/valid-envelope.normalised.json" 0
+  jq -e '.kind == "result"' "$DIR/raw/valid-envelope.normalised.json" >/dev/null || die "selftest: a valid reply was not accepted"
 
   # Each case is classified as a positive control: none may come out as a result.
   jq -n --arg agent "$agent" --arg z "0x0000000000000000000000000000000000000000" \
     '{safe:$z, roles:$z, agent:$agent, roleKey:("0x" + ("00" * 32))}' > "$DIR/fixture.json"
   printf '%s\n' "${ids[@]}" | jq -R --arg t "$ROUTER" '{controlId:., baselineId:"", scenario:("simulator failure mode: " + .),
       expectedKind:0, expectedSelector:"0x00000000", expectedStatus:0, expected:"AuthorizedSuccess",
-      rangeStart:0, rangeLength:0, target:$t, calldata:"0x"}' | jq -s . > "$DIR/calls.json"
+      field:0, target:$t, calldata:"0x"}' | jq -s . > "$DIR/calls.json"
   jq -n --argjson n "${#ids[@]}" --argjson c "$CHAIN_ID" \
     '{source:"selftest (no fork)", chainId:$c, forkBlock:0, simulationBlock:0, blockHash:("0x" + ("00" * 32)), controlCount:$n}' > "$DIR/context.json"
   classify "$DIR" "$out"
 
-  jq -e 'length == 6 and all(.[]; .outcome == "inconclusive" and (.cause | length > 0))' "$out" >/dev/null \
+  jq -e 'length == 8 and all(.[]; .outcome == "inconclusive" and (.cause | length > 0))' "$out" >/dev/null \
     || die "selftest FAILED: a failure mode was not classified as inconclusive"
   jq -r '.[] | "\(.controlId): \(.outcome) (\(.cause))"' "$out"
-  echo "selftest passed: 6 failure modes, all inconclusive -> $out"
+  echo "selftest passed: 8 failure modes, all inconclusive -> $out"
 }
 
 if [ "${1:-}" = "--selftest" ]; then selftest; exit 0; fi
@@ -240,11 +273,11 @@ for i in $(seq 0 $((N - 1))); do
   fi
   params="$params]"
   if [ "$got_chain" -ne "$CHAIN_ID" ]; then
-    jq -n --arg got "$got_chain" '{kind:"infra",data:"",cause:("wrong chain ID: node reports " + $got)}' > "$DIR/responses/$id.json"
+    jq -n --argjson got "$got_chain" '{kind:"infra",data:"",cause:("wrong chain ID: node reports " + ($got|tostring)),observedChainId:$got}' > "$DIR/responses/$id.json"
     continue
   fi
   set +e; rpc "$LOCAL" eth_call "$params" "$DIR/raw/$id.json" 30; rc=$?; set -e
-  normalise "$rc" "$DIR/raw/$id.json" "$DIR/responses/$id.json"
+  normalise "$rc" "$DIR/raw/$id.json" "$DIR/responses/$id.json" "$got_chain"
 done
 
 state > "$DIR/state-after.txt"
@@ -263,7 +296,7 @@ expect per-hop-floor "expected rejection" downstream
 expect minimum-output "expected rejection" downstream
 expect unrelated-failure "inconclusive" downstream
 jq -e --argjson c "$CHAIN_ID" '([.[].blockHash] | unique | length) == 1 and ([.[].simulationBlock] | unique | length) == 1
-  and all(.[]; .chainId == $c and .source == "local-fork")' "$OUT" >/dev/null || die "records do not share one block, chain and source"
+  and all(.[]; .chainId == $c and .observedChainId == $c and .source == "local-fork")' "$OUT" >/dev/null || die "records do not share one block, chain and source"
 
 jq -r '.[] | "\(.controlId): \(.outcome) [layer \(.enforcementLayer)] \(.cause)"' "$OUT"
 echo "simulation block $B ($B_HASH) on a local fork of Base at $FORK_BLOCK; state unchanged by the calls"

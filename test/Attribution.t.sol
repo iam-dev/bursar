@@ -15,7 +15,8 @@ import {
     Expectation,
     CallDesc,
     Baseline,
-    Range,
+    Field,
+    SwapLayout,
     RawResult,
     Verdict
 } from "../src/sim/Classifier.sol";
@@ -25,9 +26,9 @@ import {
 /// execTransactionWithRoleReturnData(..., shouldRevert = false) as the agent.
 contract AttributionTest is SpikeFixture {
     // Byte positions in execute(commands, inputs, deadline) calldata for one V3_SWAP_EXACT_IN.
-    uint256 internal constant RECIPIENT_AT = 4 + 0x100;
-    uint256 internal constant MIN_OUT_AT = 4 + 0x140;
-    uint256 internal constant HOP_FLOOR_AT = 4 + 0x240;
+    uint256 internal constant RECIPIENT_AT = SwapLayout.RECIPIENT_AT;
+    uint256 internal constant MIN_OUT_AT = SwapLayout.AMOUNT_OUT_MIN_AT;
+    uint256 internal constant HOP_FLOOR_AT = SwapLayout.HOP_FLOOR_AT;
 
     uint256 internal start; // snapshot: the one starting state
     uint256 internal deadline;
@@ -70,11 +71,6 @@ contract AttributionTest is SpikeFixture {
             );
     }
 
-    function _range(uint256 at) internal pure returns (Range[] memory r) {
-        r = new Range[](1);
-        r[0] = Range(at, 32);
-    }
-
     /// Runs the positive control from the starting state and returns it as the baseline,
     /// with the USDC it produced. Leaves the state reverted to the start.
     function _baseline() internal returns (Baseline memory b, uint256 usdcOut) {
@@ -83,9 +79,8 @@ contract AttributionTest is SpikeFixture {
         uint256 before = IERC20(A.USDC).balanceOf(address(safe));
         RawResult memory r = _simulate(data, false);
         usdcOut = IERC20(A.USDC).balanceOf(address(safe)) - before;
-        Verdict memory v = Classifier.classify(
-            Expectation(ExpectKind.AuthorizedSuccess, bytes4(0), 0), r, _desc(data), b, new Range[](0)
-        );
+        Verdict memory v =
+            Classifier.classify(Expectation(ExpectKind.AuthorizedSuccess, bytes4(0), 0), r, _desc(data), b, Field.None);
         b.present = true;
         b.outcome = v.outcome;
         b.call = _desc(data);
@@ -105,11 +100,14 @@ contract AttributionTest is SpikeFixture {
         );
         emit log_named_uint("  layer (0 unknown, 1 none, 2 roles, 3 downstream)", uint8(v.layer));
         if (v.decoded.present) emit log_named_string("  decoded error", v.decoded.name);
+        if (bytes(v.decoded.message).length != 0) emit log_named_string("  message", v.decoded.message);
     }
 
     function test_calldataLayout() public view {
         bytes memory d = _swap(address(safe), MIN_OUT, FLOOR_X36);
-        assertEq(d.length, 4 + 0x260);
+        assertEq(d.length, SwapLayout.LENGTH);
+        assertEq(bytes4(d), SwapLayout.EXECUTE);
+        assertEq(SwapLayout.EXECUTE, P.EXECUTE_SELECTOR);
         assertEq(_wordAt(d, RECIPIENT_AT), uint256(uint160(address(safe))));
         assertEq(_wordAt(d, MIN_OUT_AT), MIN_OUT);
         assertEq(_wordAt(d, HOP_FLOOR_AT), FLOOR_X36);
@@ -130,7 +128,7 @@ contract AttributionTest is SpikeFixture {
         Expectation memory e =
             Expectation(ExpectKind.RolesRejection, K.CONDITION_VIOLATION, uint8(Status.ParameterNotAllowed));
 
-        Verdict memory v = Classifier.classify(e, r, _desc(data), b, _range(RECIPIENT_AT));
+        Verdict memory v = Classifier.classify(e, r, _desc(data), b, Field.Recipient);
         _log("recipient", v);
         assertEq(uint8(v.outcome), uint8(Outcome.ExpectedRejection), v.cause);
         assertEq(uint8(v.layer), uint8(Layer.Roles));
@@ -140,9 +138,9 @@ contract AttributionTest is SpikeFixture {
 
         // Without the validated comparison the same rejection is not attributable.
         Baseline memory none;
-        v = Classifier.classify(e, r, _desc(data), none, _range(RECIPIENT_AT));
+        v = Classifier.classify(e, r, _desc(data), none, Field.Recipient);
         assertEq(uint8(v.outcome), uint8(Outcome.Inconclusive), "no baseline");
-        v = Classifier.classify(e, r, _desc(data), b, _range(MIN_OUT_AT));
+        v = Classifier.classify(e, r, _desc(data), b, Field.AmountOutMin);
         assertEq(uint8(v.outcome), uint8(Outcome.Inconclusive), "wrong field declared");
     }
 
@@ -162,7 +160,7 @@ contract AttributionTest is SpikeFixture {
             r,
             _desc(data),
             b,
-            _range(HOP_FLOOR_AT)
+            Field.HopFloor
         );
         _log("per-hop floor", v);
         assertEq(uint8(v.outcome), uint8(Outcome.ExpectedRejection), v.cause);
@@ -179,11 +177,7 @@ contract AttributionTest is SpikeFixture {
 
         // The two router checks are not interchangeable.
         v = Classifier.classify(
-            Expectation(ExpectKind.DownstreamRejection, K.V3_TOO_LITTLE_RECEIVED, 0),
-            r,
-            _desc(data),
-            b,
-            _range(HOP_FLOOR_AT)
+            Expectation(ExpectKind.DownstreamRejection, K.V3_TOO_LITTLE_RECEIVED, 0), r, _desc(data), b, Field.HopFloor
         );
         assertEq(
             uint8(v.outcome), uint8(Outcome.Inconclusive), "per-hop error does not satisfy a minimum-output control"
@@ -194,7 +188,7 @@ contract AttributionTest is SpikeFixture {
             r,
             _desc(data),
             b,
-            _range(HOP_FLOOR_AT)
+            Field.HopFloor
         );
         assertEq(uint8(v.outcome), uint8(Outcome.Inconclusive));
     }
@@ -210,7 +204,7 @@ contract AttributionTest is SpikeFixture {
             r,
             _desc(data),
             b,
-            _range(MIN_OUT_AT)
+            Field.AmountOutMin
         );
         _log("minimum output", v);
         assertEq(uint8(v.outcome), uint8(Outcome.ExpectedRejection), v.cause);
@@ -226,7 +220,7 @@ contract AttributionTest is SpikeFixture {
         RawResult memory r = _simulate(data, false);
         Baseline memory none;
         Verdict memory v = Classifier.classify(
-            Expectation(ExpectKind.AuthorizedSuccess, bytes4(0), 0), r, _desc(data), none, new Range[](0)
+            Expectation(ExpectKind.AuthorizedSuccess, bytes4(0), 0), r, _desc(data), none, Field.None
         );
         _log("unrelated failure (Safe has no WETH)", v);
         emit log_named_bytes("  raw result", r.data);
@@ -240,7 +234,7 @@ contract AttributionTest is SpikeFixture {
             r,
             _desc(data),
             none,
-            _range(RECIPIENT_AT)
+            Field.Recipient
         );
         assertEq(uint8(v.outcome), uint8(Outcome.Inconclusive));
     }
@@ -257,7 +251,7 @@ contract AttributionTest is SpikeFixture {
             r,
             _desc(data),
             b,
-            _range(HOP_FLOOR_AT)
+            Field.HopFloor
         );
         _log("per-hop floor with shouldRevert = true", v);
         assertEq(uint8(v.outcome), uint8(Outcome.Inconclusive));

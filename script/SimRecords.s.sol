@@ -15,7 +15,7 @@ import {
     Expectation,
     CallDesc,
     Baseline,
-    Range,
+    Field,
     RawResult,
     Verdict
 } from "../src/sim/Classifier.sol";
@@ -30,10 +30,6 @@ contract SimRecords is Script {
     uint256 internal constant AMOUNT_IN = 0.01 ether;
     uint256 internal constant MIN_OUT = 10e6;
     uint256 internal constant FLOOR_X36 = 1_000e24;
-
-    uint256 internal constant RECIPIENT_AT = 4 + 0x100;
-    uint256 internal constant MIN_OUT_AT = 4 + 0x140;
-    uint256 internal constant HOP_FLOOR_AT = 4 + 0x240;
 
     string internal dir;
     address internal safe;
@@ -59,11 +55,11 @@ contract SimRecords is Script {
 
         // What the positive control yields at this block, to place the per-hop floor and the
         // minimum output just above what is achievable. Simulated here; nothing is sent.
-        bytes memory positive = _swap(safe, MIN_OUT, FLOOR_X36);
+        bytes memory swapData = _swap(safe, MIN_OUT, FLOOR_X36);
         uint256 before = IERC20(A.USDC).balanceOf(safe);
         vm.prank(agent);
         (bool ok,) =
-            IRoles(roles).execTransactionWithRoleReturnData(A.UNIVERSAL_ROUTER_2_1_2, 0, positive, 0, roleKey, false);
+            IRoles(roles).execTransactionWithRoleReturnData(A.UNIVERSAL_ROUTER_2_1_2, 0, swapData, 0, roleKey, false);
         uint256 usdcOut = IERC20(A.USDC).balanceOf(safe) - before;
         require(ok && usdcOut > 0, "positive control did not execute in the build step");
         uint256 achievable = usdcOut * 1e36 / AMOUNT_IN;
@@ -72,7 +68,15 @@ contract SimRecords is Script {
         out = string.concat(
             out,
             _call(
-                "positive", "", "fixture", ExpectKind.AuthorizedSuccess, bytes4(0), 0, "AuthorizedSuccess", 0, positive
+                "positive",
+                "",
+                "fixture",
+                ExpectKind.AuthorizedSuccess,
+                bytes4(0),
+                0,
+                "AuthorizedSuccess",
+                Field.None,
+                swapData
             ),
             ","
         );
@@ -86,7 +90,7 @@ contract SimRecords is Script {
                 K.CONDITION_VIOLATION,
                 7,
                 "RolesRejection(ConditionViolation: ParameterNotAllowed)",
-                RECIPIENT_AT,
+                Field.Recipient,
                 _swap(agent, MIN_OUT, FLOOR_X36)
             ),
             ","
@@ -101,7 +105,7 @@ contract SimRecords is Script {
                 K.V3_TOO_LITTLE_RECEIVED_PER_HOP,
                 0,
                 "DownstreamRejection(V3TooLittleReceivedPerHop)",
-                HOP_FLOOR_AT,
+                Field.HopFloor,
                 _swap(safe, MIN_OUT, achievable + 1)
             ),
             ","
@@ -116,7 +120,7 @@ contract SimRecords is Script {
                 K.V3_TOO_LITTLE_RECEIVED,
                 0,
                 "DownstreamRejection(V3TooLittleReceived)",
-                MIN_OUT_AT,
+                Field.AmountOutMin,
                 _swap(safe, usdcOut + 1, FLOOR_X36)
             ),
             ","
@@ -132,8 +136,8 @@ contract SimRecords is Script {
                 bytes4(0),
                 0,
                 "AuthorizedSuccess",
-                0,
-                positive
+                Field.None,
+                swapData
             ),
             "]"
         );
@@ -156,7 +160,7 @@ contract SimRecords is Script {
         bytes4 selector,
         uint8 status,
         string memory expected,
-        uint256 rangeStart,
+        Field field,
         bytes memory data
     ) internal returns (string memory) {
         string memory o = string.concat("call-", id);
@@ -167,8 +171,7 @@ contract SimRecords is Script {
         vm.serializeBytes(o, "expectedSelector", abi.encodePacked(selector));
         vm.serializeUint(o, "expectedStatus", status);
         vm.serializeString(o, "expected", expected);
-        vm.serializeUint(o, "rangeStart", rangeStart);
-        vm.serializeUint(o, "rangeLength", rangeStart == 0 ? 0 : 32);
+        vm.serializeUint(o, "field", uint8(field));
         vm.serializeAddress(o, "target", A.UNIVERSAL_ROUTER_2_1_2);
         vm.serializeBytes(o, "calldata", data);
         return vm.serializeBytes(
@@ -191,6 +194,9 @@ contract SimRecords is Script {
     }
 
     Ctx internal ctx;
+    /// The chain ID the responding node reported for the current record; 0 = none was observed.
+    /// ctx.chainId is the chain the simulation was meant to run on.
+    uint256 internal observedChainId;
     string internal calls;
     Baseline internal positive; // set by the first fixture control classified as a positive control
     string internal positiveId;
@@ -241,7 +247,7 @@ contract SimRecords is Script {
         if (bytes(baselineId).length != 0 && keccak256(bytes(baselineId)) == keccak256(bytes(positiveId))) {
             b = positive;
         }
-        Verdict memory v = Classifier.classify(e, r, d, b, _ranges(k));
+        Verdict memory v = Classifier.classify(e, r, d, b, _fieldOf(k));
         if (bytes(positiveId).length == 0 && bytes(baselineId).length == 0 && e.kind == ExpectKind.AuthorizedSuccess) {
             positive.present = true;
             positive.outcome = v.outcome;
@@ -251,11 +257,17 @@ contract SimRecords is Script {
         return _record(k, id, baselineId, d, raw, v);
     }
 
-    function _ranges(string memory k) internal view returns (Range[] memory ranges) {
-        uint256 rangeLength = vm.parseJsonUint(calls, _field(k, "rangeLength"));
-        if (rangeLength == 0) return new Range[](0);
-        ranges = new Range[](1);
-        ranges[0] = Range(vm.parseJsonUint(calls, _field(k, "rangeStart")), rangeLength);
+    /// @dev The field a control changes: one of the Classifier's own fields, never a free range.
+    function _fieldOf(string memory k) internal view returns (Field) {
+        uint256 f = vm.parseJsonUint(calls, _field(k, "field"));
+        return f > uint8(type(Field).max) ? Field.None : Field(f);
+    }
+
+    function _fieldName(Field f) internal pure returns (string memory) {
+        if (f == Field.Recipient) return "recipient";
+        if (f == Field.AmountOutMin) return "amountOutMin";
+        if (f == Field.HopFloor) return "minHopPriceX36[0]";
+        return "";
     }
 
     function _record(
@@ -272,6 +284,8 @@ contract SimRecords is Script {
         vm.serializeString(o, "source", ctx.source);
         vm.serializeString(o, "scenario", vm.parseJsonString(calls, _field(k, "scenario")));
         vm.serializeUint(o, "chainId", ctx.chainId);
+        vm.serializeUint(o, "observedChainId", observedChainId);
+        vm.serializeString(o, "changedField", _fieldName(_fieldOf(k)));
         vm.serializeUint(o, "forkBlock", ctx.forkBlock);
         vm.serializeUint(o, "simulationBlock", ctx.simulationBlock);
         vm.serializeBytes32(o, "blockHash", ctx.blockHash);
@@ -291,9 +305,10 @@ contract SimRecords is Script {
 
     /// @dev Reads the response the launcher normalised from the structured JSON-RPC reply:
     /// {"kind": "result" | "revert" | "infra", "data": "0x..", "cause": ".."}.
-    function _response(string memory id) internal view returns (RawResult memory r, string memory raw) {
+    function _response(string memory id) internal returns (RawResult memory r, string memory raw) {
         string memory j = vm.readFile(string.concat(dir, "/responses/", id, ".json"));
         string memory kind = vm.parseJsonString(j, ".kind");
+        observedChainId = vm.parseJsonUint(j, ".observedChainId");
         raw = vm.parseJsonString(j, ".data");
         if (keccak256(bytes(kind)) == keccak256("infra")) {
             r.infraFailure = vm.parseJsonString(j, ".cause");
@@ -317,6 +332,7 @@ contract SimRecords is Script {
             args[i] = vm.toString(v.decoded.args[i]);
         }
         vm.serializeString(o, "args", args);
+        if (bytes(v.decoded.message).length != 0) vm.serializeString(o, "message", v.decoded.message);
         if (v.decoded.selector == K.CONDITION_VIOLATION && v.decoded.args[0] < K.STATUS_COUNT) {
             vm.serializeString(o, "status", K.statusName(uint8(v.decoded.args[0])));
         }

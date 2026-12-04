@@ -58,10 +58,33 @@ struct Baseline {
     CallDesc call;
 }
 
-/// @notice A byte range of `data` (selector included) that the control intends to change.
-struct Range {
-    uint256 start;
-    uint256 length;
+/// @notice The one field of the supported swap calldata that a control intends to change. The
+/// byte position of each field is defined inside the Classifier (SwapLayout below); a caller
+/// cannot declare an arbitrary or wider range.
+enum Field {
+    None,
+    Recipient,
+    AmountOutMin,
+    HopFloor
+}
+
+/// @notice Layout of Universal Router execute(bytes commands, bytes[] inputs, uint256 deadline)
+/// calldata carrying exactly one V3_SWAP_EXACT_IN input with a single-hop (43-byte) path and one
+/// minHopPriceX36 entry: the only swap shape the experimental preset allows.
+library SwapLayout {
+    bytes4 internal constant EXECUTE = 0x3593564c;
+    uint256 internal constant LENGTH = 4 + 0x260;
+    uint256 internal constant RECIPIENT_AT = 4 + 0x100;
+    uint256 internal constant AMOUNT_OUT_MIN_AT = 4 + 0x140;
+    uint256 internal constant HOP_FLOOR_AT = 4 + 0x240;
+
+    /// @return at byte position of the field's 32-byte word; 0 for Field.None
+    function position(Field f) internal pure returns (uint256 at) {
+        if (f == Field.Recipient) return RECIPIENT_AT;
+        if (f == Field.AmountOutMin) return AMOUNT_OUT_MIN_AT;
+        if (f == Field.HopFloor) return HOP_FLOOR_AT;
+        return 0;
+    }
 }
 
 /// @param infraFailure non-empty when the simulation did not run as stated (RPC error, timeout,
@@ -78,6 +101,7 @@ struct RawResult {
 ///        data returned by Roles
 /// @param wrapped true if the error was found inside one ExecutionFailed(commandIndex, message)
 /// @param args static argument words, in order (argCount of them)
+/// @param message the decoded string of Error(string); empty for every other error
 struct Decoded {
     bool present;
     bool outer;
@@ -86,6 +110,7 @@ struct Decoded {
     string name;
     uint256 argCount;
     uint256[3] args;
+    string message;
 }
 
 struct Verdict {
@@ -103,19 +128,25 @@ library Classifier {
         RawResult memory r,
         CallDesc memory control,
         Baseline memory baseline,
-        Range[] memory ranges
+        Field field
     ) internal pure returns (Verdict memory v) {
         if (bytes(r.infraFailure).length != 0) {
             v.cause = string.concat("simulation not run as stated: ", r.infraFailure);
             return v;
         }
-        if (r.success) return _returned(e, r.data);
-        return _outerRevert(e, r.data, control, baseline, ranges);
+        if (r.success) return _returned(e, r.data, control, baseline, field);
+        return _outerRevert(e, r.data, control, baseline, field);
     }
 
     // ----- the outer call returned: (bool innerSuccess, bytes innerData) -----
 
-    function _returned(Expectation memory e, bytes memory data) private pure returns (Verdict memory v) {
+    function _returned(
+        Expectation memory e,
+        bytes memory data,
+        CallDesc memory control,
+        Baseline memory baseline,
+        Field field
+    ) private pure returns (Verdict memory v) {
         (bool ok, bool innerSuccess, bytes memory inner) = _decodeBoolBytes(data);
         if (!ok) {
             v.cause = "malformed return data: not a valid (bool, bytes) encoding";
@@ -150,17 +181,55 @@ library Classifier {
             v.cause = "Roles allowed the call; downstream failure, cause not established";
             return v;
         }
-        if (
-            e.kind == ExpectKind.DownstreamRejection && e.selector == v.decoded.selector
-                && !K.isRolesError(v.decoded.selector)
-        ) {
-            v.outcome = Outcome.ExpectedRejection;
-            v.cause = string.concat("Roles allowed the call; the target rejected it with ", v.decoded.name);
+        string memory what = v.decoded.name;
+        if (bytes(v.decoded.message).length != 0) what = string.concat(what, "(\"", v.decoded.message, "\")");
+        if (e.kind != ExpectKind.DownstreamRejection || e.selector != v.decoded.selector) {
+            v.cause = string.concat(
+                "Roles allowed the call; downstream failure ", what, ", not the result this control tests"
+            );
             return v;
         }
-        v.cause = string.concat(
-            "Roles allowed the call; downstream failure ", v.decoded.name, ", not the result this control tests"
-        );
+        // Recognising the error is not enough: the rejection must be tied to the one field this
+        // control changed, against a successful baseline in the same state.
+        (bool supported, string memory why) = _downstreamEvidence(v.decoded, control, baseline, field);
+        if (!supported) {
+            v.cause = string.concat("Roles allowed the call; downstream ", what, " but not attributable: ", why);
+            return v;
+        }
+        v.outcome = Outcome.ExpectedRejection;
+        v.cause = string.concat("Roles allowed the call; the target rejected it with ", what);
+    }
+
+    /// @dev Which downstream errors can be an expected rejection, and what each must show.
+    /// Generic failures (Error(string), Panic) and dynamic or Roles errors never qualify.
+    function _downstreamEvidence(Decoded memory d, CallDesc memory control, Baseline memory baseline, Field field)
+        private
+        pure
+        returns (bool ok, string memory reason)
+    {
+        bytes4 s = d.selector;
+        if (s == K.ERROR_STRING || s == K.PANIC) return (false, "a generic failure is not a security rejection");
+        if (K.isRolesError(s) || s == K.EXECUTION_FAILED) return (false, "not a downstream check");
+        if (s == K.V3_TOO_LITTLE_RECEIVED_PER_HOP && field != Field.HopFloor) {
+            return (false, "the per-hop check is evidence only for a changed per-hop floor");
+        }
+        if (s == K.V3_TOO_LITTLE_RECEIVED && field != Field.AmountOutMin) {
+            return (false, "the minimum-output check is evidence only for a changed minimum output");
+        }
+        (ok, reason) = differential(baseline, control, field);
+        if (!ok) return (ok, reason);
+        if (s == K.V3_TOO_LITTLE_RECEIVED_PER_HOP) {
+            // V3TooLittleReceivedPerHop(hopIndex, minPrice, price) must describe this very call.
+            if (d.args[0] != 0) return (false, "unexpected hop index");
+            if (d.args[1] != _word(control.data, SwapLayout.HOP_FLOOR_AT)) {
+                return (false, "reported minimum price is not the floor this control supplied");
+            }
+            if (d.args[2] >= d.args[1]) return (false, "reported price is not below the reported floor");
+            if (d.args[2] < _word(baseline.call.data, SwapLayout.HOP_FLOOR_AT)) {
+                return (false, "reported price is below the floor the baseline executed at");
+            }
+        }
+        return (true, "");
     }
 
     // ----- the outer call reverted -----
@@ -170,7 +239,7 @@ library Classifier {
         bytes memory data,
         CallDesc memory control,
         Baseline memory baseline,
-        Range[] memory ranges
+        Field field
     ) private pure returns (Verdict memory v) {
         bool malformed;
         (v.decoded, malformed) = _decodeError(data, true);
@@ -199,7 +268,7 @@ library Classifier {
                 return v;
             }
             if (_needsDifferential(status)) {
-                (bool okD, string memory why) = differential(baseline, control, ranges);
+                (bool okD, string memory why) = differential(baseline, control, field);
                 if (!okD) {
                     v.cause = string.concat(what, " but not attributable: ", why);
                     return v;
@@ -227,8 +296,9 @@ library Classifier {
     // ----- differential evidence (spec, amendment A3) -----
 
     /// @notice Checks, from the data itself, that `control` differs from a successful baseline
-    /// only in the declared byte ranges of the calldata, in the same state.
-    function differential(Baseline memory b, CallDesc memory c, Range[] memory ranges)
+    /// only in the 32-byte word of `field`, in the same state. The field's position comes from
+    /// SwapLayout, so both calls must have the supported swap layout.
+    function differential(Baseline memory b, CallDesc memory c, Field field)
         internal
         pure
         returns (bool ok, string memory reason)
@@ -246,29 +316,21 @@ library Classifier {
         if (a.value != c.value) return (false, "different value");
         if (a.operation != c.operation) return (false, "different operation");
         if (a.data.length != c.data.length) return (false, "calldata lengths differ");
-        if (ranges.length == 0) return (false, "no intended change declared");
 
-        uint256 n = a.data.length;
-        bool[] memory changed = new bool[](ranges.length);
-        for (uint256 i = 0; i < ranges.length; i++) {
-            if (ranges[i].length == 0 || ranges[i].start > n || ranges[i].length > n - ranges[i].start) {
-                return (false, "declared range outside the calldata");
-            }
-        }
-        for (uint256 p = 0; p < n; p++) {
+        uint256 at = SwapLayout.position(field);
+        if (at == 0) return (false, "no intended field declared");
+        if (
+            a.data.length != SwapLayout.LENGTH || bytes4(uint32(_word(a.data, 0) >> 224)) != SwapLayout.EXECUTE
+                || bytes4(uint32(_word(c.data, 0) >> 224)) != SwapLayout.EXECUTE
+        ) return (false, "calldata is not the supported swap layout");
+
+        bool changed;
+        for (uint256 p = 0; p < a.data.length; p++) {
             if (a.data[p] == c.data[p]) continue;
-            bool inside;
-            for (uint256 i = 0; i < ranges.length; i++) {
-                if (p >= ranges[i].start && p - ranges[i].start < ranges[i].length) {
-                    inside = true;
-                    changed[i] = true;
-                }
-            }
-            if (!inside) return (false, "calldata differs outside the intended field");
+            if (p < at || p >= at + 32) return (false, "calldata differs outside the intended field");
+            changed = true;
         }
-        for (uint256 i = 0; i < ranges.length; i++) {
-            if (!changed[i]) return (false, "intended field is unchanged");
-        }
+        if (!changed) return (false, "intended field is unchanged");
         return (true, "");
     }
 
@@ -285,12 +347,32 @@ library Classifier {
         d.outer = outer;
         d.selector = s;
         d.name = name;
-        if (words == type(uint256).max) return (d, false); // dynamic: checked by the caller if used
+        if (s == K.ERROR_STRING) {
+            bool okS;
+            (okS, d.message) = _decodeErrorString(data);
+            return (d, !okS);
+        }
+        if (words == type(uint256).max) return (d, false); // ExecutionFailed: validated by _unwrapExecutionFailed
         if (data.length != 4 + 32 * words) return (d, true);
         d.argCount = words;
         for (uint256 i = 0; i < words && i < 3; i++) {
             d.args[i] = _word(data, 4 + 32 * i);
         }
+    }
+
+    /// @dev Error(string): offset, length and padding checked. A message that is empty or not
+    /// printable ASCII is treated as malformed (it could not be shown or relied on).
+    function _decodeErrorString(bytes memory data) private pure returns (bool ok, string memory message) {
+        if (data.length < 4 + 64 || (data.length - 4) % 32 != 0) return (false, "");
+        if (_word(data, 4) != 32) return (false, "");
+        uint256 len = _word(data, 36);
+        if (len == 0 || len > data.length - 68) return (false, "");
+        if (68 + _pad32(len) != data.length) return (false, "");
+        bytes memory m = _slice(data, 68, len);
+        for (uint256 i = 0; i < len; i++) {
+            if (uint8(m[i]) < 0x20 || uint8(m[i]) > 0x7e || m[i] == 0x22 || m[i] == 0x5c) return (false, "");
+        }
+        return (true, string(m));
     }
 
     /// @dev abi.decode(data, (bool, bytes)) with every length and offset checked.

@@ -134,8 +134,9 @@ is given (not from a flag set by the caller):
 1. a **baseline record** exists whose outcome is "authorized action succeeded";
 2. baseline and control have the same chain ID, simulation block and block hash (the same state),
    caller, Roles address, role key, target, value and operation;
-3. the two calldatas have the same length and differ **only** inside the byte range(s) the control
-   declares as its intended change, and they do differ there.
+3. the two calldatas have the supported swap layout and the same length, and differ **only** in
+   the one field the control declares (a field the classifier defines, not a free byte range;
+   5.8), and they do differ there.
 
 If any check fails, the outcome is inconclusive with the failed check as the cause. A control that
 changes state instead of calldata (the unrelated-failure scenario) cannot use this evidence and is
@@ -287,6 +288,32 @@ unchanged.
 - **Done when:** the result document exists, the checklists match the commits, and the PR is open.
 - **Verify:** `forge test` (all pass) and a clean re-run of `script/simulate.sh` with identical
   outcomes.
+
+### 5.8 Review fixes (builder's implementation review, 4 Dec)
+
+Added after the review of PR #27; the earlier subtasks stay as completed. Narrow fixes only.
+
+1. A downstream rejection needs the same validated comparison as a Roles one (successful
+   baseline, same state, only the declared field changed). The per-hop error is evidence only for
+   a changed per-hop floor, and its decoded arguments must describe the call (hop index 0, the
+   reported minimum equals the supplied floor, the reported price is below it and not below the
+   baseline's floor). The minimum-output error is evidence only for a changed minimum output.
+2. `Error(string)` is validated and decoded. Malformed dynamic payloads are "cause not
+   established". `Error`, `Panic` and `ExecutionFailed` can never be an expected rejection.
+3. The changed field is one of the classifier's own fields (`Field`: recipient, amountOutMin,
+   minHopPriceX36[0]) with positions defined in `SwapLayout`; free byte ranges are gone, and both
+   calldatas must have the supported swap layout. A test shows a broader change cannot be
+   attributed to the recipient.
+4. JSON-RPC replies must answer request id 1 and contain exactly one of `result` and `error`;
+   anything else is inconclusive. Records carry `chainId` (the chain the simulation was meant
+   for) and `observedChainId` (what the responding node reported; 0 when none was observed).
+5. Permit2's error signatures are pinned to their upstream source.
+6. Sanitized clean-build test output, the tested commit, and the simulation and self-test output
+   are saved in `docs/spikes/05-testrun.txt`.
+
+- **Done when:** the fixes have tests, the whole suite and both simulator commands pass from
+  clean, and the evidence file names the tested commit.
+- **Verify:** `forge clean && forge test && script/simulate.sh && script/simulate.sh --selftest`.
 
 ## Estimate
 

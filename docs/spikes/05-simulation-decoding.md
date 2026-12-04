@@ -27,14 +27,15 @@ end-of-Phase-1 decision; nothing here decides it.
 ```bash
 git checkout task/5-simulation-decoding && git submodule update --init
 export BASE_RPC_URL=<Base mainnet RPC URL>
-forge test                    # 54 tests: 24 from #4, 5 catalogue, 18 classifier, 7 fork attribution
+forge test                    # 58 tests: 24 from #4, 5 catalogue, 22 classifier, 7 fork attribution
 script/simulate.sh            # needs anvil, curl, jq; writes docs/spikes/05-simulation-records.json
 script/simulate.sh --selftest # no upstream RPC needed
 ```
 
-Run on 4 December with forge and anvil 1.5.1-stable, solc 0.8.28, from `forge clean`: 54 tests
-passed; `simulate.sh` was run twice with identical outcomes (the simulation block number and
-hash differ per run, as explained in 5.5).
+Run on 4 December with forge and anvil 1.5.1-stable, solc 0.8.28, from `forge clean`: 58 tests
+passed after the 5.8 fixes (54 before them). Output, tested commit and simulator output:
+[05-testrun.txt](05-testrun.txt). The simulation block number and hash differ per run, as
+explained in 5.5.
 
 ## 5.1 Baseline
 
@@ -115,7 +116,7 @@ this step.
 ## 5.6 Simulator failure modes
 
 `script/simulate.sh --selftest` (no upstream RPC needed). Each case is classified as if it were a
-positive control; all six are inconclusive with a stated cause. Records:
+positive control; all are inconclusive with a stated cause (six cases here, eight after 5.8). Records:
 [05-selftest-records.json](05-selftest-records.json).
 
 | Case | How it is produced | Cause recorded |
@@ -126,6 +127,21 @@ positive control; all six are inconclusive with a stated cause. Records:
 | Missing block | `eth_call` at a block far ahead | RPC error -32602: BlockOutOfRangeError |
 | Malformed response | local listener that answers with HTML | malformed RPC response |
 | Invalid return data | valid JSON-RPC reply whose result is not a `(bool, bytes)` encoding | malformed return data |
+
+## 5.8 Review fixes (after the builder's implementation review)
+
+| Finding | Fix | Test |
+| --- | --- | --- |
+| A downstream rejection passed on a selector match alone | It now needs the validated comparison with the successful baseline and the matching field; the per-hop error's arguments must describe the call (hop 0, reported minimum = supplied floor, price below it and not below the baseline's floor) | `test_downstreamNeedsEvidence`, `test_perHopFloor_isRouterRejection` |
+| `Error(string)` recognised but not decoded | Offset, length, padding and printable content validated; the message is in the record (`"message": "TRANSFER_FROM_FAILED"`). `Error`, `Panic` and `ExecutionFailed` can never be an expected rejection | `test_errorStringAndPanic` |
+| Arbitrary byte ranges could be declared | The control names a `Field`; positions are defined in `SwapLayout`; both calldatas must have the supported layout | `test_differential_broadRangeCannotEstablishRecipient`, `test_differential_needsTheSupportedLayout` |
+| JSON-RPC envelope not fully checked | Reply must answer id 1 and hold exactly one of `result` and `error`; two new self-test cases (8 in total) | `script/simulate.sh --selftest` |
+| Wrong-chain record showed only chain 8453 | Records carry `chainId` (intended) and `observedChainId` (reported by the node; 0 = none observed) | self-test records |
+| Permit2 signatures unpinned | Uniswap/permit2 @ `cc56ad0f3439c502c246fc5cfcc3db92bb8b7219`, `src/interfaces/IAllowanceTransfer.sol` | `test_builtinsAndPermit2` |
+| No saved test output for #5 | [05-testrun.txt](05-testrun.txt): tested commit, clean build, 58 tests, simulation and self-test output | |
+
+The classifier still takes the baseline's outcome from its caller. In the simulator and the fork
+tests that outcome is the classifier's own verdict for the positive control in the same run.
 
 ## Limits
 
@@ -140,7 +156,6 @@ positive control; all six are inconclusive with a stated cause. Records:
 - A selector match is a decoded signature. The layer comes from where the data appeared (outer
   revert or inner data), which holds for calls sent to the Roles contract through
   `execTransactionWithRoleReturnData` with `shouldRevert = false`, and not for other entry points.
-- Permit2's two error signatures were not checked against a pinned source (5.2).
 - `forge fmt` in the 5.2 commit also reformatted the #4 source and test files (whitespace only).
 
 ## Passed on

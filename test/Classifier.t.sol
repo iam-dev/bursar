@@ -11,7 +11,8 @@ import {
     Expectation,
     CallDesc,
     Baseline,
-    Range,
+    Field,
+    SwapLayout,
     RawResult,
     Verdict
 } from "../src/sim/Classifier.sol";
@@ -21,7 +22,9 @@ import {
 /// is ported to another language.
 contract ClassifierTest is Test {
     uint8 internal constant PARAM_NOT_ALLOWED = 7;
-    uint256 internal constant FIELD = 4 + 0x100; // any 32-byte field inside the calldata
+    uint256 internal constant FIELD = SwapLayout.RECIPIENT_AT;
+    uint256 internal constant BASE_FLOOR = 1e27;
+    uint256 internal constant BASE_MIN_OUT = 10e6;
 
     // ----- builders -----
 
@@ -48,15 +51,28 @@ contract ClassifierTest is Test {
         c.data = data;
     }
 
-    function _data(address field) internal pure returns (bytes memory) {
-        bytes memory d = new bytes(4 + 0x260);
-        d[0] = 0x35;
-        d[3] = 0x4c;
-        bytes32 w = bytes32(uint256(uint160(field)));
-        for (uint256 i = 0; i < 32; i++) {
-            d[FIELD + i] = w[i];
+    function _data(address recipient) internal pure returns (bytes memory) {
+        return _swap(recipient, BASE_MIN_OUT, BASE_FLOOR);
+    }
+
+    /// Synthetic calldata with the supported swap layout: selector, then zero words except the
+    /// three fields the controls change.
+    function _swap(address recipient, uint256 minOut, uint256 floor) internal pure returns (bytes memory d) {
+        d = new bytes(SwapLayout.LENGTH);
+        bytes4 sel = SwapLayout.EXECUTE;
+        for (uint256 i = 0; i < 4; i++) {
+            d[i] = sel[i];
         }
-        return d;
+        _put(d, SwapLayout.RECIPIENT_AT, uint256(uint160(recipient)));
+        _put(d, SwapLayout.AMOUNT_OUT_MIN_AT, minOut);
+        _put(d, SwapLayout.HOP_FLOOR_AT, floor);
+    }
+
+    function _put(bytes memory d, uint256 at, uint256 value) internal pure {
+        bytes32 w = bytes32(value);
+        for (uint256 i = 0; i < 32; i++) {
+            d[at + i] = w[i];
+        }
     }
 
     function _baseline() internal pure returns (Baseline memory b) {
@@ -67,11 +83,6 @@ contract ClassifierTest is Test {
 
     function _control() internal pure returns (CallDesc memory) {
         return _call(_data(address(0xA9E47)));
-    }
-
-    function _range() internal pure returns (Range[] memory r) {
-        r = new Range[](1);
-        r[0] = Range(FIELD, 32);
     }
 
     function _executed() internal pure returns (RawResult memory) {
@@ -98,8 +109,20 @@ contract ClassifierTest is Test {
         return abi.encodeWithSelector(K.EXECUTION_FAILED, uint256(0), inner);
     }
 
+    /// Recipient control: differs from the baseline in the recipient word only.
     function _run(Expectation memory e, RawResult memory r) internal pure returns (Verdict memory) {
-        return Classifier.classify(e, r, _control(), _baseline(), _range());
+        return Classifier.classify(e, r, _control(), _baseline(), Field.Recipient);
+    }
+
+    /// Per-hop control: only the floor is raised, to the minPrice that _perHop() reports.
+    function _runHop(Expectation memory e, RawResult memory r) internal pure returns (Verdict memory) {
+        return Classifier.classify(e, r, _call(_swap(address(0x5AFE), BASE_MIN_OUT, 2e27)), _baseline(), Field.HopFloor);
+    }
+
+    /// Minimum-output control: only amountOutMin is raised.
+    function _runMinOut(Expectation memory e, RawResult memory r) internal pure returns (Verdict memory) {
+        return
+            Classifier.classify(e, r, _call(_swap(address(0x5AFE), 20e6, BASE_FLOOR)), _baseline(), Field.AmountOutMin);
     }
 
     function _assert(Verdict memory v, Outcome o, Layer l) internal pure {
@@ -148,8 +171,7 @@ contract ClassifierTest is Test {
 
     function test_targetLevelStatusNeedsNoBaseline() public pure {
         Baseline memory none;
-        Range[] memory noRanges = new Range[](0);
-        Verdict memory v = Classifier.classify(_roles(2), _revert(_cv(2)), _control(), none, noRanges);
+        Verdict memory v = Classifier.classify(_roles(2), _revert(_cv(2)), _control(), none, Field.None);
         _assert(v, Outcome.ExpectedRejection, Layer.Roles);
     }
 
@@ -160,17 +182,105 @@ contract ClassifierTest is Test {
         RawResult memory wrapped = _innerFail(_wrapped(_perHop()));
         Expectation memory e = _downstream(K.V3_TOO_LITTLE_RECEIVED_PER_HOP);
 
-        Verdict memory v = _run(e, wrapped);
+        Verdict memory v = _runHop(e, wrapped);
         _assert(v, Outcome.ExpectedRejection, Layer.Downstream);
         assertFalse(v.decoded.outer);
         assertTrue(v.decoded.wrapped);
         assertEq(v.decoded.args[0], 0);
         assertEq(v.decoded.args[1], 2e27);
         assertEq(v.decoded.args[2], 1.5e27);
-        _assert(_run(e, direct), Outcome.ExpectedRejection, Layer.Downstream);
+        _assert(_runHop(e, direct), Outcome.ExpectedRejection, Layer.Downstream);
 
-        _assert(_run(_success(), wrapped), Outcome.Inconclusive, Layer.Downstream);
-        _assert(_run(_roles(PARAM_NOT_ALLOWED), wrapped), Outcome.Inconclusive, Layer.Downstream);
+        _assert(_runHop(_success(), wrapped), Outcome.Inconclusive, Layer.Downstream);
+        _assert(_runHop(_roles(PARAM_NOT_ALLOWED), wrapped), Outcome.Inconclusive, Layer.Downstream);
+
+        bytes memory minOut = abi.encodeWithSelector(K.V3_TOO_LITTLE_RECEIVED);
+        _assert(
+            _runMinOut(_downstream(K.V3_TOO_LITTLE_RECEIVED), _innerFail(minOut)),
+            Outcome.ExpectedRejection,
+            Layer.Downstream
+        );
+    }
+
+    /// #5.8 Recognising the selector is not enough for a downstream rejection.
+    function test_downstreamNeedsEvidence() public pure {
+        Expectation memory e = _downstream(K.V3_TOO_LITTLE_RECEIVED_PER_HOP);
+        RawResult memory r = _innerFail(_perHop());
+        Baseline memory none;
+        CallDesc memory hop = _call(_swap(address(0x5AFE), BASE_MIN_OUT, 2e27));
+
+        // No baseline, a failed baseline, a different state.
+        _notAPass(Classifier.classify(e, r, hop, none, Field.HopFloor));
+        Baseline memory b = _baseline();
+        b.outcome = Outcome.Inconclusive;
+        _notAPass(Classifier.classify(e, r, hop, b, Field.HopFloor));
+        CallDesc memory other = _call(_swap(address(0x5AFE), BASE_MIN_OUT, 2e27));
+        other.blockHash = keccak256("other state");
+        _notAPass(Classifier.classify(e, r, other, _baseline(), Field.HopFloor));
+
+        // The per-hop error is evidence only for a changed per-hop floor.
+        _notAPass(Classifier.classify(e, r, hop, _baseline(), Field.None));
+        _notAPass(Classifier.classify(e, r, hop, _baseline(), Field.AmountOutMin));
+        _notAPass(_run(e, r)); // recipient control
+        // Floor unchanged, or something else changed as well.
+        _notAPass(
+            Classifier.classify(
+                e, r, _call(_swap(address(0x5AFE), BASE_MIN_OUT, BASE_FLOOR)), _baseline(), Field.HopFloor
+            )
+        );
+        _notAPass(Classifier.classify(e, r, _call(_swap(address(0x5AFE), 20e6, 2e27)), _baseline(), Field.HopFloor));
+
+        // The decoded arguments must describe this call.
+        _notAPass(_runHop(e, _innerFail(_hopError(1, 2e27, 1.5e27)))); // hop index
+        _notAPass(_runHop(e, _innerFail(_hopError(0, 3e27, 1.5e27)))); // minPrice is not the supplied floor
+        _notAPass(_runHop(e, _innerFail(_hopError(0, 2e27, 2e27)))); // price not below the floor
+        _notAPass(_runHop(e, _innerFail(_hopError(0, 2e27, 2e27 + 1))));
+        _notAPass(_runHop(e, _innerFail(_hopError(0, 2e27, BASE_FLOOR - 1)))); // below the baseline's own floor
+
+        // The minimum-output error is evidence only for a changed minimum output.
+        bytes memory minOut = abi.encodeWithSelector(K.V3_TOO_LITTLE_RECEIVED);
+        _notAPass(_runHop(_downstream(K.V3_TOO_LITTLE_RECEIVED), _innerFail(minOut)));
+        _notAPass(
+            Classifier.classify(
+                _downstream(K.V3_TOO_LITTLE_RECEIVED), _innerFail(minOut), hop, none, Field.AmountOutMin
+            )
+        );
+    }
+
+    function _hopError(uint256 hop, uint256 minPrice, uint256 price) internal pure returns (bytes memory) {
+        return abi.encodeWithSelector(K.V3_TOO_LITTLE_RECEIVED_PER_HOP, hop, minPrice, price);
+    }
+
+    /// #5.8 Error(string) is decoded and validated; generic failures never qualify.
+    function test_errorStringAndPanic() public pure {
+        bytes memory err = abi.encodeWithSignature("Error(string)", "TRANSFER_FROM_FAILED");
+        Verdict memory v = _run(_success(), _innerFail(err));
+        _assert(v, Outcome.Inconclusive, Layer.Downstream);
+        assertEq(v.decoded.name, "Error");
+        assertEq(v.decoded.message, "TRANSFER_FROM_FAILED");
+
+        // Even when a control explicitly expects them, with a valid comparison.
+        _notAPass(_runHop(_downstream(K.ERROR_STRING), _innerFail(err)));
+        _notAPass(_runMinOut(_downstream(K.ERROR_STRING), _innerFail(err)));
+        _notAPass(_runHop(_downstream(K.PANIC), _innerFail(abi.encodeWithSelector(K.PANIC, uint256(0x11)))));
+        _notAPass(_runHop(_downstream(K.EXECUTION_FAILED), _innerFail(_wrapped(_wrapped(_perHop())))));
+
+        // Malformed Error(string) payloads: decoded as not established.
+        bytes[6] memory bad = [
+            abi.encodePacked(K.ERROR_STRING), // selector only
+            abi.encodePacked(K.ERROR_STRING, uint256(64), uint256(4), bytes32("abcd")), // bad offset
+            abi.encodePacked(K.ERROR_STRING, uint256(32), uint256(100), bytes32("abcd")), // length past the end
+            abi.encodePacked(K.ERROR_STRING, uint256(32), uint256(4), bytes32("abcd"), bytes32(0)), // trailing word
+            abi.encodePacked(K.ERROR_STRING, uint256(32), uint256(0)), // empty message
+            abi.encodePacked(K.ERROR_STRING, uint256(32), uint256(4), bytes32(hex"61620063")) // control byte
+        ];
+        for (uint256 i = 0; i < bad.length; i++) {
+            v = _run(_success(), _innerFail(bad[i]));
+            _assert(v, Outcome.Inconclusive, Layer.Downstream);
+            assertEq(bytes(v.decoded.message).length, 0);
+            assertEq(v.cause, "Roles allowed the call; downstream failure, cause not established");
+            _notAPass(_runHop(_downstream(K.ERROR_STRING), _innerFail(bad[i])));
+        }
     }
 
     // ----- row 4: a different decoded error -----
@@ -181,12 +291,12 @@ contract ClassifierTest is Test {
         // Minimum output is not the per-hop floor, and the other way round.
         bytes memory minOut = abi.encodeWithSelector(K.V3_TOO_LITTLE_RECEIVED);
         _assert(
-            _run(_downstream(K.V3_TOO_LITTLE_RECEIVED_PER_HOP), _innerFail(_wrapped(minOut))),
+            _runHop(_downstream(K.V3_TOO_LITTLE_RECEIVED_PER_HOP), _innerFail(_wrapped(minOut))),
             Outcome.Inconclusive,
             Layer.Downstream
         );
         _assert(
-            _run(_downstream(K.V3_TOO_LITTLE_RECEIVED), _innerFail(_wrapped(_perHop()))),
+            _runMinOut(_downstream(K.V3_TOO_LITTLE_RECEIVED), _innerFail(_wrapped(_perHop()))),
             Outcome.Inconclusive,
             Layer.Downstream
         );
@@ -254,16 +364,16 @@ contract ClassifierTest is Test {
         for (uint256 i = 0; i < short.length; i++) {
             short[i] = good[i];
         }
-        _assert(_run(e, _innerFail(short)), Outcome.Inconclusive, Layer.Downstream);
-        _assert(_run(e, _innerFail("")), Outcome.Inconclusive, Layer.Downstream);
-        _assert(_run(e, _innerFail(hex"deadbeef")), Outcome.Inconclusive, Layer.Downstream);
+        _assert(_runHop(e, _innerFail(short)), Outcome.Inconclusive, Layer.Downstream);
+        _assert(_runHop(e, _innerFail("")), Outcome.Inconclusive, Layer.Downstream);
+        _assert(_runHop(e, _innerFail(hex"deadbeef")), Outcome.Inconclusive, Layer.Downstream);
         // ExecutionFailed with a bad offset, and with a length past the end.
         bytes memory badOffset = abi.encodeWithSelector(K.EXECUTION_FAILED, uint256(0), uint256(32), uint256(0));
         bytes memory badLength = abi.encodeWithSelector(K.EXECUTION_FAILED, uint256(0), uint256(64), uint256(1000));
-        _assert(_run(e, _innerFail(badOffset)), Outcome.Inconclusive, Layer.Downstream);
-        _assert(_run(e, _innerFail(badLength)), Outcome.Inconclusive, Layer.Downstream);
+        _assert(_runHop(e, _innerFail(badOffset)), Outcome.Inconclusive, Layer.Downstream);
+        _assert(_runHop(e, _innerFail(badLength)), Outcome.Inconclusive, Layer.Downstream);
         // Only one level of wrapping is followed.
-        _assert(_run(e, _innerFail(_wrapped(_wrapped(good)))), Outcome.Inconclusive, Layer.Downstream);
+        _assert(_runHop(e, _innerFail(_wrapped(_wrapped(good)))), Outcome.Inconclusive, Layer.Downstream);
     }
 
     function test_layersAreNotInterchangeable() public pure {
@@ -289,59 +399,59 @@ contract ClassifierTest is Test {
 
     // ----- differential evidence -----
 
-    function _diff(Baseline memory b, CallDesc memory c, Range[] memory r) internal pure returns (Verdict memory) {
-        return Classifier.classify(_roles(PARAM_NOT_ALLOWED), _revert(_cv(PARAM_NOT_ALLOWED)), c, b, r);
+    function _diff(Baseline memory b, CallDesc memory c, Field f) internal pure returns (Verdict memory) {
+        return Classifier.classify(_roles(PARAM_NOT_ALLOWED), _revert(_cv(PARAM_NOT_ALLOWED)), c, b, f);
     }
 
     function test_differential_valid() public pure {
-        _assert(_diff(_baseline(), _control(), _range()), Outcome.ExpectedRejection, Layer.Roles);
+        _assert(_diff(_baseline(), _control(), Field.Recipient), Outcome.ExpectedRejection, Layer.Roles);
     }
 
     function test_differential_missingOrFailedBaseline() public pure {
         Baseline memory none;
-        _notAPass(_diff(none, _control(), _range()));
+        _notAPass(_diff(none, _control(), Field.Recipient));
         Baseline memory b = _baseline();
         b.outcome = Outcome.Inconclusive;
-        _notAPass(_diff(b, _control(), _range()));
+        _notAPass(_diff(b, _control(), Field.Recipient));
         b.outcome = Outcome.ExpectedRejection;
-        _notAPass(_diff(b, _control(), _range()));
+        _notAPass(_diff(b, _control(), Field.Recipient));
     }
 
     function test_differential_contextMustMatch() public pure {
         CallDesc memory c;
         c = _control();
         c.chainId = 1;
-        _notAPass(_diff(_baseline(), c, _range()));
+        _notAPass(_diff(_baseline(), c, Field.Recipient));
         c = _control();
         c.blockNumber = 101;
-        _notAPass(_diff(_baseline(), c, _range()));
+        _notAPass(_diff(_baseline(), c, Field.Recipient));
         c = _control();
         c.blockHash = keccak256("other state");
-        _notAPass(_diff(_baseline(), c, _range()));
+        _notAPass(_diff(_baseline(), c, Field.Recipient));
         c = _control();
         c.caller = address(1);
-        _notAPass(_diff(_baseline(), c, _range()));
+        _notAPass(_diff(_baseline(), c, Field.Recipient));
         c = _control();
         c.roles = address(1);
-        _notAPass(_diff(_baseline(), c, _range()));
+        _notAPass(_diff(_baseline(), c, Field.Recipient));
         c = _control();
         c.roleKey = bytes32(uint256(1));
-        _notAPass(_diff(_baseline(), c, _range()));
+        _notAPass(_diff(_baseline(), c, Field.Recipient));
         c = _control();
         c.target = address(1);
-        _notAPass(_diff(_baseline(), c, _range()));
+        _notAPass(_diff(_baseline(), c, Field.Recipient));
         c = _control();
         c.value = 1;
-        _notAPass(_diff(_baseline(), c, _range()));
+        _notAPass(_diff(_baseline(), c, Field.Recipient));
         c = _control();
         c.operation = 1;
-        _notAPass(_diff(_baseline(), c, _range()));
+        _notAPass(_diff(_baseline(), c, Field.Recipient));
         // A missing block hash on both sides establishes nothing.
         Baseline memory b = _baseline();
         b.call.blockHash = bytes32(0);
         c = _control();
         c.blockHash = bytes32(0);
-        _notAPass(_diff(b, c, _range()));
+        _notAPass(_diff(b, c, Field.Recipient));
     }
 
     function test_differential_calldataMustDifferOnlyInTheField() public pure {
@@ -349,28 +459,57 @@ contract ClassifierTest is Test {
         // A second change outside the declared range.
         c = _control();
         c.data[FIELD + 40] = 0x01;
-        _notAPass(_diff(_baseline(), c, _range()));
+        _notAPass(_diff(_baseline(), c, Field.Recipient));
         // No change inside the declared range.
         c = _call(_data(address(0x5AFE)));
-        _notAPass(_diff(_baseline(), c, _range()));
+        _notAPass(_diff(_baseline(), c, Field.Recipient));
         // Different length.
         c = _control();
         c.data = abi.encodePacked(c.data, bytes32(0));
-        _notAPass(_diff(_baseline(), c, _range()));
-        // No range, an empty range, a range past the end.
-        _notAPass(_diff(_baseline(), _control(), new Range[](0)));
-        Range[] memory r = new Range[](1);
-        r[0] = Range(FIELD, 0);
-        _notAPass(_diff(_baseline(), _control(), r));
-        r[0] = Range(FIELD, 10_000);
-        _notAPass(_diff(_baseline(), _control(), r));
-        r[0] = Range(type(uint256).max, 32);
-        _notAPass(_diff(_baseline(), _control(), r));
-        // Two declared ranges, only one changed.
-        r = new Range[](2);
-        r[0] = Range(FIELD, 32);
-        r[1] = Range(FIELD + 64, 32);
-        _notAPass(_diff(_baseline(), _control(), r));
+        _notAPass(_diff(_baseline(), c, Field.Recipient));
+        // No field declared, or the wrong one.
+        _notAPass(_diff(_baseline(), _control(), Field.None));
+        _notAPass(_diff(_baseline(), _control(), Field.AmountOutMin));
+        _notAPass(_diff(_baseline(), _control(), Field.HopFloor));
+    }
+
+    /// #5.8 A range cannot be widened to make a rejection attributable. The Classifier takes a
+    /// Field, whose 32-byte position it defines itself, so "the whole calldata" or "recipient and
+    /// the next word" cannot be declared. A control that changes the recipient together with
+    /// anything else is not attributable to the recipient, whichever field is declared.
+    function test_differential_broadRangeCannotEstablishRecipient() public pure {
+        Field[4] memory all = [Field.None, Field.Recipient, Field.AmountOutMin, Field.HopFloor];
+        CallDesc[3] memory broad = [
+            _call(_swap(address(0xA9E47), 20e6, BASE_FLOOR)), // recipient and minimum output
+            _call(_swap(address(0xA9E47), BASE_MIN_OUT, 2e27)), // recipient and floor
+            _call(_swap(address(0xA9E47), 20e6, 2e27)) // all three
+        ];
+        for (uint256 i = 0; i < broad.length; i++) {
+            for (uint256 f = 0; f < all.length; f++) {
+                _notAPass(_diff(_baseline(), broad[i], all[f]));
+            }
+        }
+        // A byte changed next to the recipient word, on either side.
+        CallDesc memory c = _control();
+        c.data[FIELD - 1] = 0x01;
+        _notAPass(_diff(_baseline(), c, Field.Recipient));
+        c = _control();
+        c.data[FIELD + 32] = 0x01;
+        _notAPass(_diff(_baseline(), c, Field.Recipient));
+    }
+
+    function test_differential_needsTheSupportedLayout() public pure {
+        // Same single-word difference, but the calldata is not the supported swap shape.
+        Baseline memory b = _baseline();
+        CallDesc memory c = _control();
+        b.call.data[0] = 0x00; // another selector on both sides
+        c.data[0] = 0x00;
+        _notAPass(_diff(b, c, Field.Recipient));
+        b = _baseline();
+        c = _control();
+        b.call.data = abi.encodePacked(b.call.data, bytes32(0)); // another length on both sides
+        c.data = abi.encodePacked(c.data, bytes32(0));
+        _notAPass(_diff(b, c, Field.Recipient));
     }
 
     // ----- fuzz: arbitrary bytes never revert and never pass -----
