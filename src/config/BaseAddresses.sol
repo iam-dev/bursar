@@ -23,8 +23,12 @@ library BaseAddresses {
     address internal constant PERMIT2 = 0x000000000022D473030F116dDEE9F6B43aC78BA3;
     address internal constant V3_FACTORY = 0x33128a8fC17869897dcE68Ed026d694621f6FDfD;
     address internal constant POOL_WETH_USDC_500 = 0xd0b53D9277642d899DF5C87A3966A349A798F224;
+    /// @dev Not part of any role. The alternate router of the wrong-target control (#6, A1).
+    address internal constant SWAP_ROUTER_02 = 0x2626664c2603336E57B271c5C0b26F421741e481;
 
     // Tokens
     address internal constant WETH = 0x4200000000000000000000000000000000000006;
     address internal constant USDC = 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913;
+    /// @dev Not part of any role. The unapproved token of the #6 controls (B7, C6).
+    address internal constant CBBTC = 0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf;
 }

@@ -474,12 +474,43 @@ contract ClassifierTest is Test {
         _notAPass(_diff(_baseline(), _control(), Field.HopFloor));
     }
 
+    /// #6.1 The four fields added for #6 follow the same rule: a change inside the field's own
+    /// word is attributable to that field only; one byte before or after it is not.
+    function test_differential_fieldsAddedInSix() public pure {
+        Field[4] memory added = [Field.AmountIn, Field.PathHead, Field.PayerIsUser, Field.Commands];
+        uint256[4] memory at =
+            [SwapLayout.AMOUNT_IN_AT, SwapLayout.PATH_HEAD_AT, SwapLayout.PAYER_IS_USER_AT, SwapLayout.COMMANDS_AT];
+        for (uint256 i = 0; i < added.length; i++) {
+            CallDesc memory c = _call(_data(address(0x5AFE)));
+            c.data[at[i] + 31] = 0x01;
+            _assert(_diff(_baseline(), c, added[i]), Outcome.ExpectedRejection, Layer.Roles);
+            for (uint256 j = 0; j < added.length; j++) {
+                if (j != i) _notAPass(_diff(_baseline(), c, added[j]));
+            }
+            _notAPass(_diff(_baseline(), c, Field.Recipient));
+            c.data[at[i] - 1] = 0x01;
+            _notAPass(_diff(_baseline(), c, added[i]));
+            c = _call(_data(address(0x5AFE)));
+            c.data[at[i] + 32] = 0x01;
+            _notAPass(_diff(_baseline(), c, added[i]));
+        }
+    }
+
     /// #5.8 A range cannot be widened to make a rejection attributable. The Classifier takes a
     /// Field, whose 32-byte position it defines itself, so "the whole calldata" or "recipient and
     /// the next word" cannot be declared. A control that changes the recipient together with
     /// anything else is not attributable to the recipient, whichever field is declared.
     function test_differential_broadRangeCannotEstablishRecipient() public pure {
-        Field[4] memory all = [Field.None, Field.Recipient, Field.AmountOutMin, Field.HopFloor];
+        Field[8] memory all = [
+            Field.None,
+            Field.Recipient,
+            Field.AmountOutMin,
+            Field.HopFloor,
+            Field.AmountIn,
+            Field.PathHead,
+            Field.PayerIsUser,
+            Field.Commands
+        ];
         CallDesc[3] memory broad = [
             _call(_swap(address(0xA9E47), 20e6, BASE_FLOOR)), // recipient and minimum output
             _call(_swap(address(0xA9E47), BASE_MIN_OUT, 2e27)), // recipient and floor
