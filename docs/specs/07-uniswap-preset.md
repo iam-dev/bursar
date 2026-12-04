@@ -50,7 +50,7 @@ Nothing is broadcast to a public chain.
 | --- | --- |
 | `src/presets/UniswapV3SingleHopPreset.sol` (new) | parameters, validation, condition tree, swap calldata, the owner's transaction list, fingerprints |
 | `src/presets/ExperimentalWethUsdcPreset.sol` (changed) | `conditions`, `path` and `swapCalldata` delegate to the new library; `SwapLayout` and `SpikeParams` unchanged |
-| `src/interfaces/IRoles.sol` (changed) | the Roles events the no-overlap test reads |
+| `src/interfaces/IRoles.sol` (planned change, not made) | the Roles event topics live in the test's `RolesEvents` library instead |
 | `test/utils/SpikeFixture.sol`, `script/DeployFixture.s.sol` (changed) | apply the preset by looping over the owner's transaction list |
 | `test/UniswapPreset.t.sol` (new) | tree, validation, fingerprint |
 | `test/PresetNoOverlap.t.sol` (new) | exact grant set, selector and target fuzz, approval family |
@@ -92,8 +92,10 @@ function demoParams() internal pure returns (Params memory);
 - `conditions` returns the twelve nodes documented at the top of
   `ExperimentalWethUsdcPreset.sol`, with the path built from `p`. Dynamic `EqualTo` values stay
   plain `abi.encode(value)` (spike #4, finding 1).
-- `ownerCalls` returns exactly six calls, in this order. Every one is made by the Safe, on its
-  owner's signature. The agent makes none of them.
+- `ownerCalls` returns exactly six calls. Every one is made by the Safe, on its owner's
+  signature. The agent makes none of them. **The order below is the first approved order and is
+  superseded:** at the 7.4r gate the builder required membership last, so `assignRoles` is now
+  call 5 and `scopeTarget`, `scopeFunction` are calls 3 and 4 (see "7.4r gate outcome").
 
   | # | To | Call |
   | --- | --- | --- |
@@ -219,7 +221,7 @@ method. It does not change the criterion.
 
 **6. Refactoring is separated from new capability.** 7.1 and 7.2 change structure only and must
 leave behaviour identical before 7.3 adds anything: no test file other than the fixture is edited,
-the full suite passes, `script/simulate.sh --check` reproduces the committed #5 records, and
+the full suite passes, `script/simulate.sh` reproduces the outcomes of the committed #5 records (`script/demo.sh --check` validates them), and
 `script/signed-controls.sh` gives the same eight outcomes.
 
 **Execution (builder decision):** one implementer for all subtasks (Claude Code in the session).
@@ -279,10 +281,10 @@ before the code that makes them pass.
 | # | Subtask | Done when | Verify |
 | --- | --- | --- | --- |
 | 7.0 | Spec and branch | this file approved by the builder | builder approval in the session or on issue #7 |
-| 7.1 | Refactor: tree from the new library | `test/UniswapPreset.t.sol`: `test_demoTreeEqualsLiteralShape` (twelve literal nodes, amendment 2), `test_swapCalldataEqualsLiteral` (calldata of the positive control encoded by hand in the test). `ExperimentalWethUsdcPreset.conditions`, `path` and `swapCalldata` delegate. No other test file edited; behaviour identical (amendment 6) | `forge test`; `script/simulate.sh --check`; `script/signed-controls.sh` |
+| 7.1 | Refactor: tree from the new library | `test/UniswapPreset.t.sol`: `test_demoTreeEqualsLiteralShape` (twelve literal nodes, amendment 2), `test_swapCalldataEqualsLiteral` (calldata of the positive control encoded by hand in the test). `ExperimentalWethUsdcPreset.conditions`, `path` and `swapCalldata` delegate. No other test file edited; behaviour identical (amendment 6) | `forge test`; `script/simulate.sh`; `script/signed-controls.sh` |
 | 7.2 | Refactor: owner transaction list | `test_ownerCallsEqualLiteralCalls` (six hand-encoded calls, in order); `test_expiryZeroRejected`; `SpikeFixture.setUp` and `DeployFixture.run` loop over `ownerCalls`; behaviour identical (amendment 6) | same three commands |
-| 7.3 | New: parameters and validation | `test_validateRejects` (four cases, four revert strings); `test_otherPairChangesOnlyThePathNode` (cbBTC as `tokenOut`: nodes 0 to 7 and 9 to 11 byte-equal to the literals, node 8 equals the hand-encoded path); `test_floorIsComparedAsGiven`; `test_rolesAcceptsTree` for the second pair | `forge test --match-contract UniswapPresetTest` |
-| 7.4 | No-overlap evidence | `test/PresetNoOverlap.t.sol`. Granted: `test_grantedPermissionsEqualLiterals` (five Roles logs, amendments 1, 2, 4), `test_reapplyLeavesOneGrant`. Effective: `testFuzz_otherSelectorRejected(bytes4)`, `testFuzz_otherTargetRejected(address)`, `test_approvalFamilyRejected` (ten calls), the seven parameter fuzz tests of amendment 3. Also E1 `test_eventTopicsAreInTheMastercopyCode` and the four E3 boundary tests. Blocked rule of amendment 5 applies | `forge test --match-contract "PresetNoOverlap" -vv` |
+| 7.3 | New: parameters and validation | `test_validateRejects` (as built: eight cases over the five revert strings `"key"`, `"floor"`, `"budget"`, `"token"`, `"fee"`); `test_otherPairChangesOnlyThePathNode` (cbBTC as `tokenOut`: nodes 0 to 7 and 9 to 11 byte-equal to the literals, node 8 equals the hand-encoded path); `test_floorIsComparedAsGiven`; `test_rolesAcceptsTreeForAnotherPair` | `forge test --match-contract UniswapPresetTest` |
+| 7.4 | No-overlap evidence | `test/PresetNoOverlap.t.sol`. Granted: `test_grantedPermissionsEqualLiterals` (five Roles logs, amendments 1, 2, 4), `test_reapplyRewritesTheSameGrantsAndRestoresTheBudget`. Effective: `testFuzz_otherSelectorRejected(bytes4,bytes)`, `testFuzz_otherTargetRejected(address,bool,bytes)`, `test_approvalFamilyRejected` (ten calls), the seven parameter fuzz tests of amendment 3. Also E1 `test_eventTopicsAreInTheMastercopyCode` and the four E3 boundary tests. Blocked rule of amendment 5 applies | `forge test --match-contract "PresetNoOverlap" -vv` |
 | 7.4r | Security-focused review | a fresh reviewer has read the library, the fixture and both new test files against this spec; every finding is fixed or listed as open | review record in the result document |
 | 7.5 | Preset document and fingerprint | `docs/presets/uniswap-v3-single-hop.md` has: what the role may do in plain words; parameters and the floor formula with the WETH/USDC worked example (`F = P × 10^24`); the twelve-node table; the six owner calls; the demo fingerprint; how to reuse for another pair; limits. `test_demoFingerprint` pins `conditionsHash(demoParams())` to the constant printed in the document | `forge test --match-test test_demoFingerprint` |
 | 7.6 | Result, review and mirroring | `docs/spikes/07-uniswap-preset.md` maps each "done when" clause to tests, keeps granted and effective findings apart and lists limits and open items; clean `forge test` output saved; whole-branch review done; checklist on issue #7 and the Notion task; `AI-USE.md`; pull request opened | `forge fmt --check && forge clean && forge test` |
@@ -300,7 +302,7 @@ named subtask.
 2. **`permit2Expiry` in the past or zero.** `ownerCalls` passes it through; Permit2 treats 0 as
    "this block only". 7.2 adds a `require(permit2Expiry > 0, "expiry")` and `test_expiryZeroRejected`; a past
    expiry is documented as the owner's responsibility.
-3. **Applying the preset twice.** 7.4 has `test_reapplyLeavesOneGrant`: running the six calls a
+3. **Applying the preset twice.** 7.4 has `test_reapplyRewritesTheSameGrantsAndRestoresTheBudget` (first named `test_reapplyLeavesOneGrant`): running the six calls a
    second time ends with the allowance reset to the budget and the positive control still passing.
    The document says reapplying refills the one-off allowance.
 4. **`tokenIn` that returns no boolean from `approve`.** Out of scope for the supported pair; the
@@ -318,7 +320,7 @@ named subtask.
 - The preset bounds the authorized input and sets a price floor. It does not protect against
   trading losses above that floor.
 
-## 7.4r Security-focused review (4 December, about 23:30)
+## 7.4r Security-focused review (4 December, about 21:45)
 
 An independent reviewer (a fresh Claude agent with no part in the implementation, given the spec
 and the diff and asked to break the permission model) read the code, read the Roles and router
@@ -334,7 +336,7 @@ swap to the Safe within the allowance and at or above the floor); the default-ro
 | # | Finding | Severity | Handling |
 | --- | --- | --- | --- |
 | 1 | `ownerCalls` revokes nothing: a wider grant already on the role key survives, and the agent can use it. Reviewer also proposed moving `assignRoles` last | should-fix | **Precondition stated** in the NatSpec; `test_preexistingGrantSurvives` pins the limit; `test_noAgentAccessDuringApplication` shows no access before the last call on a fresh key. **Order not changed**: on a fresh key there is no window, with an earlier grant the order does not help, and the order is the builder-approved table. **Open for the builder**: whether to reorder anyway |
-| 2 | `test_reapplyLeavesOneGrant` was vacuous on the allowance and compared topics only | should-fix | Fixed: spends first, compares log data with literals, asserts allowance and both approvals |
+| 2 | The reapply test (then `test_reapplyLeavesOneGrant`) was vacuous on the allowance and compared topics only | should-fix | Fixed: spends first, compares log data with literals, asserts allowance and both approvals |
 | 3 | Refill test passes only with raised approvals; on the preset's own state a new allowance alone does not restore spending | should-fix | Fixed: `test_refillOnPresetStateNeedsTheApprovalsToo`; NatSpec says calls 0 to 2 are needed |
 | 4 | Fuzz would not hit the router's real entry points, the Safe or Roles as targets, or all command bytes | should-fix | Fixed: `test_routerEntryPointsRejected`, `test_safeAndRolesTargetsRejected`, `test_everyNonZeroCommandRejected` (all 255) |
 | 5 | Comments claiming more than the evidence (topic presence, "any amount", "only the owner") | should-fix | Reworded to what was sampled or observed |
@@ -348,5 +350,48 @@ Not checked by the reviewer: the zodiac-core `Modifier` source (a signed-module 
 tested); v4-periphery calldata masking (recalled, not read); recompilation of the mastercopy.
 These stay open limits for the result document.
 
-State after the fixes: 135 tests pass; the simulator reproduces the committed #5 outcomes. 7.5 has
-not started. The builder decides at this gate.
+State when this record was written: 135 tests passed; the simulator reproduced the committed #5
+outcomes; 7.5 had not started. The paragraph above and the "Order not changed" text in finding 1
+are kept as written at the gate. What happened next is below.
+
+## 7.4r gate outcome (builder, 4 December, about 21:50)
+
+The builder reviewed the gate with another AI tool and sent the result as their decision:
+**conditional approval to proceed with 7.5 and 7.6**. It is not final acceptance and not a merge
+approval. Conditions and how each was met:
+
+| Condition | Handling |
+| --- | --- |
+| `assignRoles` is the last owner call; literals and tests updated; Phase 1 regression rerun | Done in commit `#7.4r: gate conditions`. Order is now approvals (0, 1), `setAllowance` (2), `scopeTarget` (3), `scopeFunction` (4), `assignRoles` (5). This supersedes finding 1's "Order not changed" |
+| Document for #9 and #10: fresh role key with no earlier grants or members, no unintended allowance-key sharing, no unintended agent roles or other execution privileges, correct Roles module configuration. Unexpected permissions must prevent a successful configuration verification; existing owner grants are not silently revoked | Preset document, "Preconditions for applying it"; criteria added to issues #9 and #10. `ownerCalls` revokes nothing |
+| Zero-key and zero-agent validation | Approved as built |
+| Bytecode provenance accepted with its limits stated; reproducible source-to-bytecode verification tracked separately | Limits stated in the preset and result documents. Not on the task list (scope is frozen); listed as an open item for the builder |
+| Signed-module relay reviewed and regression-tested before final acceptance, or shown to be out of scope | `PresetSignedRelayTest` (five tests, ECDSA form) against the deployed mastercopy. This supersedes "a signed-module relay path was not tested" above. The contract-signature form is not tested |
+| Preset document separates permission bounds from economic protection; covers non-canonical calldata, replenishment and the fresh-role preconditions | Preset document, "Limits" |
+| `conditionsHash` kept, described as a condition-tree fingerprint only; #10 must not treat a matching hash as an overall match | NatSpec, preset document, `test_fingerprintCoversTheTreeOnly`, criterion on issue #10 |
+| Task branch updated from `main` after #35; full verification rerun | Merged; rerun recorded in `docs/spikes/07-testrun.txt` |
+| No public-chain broadcast | None made |
+
+## 7.6 Whole-branch review (4 December, about 22:00)
+
+A fresh Claude agent read the whole branch against this spec, ran the suite and the simulator and
+made no edits. **Nothing blocking.** Nine should-fix findings and five nits, all about stale text
+or sentences without a test; handled as follows.
+
+| # | Finding | Handling |
+| --- | --- | --- |
+| 1, 2 | This spec still showed the old owner-call order and a gate text that was no longer true; the gate decision was recorded nowhere | Order marked superseded; "7.4r gate outcome" added above; entry in `docs/decisions.md` |
+| 3 | Fixture comment listed the old order | Fixed |
+| 4 | `AI-USE.md` times were ahead of the clock and the last row was incomplete | Times corrected from the commit log; row added |
+| 5 | "After expiry the swap fails downstream" had no test | `test_afterPermit2ExpiryTheSwapFailsDownstream` added (Permit2 `AllowanceExpired`) |
+| 6 | "Bursar reports short calldata as inconclusive" had no test | Classifier assertion added to `test_shortCalldataDoesNotExecute` |
+| 7 | Non-canonical-encoding observations came from scratch tests not in the repository | Preset document now says so |
+| 8 | Limits lacked the non-standard `approve` token and the past-expiry responsibility | Added |
+| 9 | "Lowest authorized proceeds … 50 USDC" read as a loss bound | Reworded as arithmetic from the floor, not a tested result |
+| 10, 11 | Verify commands and test names in this spec differed from the code | Corrected in place |
+| 12 | Refill test logged the downstream cause without asserting it | Asserts Permit2 `InsufficientAllowance` |
+| 13 | `test_reapplyLeavesOneGrant` claimed more than it asserts | Renamed `test_reapplyRewritesTheSameGrantsAndRestoresTheBudget` |
+| 14 | "Nothing else" in the preset document was absolute | Qualified: through this role, given the preconditions |
+
+Not checked by that reviewer: `script/signed-controls.sh` (rerun by the implementing session, see
+the result document), the 7.4r scratch tests, the upstream source line citations.

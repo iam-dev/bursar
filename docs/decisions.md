@@ -118,8 +118,8 @@ The comparison with Zodiac's tooling and UniClaw is still open.
 
 ## 4 December 2026: end-of-Phase-1 decision, pasted Safes dropped for the MVP
 
-- **Decision (builder, in the Claude Code session, about 21:50 Netherlands time, sent as the
-  outcome of an external review of the #7 summary):** live simulation on arbitrary (pasted) Safes
+- **Decision (builder, in the Claude Code session, about 21:25 Netherlands time (first written here as
+  21:50, corrected from the commit log), sent as the outcome of an external review of the #7 summary):** live simulation on arbitrary (pasted) Safes
   is dropped from the current scope. Live reads are kept for the demo Safe only. Any other address
   gets "unknown" or "unsupported", never assurance.
 - **Nature of the decision:** a deliberate scope restriction for the hackathon MVP, not a
@@ -133,3 +133,23 @@ The comparison with Zodiac's tooling and UniClaw is still open.
 - **#7:** the review's six amendments are in `docs/specs/07-uniswap-preset.md`; the builder allowed
   the branch `task/7-uniswap-preset`. Implementation waits for the builder's approval of the
   amended spec.
+
+## 4 December 2026: #7 security gate (7.4r), conditional approval
+
+- **Decision (builder, in the Claude Code session, about 21:50 Netherlands time, sent as the
+  outcome of an external review of the gate report):** conditional approval to proceed with
+  subtasks 7.5 and 7.6. It is **not** final acceptance of #7 and not a merge approval; the builder
+  decides those on the pull request.
+- **Conditions:** `assignRoles` becomes the last owner call; the deployment preconditions (fresh
+  role key, no shared allowance key, no other agent roles or execution privileges, correct Roles
+  module configuration) are documented for #9 and #10, and unexpected permissions must prevent a
+  successful configuration verification without Bursar revoking existing owner grants; the
+  bytecode provenance evidence is accepted with its limits stated; the zodiac-core signed-module
+  relay path is reviewed and regression-tested before final acceptance; the preset document keeps
+  permission bounds apart from economic protection; `conditionsHash` is a condition-tree
+  fingerprint only and #10 must not treat a matching hash as an overall match.
+- **How each was handled:** `docs/specs/07-uniswap-preset.md`, "7.4r gate outcome".
+- **Open for the builder:** reproducible source-to-bytecode verification of the Roles mastercopy
+  is to be tracked separately. It is not on the task list and no issue was created for it, because
+  scope is frozen; the builder decides whether and where to track it.
+- **No public-chain broadcast is authorised** by this decision; none was made.

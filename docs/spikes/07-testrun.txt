@@ -1,0 +1,208 @@
+Compiling 45 files with Solc 0.8.28
+Solc 0.8.28 finished in 11.92s
+Compiler run successful!
+
+Ran 5 tests for test/Fixture.t.sol:FixtureTest
+[PASS] test_ownerAndAgentDistinct() (gas: 10061)
+[PASS] test_rolesEnabledAsSafeModule() (gas: 17786)
+[PASS] test_rolesOwnerAvatarTargetAreSafe() (gas: 23794)
+[PASS] test_rolesProxyPointsAtMastercopy() (gas: 8486)
+[PASS] test_safeIsOneOfOneOwnedByOwner() (gas: 27242)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 412.78ms (1.09ms CPU time)
+
+Ran 5 tests for test/KnownErrors.t.sol:KnownErrorsTest
+[PASS] test_builtinsAndPermit2() (gas: 14872)
+[PASS] test_rolesSelectors() (gas: 16163)
+[PASS] test_routerSelectors() (gas: 19305)
+[PASS] test_statusOrderMatchesInterface() (gas: 35131)
+[PASS] test_unknownSelector() (gas: 6442)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 392.45µs (280.42µs CPU time)
+
+Ran 1 test for test/NegativeRecipient.t.sol:NegativeRecipientTest
+[PASS] test_negative_recipient() (gas: 144736)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 415.33ms (630.80µs CPU time)
+
+Ran 7 tests for test/ApplyPreset.t.sol:ApplyPresetTest
+[PASS] test_allowanceStruct() (gas: 19357)
+[PASS] test_erc20ApprovalCappedAtBudget() (gas: 14452)
+[PASS] test_memberScopedToExecuteOnly() (gas: 28137)
+[PASS] test_memberScopedToRouterOnly() (gas: 25503)
+[PASS] test_nonMemberRejected() (gas: 20038)
+[PASS] test_permit2ApprovalCappedWithExpiry() (gas: 14657)
+[PASS] test_safeHoldsDemoWeth() (gas: 10601)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 417.49ms (2.33ms CPU time)
+
+Ran 1 test for test/PositiveControl.t.sol:PositiveControlTest
+[PASS] test_positiveControl() (gas: 306013)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 418.07ms (2.20ms CPU time)
+
+Ran 5 tests for test/PresetBuilder.t.sol:PresetBuilderTest
+[PASS] test_pathIsWeth500Usdc() (gas: 5230)
+[PASS] test_rejectsZeroFloor() (gas: 6752)
+[PASS] test_rolesAcceptsTree() (gas: 315627)
+[PASS] test_selectorIsExecuteWithDeadline() (gas: 3152)
+[PASS] test_shape() (gas: 51307)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 157.94ms (2.26ms CPU time)
+
+Ran 3 tests for test/ParameterControls.t.sol:AllowanceControlsTest
+[PASS] test_B4_overAllowance() (gas: 818567)
+[PASS] test_B5_contractBalanceSentinel() (gas: 733888)
+[PASS] test_exactBudgetSucceeds() (gas: 232212)
+Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 174.62ms (11.97ms CPU time)
+
+Ran 7 tests for test/Attribution.t.sol:AttributionTest
+[PASS] test_calldataLayout() (gas: 15808)
+[PASS] test_minimumOutput_isRouterRejection() (gas: 635840)
+[PASS] test_perHopFloor_isRouterRejection() (gas: 740064)
+[PASS] test_positive() (gas: 238610)
+[PASS] test_recipient_isRolesRejection() (gas: 585634)
+[PASS] test_shouldRevertTrue_hidesTheCause() (gas: 466360)
+[PASS] test_unrelatedFailure_isInconclusive() (gas: 365629)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 177.81ms (19.36ms CPU time)
+
+Ran 9 tests for test/ParameterControls.t.sol:ParameterControlsTest
+[PASS] test_B10_allowRevertFlag() (gas: 690731)
+[PASS] test_B11_floorBoundary() (gas: 1055773)
+[PASS] test_B2_recipientAliasMsgSender() (gas: 726860)
+[PASS] test_B3_recipientAliasRouter() (gas: 726813)
+[PASS] test_B6_minimumOutputOfOneIsAccepted() (gas: 228002)
+[PASS] test_B6_zeroMinimumOutput() (gas: 752089)
+[PASS] test_B7_unapprovedInputToken() (gas: 797987)
+[PASS] test_B8_otherFeeTier() (gas: 800506)
+[PASS] test_B9_payerIsNotTheSafe() (gas: 778783)
+Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 193.67ms (33.90ms CPU time)
+
+Ran 5 tests for test/PresetNoOverlap.t.sol:PresetSignedRelayTest
+[PASS] test_relayerAloneIsNotAuthorized() (gas: 35579)
+[PASS] test_signedByAStrangerIsNotAuthorized() (gas: 94770)
+[PASS] test_signedControlsRejectedLikeDirectCalls() (gas: 861562)
+[PASS] test_signedPositiveExecutesOnceWithinTheAllowance() (gas: 354216)
+[PASS] test_tamperedSignedCallIsNotAuthorized() (gas: 95819)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 203.21ms (14.47ms CPU time)
+
+Ran 9 tests for test/CallLevelControls.t.sol:CallLevelControlsTest
+[PASS] test_A1_alternateRouter() (gas: 336831)
+[PASS] test_A2_transfer() (gas: 152376)
+[PASS] test_A3_erc20Approve() (gas: 152377)
+[PASS] test_A4_permit2Approve() (gas: 152553)
+[PASS] test_A5_ethTransfer() (gas: 153166)
+[PASS] test_A6_wrongSelector() (gas: 154798)
+[PASS] test_A7_valueOnAllowedFunction() (gas: 159915)
+[PASS] test_A8_delegatecall() (gas: 160043)
+[PASS] test_positiveStillSucceeds() (gas: 234468)
+Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 198.18ms (16.94ms CPU time)
+
+Ran 1 test for test/Scaffold.t.sol:ScaffoldTest
+[PASS] test_forkIsBaseAtPinnedBlock() (gas: 4069)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 154.11ms (111.90µs CPU time)
+
+Ran 23 tests for test/Classifier.t.sol:ClassifierTest
+[PASS] testFuzz_neverReverts(bytes,bool,bytes4,uint8,bytes) (runs: 256, μ: 294794, ~: 291599)
+[PASS] testFuzz_randomBytesNeverPass(bytes,bool,uint8,uint8) (runs: 256, μ: 58980, ~: 58349)
+[PASS] test_differentError() (gas: 306431)
+[PASS] test_differential_broadRangeCannotEstablishRecipient() (gas: 2737906)
+[PASS] test_differential_calldataMustDifferOnlyInTheField() (gas: 711603)
+[PASS] test_differential_contextMustMatch() (gas: 599695)
+[PASS] test_differential_fieldsAddedInSix() (gas: 3778808)
+[PASS] test_differential_missingOrFailedBaseline() (gas: 129212)
+[PASS] test_differential_needsTheSupportedLayout() (gas: 122774)
+[PASS] test_differential_valid() (gas: 206385)
+[PASS] test_downstreamNeedsEvidence() (gas: 2032245)
+[PASS] test_errorStringAndPanic() (gas: 1558208)
+[PASS] test_executed() (gas: 170455)
+[PASS] test_expectedDownstreamError() (gas: 1027995)
+[PASS] test_expectedRolesError() (gas: 326532)
+[PASS] test_infrastructureFailure() (gas: 162954)
+[PASS] test_layersAreNotInterchangeable() (gas: 271874)
+[PASS] test_malformedDownstreamError() (gas: 583463)
+[PASS] test_malformedReturnData() (gas: 428339)
+[PASS] test_malformedRolesError() (gas: 344279)
+[PASS] test_membershipAndModuleAccess() (gas: 285683)
+[PASS] test_targetLevelStatusNeedsNoBaseline() (gas: 37332)
+[PASS] test_unknownAndEmptyReverts() (gas: 452859)
+Suite result: ok. 23 passed; 0 failed; 0 skipped; finished in 253.78ms (279.51ms CPU time)
+
+Ran 5 tests for test/DeployedContracts.t.sol:DeployedContractsTest
+[PASS] test_chainId() (gas: 3091)
+[PASS] test_codeExistsAtEveryAddress() (gas: 40073)
+[PASS] test_codehashesMatchRecorded() (gas: 22412)
+[PASS] test_poolIsWethUsdc500FromFactory() (gas: 15682)
+[PASS] test_sixControlAddresses() (gas: 11641)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 34.50ms (1.66ms CPU time)
+
+Ran 12 tests for test/StructuralControls.t.sol:StructuralControlsTest
+[PASS] test_C1_extraCommand() (gas: 480884)
+[PASS] test_C2_emptyInputs() (gas: 453537)
+[PASS] test_C3_oversizedInputs() (gas: 481842)
+[PASS] test_C4_emptyFloorArray() (gas: 477555)
+[PASS] test_C5_oversizedFloorArray() (gas: 479995)
+[PASS] test_C6_unapprovedOutputToken() (gas: 1313590)
+[PASS] test_C7_twoHopPath() (gas: 476146)
+[PASS] test_C8a_pathOffsetOutsideInput() (gas: 425552)
+[PASS] test_C8b_boundary() (gas: 1693535)
+[PASS] test_C8b_pathLengthBeyondData_reasonNotEstablished() (gas: 423230)
+[PASS] test_C8c_overlappingOffsets() (gas: 1260625)
+[PASS] test_C8d_inputOffsetOutsideCalldata() (gas: 425063)
+Suite result: ok. 12 passed; 0 failed; 0 skipped; finished in 179.26ms (39.46ms CPU time)
+
+Ran 2 tests for test/UniswapPreset.t.sol:UniswapPresetForkTest
+[PASS] test_rolesAcceptsDemoTree() (gas: 315172)
+[PASS] test_rolesAcceptsTreeForAnotherPair() (gas: 315223)
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 98.20ms (3.97ms CPU time)
+
+Ran 14 tests for test/UniswapPreset.t.sol:UniswapPresetTest
+[PASS] test_agentZeroOrRolesRejected() (gas: 8412)
+[PASS] test_demoFingerprint() (gas: 28024)
+[PASS] test_demoParamsEqualLiterals() (gas: 10320)
+[PASS] test_demoTreeEqualsLiteralShape() (gas: 51289)
+[PASS] test_expiryZeroRejected() (gas: 4800)
+[PASS] test_fingerprintCoversTheTreeOnly() (gas: 70807)
+[PASS] test_floorIsComparedAsGiven() (gas: 148754)
+[PASS] test_otherFeeAndInputChangeOnlyThePathNode() (gas: 51383)
+[PASS] test_otherPairChangesOnlyThePathNode() (gas: 52808)
+[PASS] test_ownerCallsEqualLiteralCalls() (gas: 44140)
+[PASS] test_pathLiteralIsWellFormed() (gas: 4289)
+[PASS] test_swapCalldataEqualsLiteral() (gas: 8085)
+[PASS] test_validateAcceptsDemoParams() (gas: 2418)
+[PASS] test_validateRejects() (gas: 103653)
+Suite result: ok. 14 passed; 0 failed; 0 skipped; finished in 2.61ms (2.31ms CPU time)
+
+Ran 6 tests for test/PresetNoOverlap.t.sol:PresetGrantedTest
+[PASS] test_eventTopicsAreInTheMastercopyCode() (gas: 4101469)
+[PASS] test_extraGrantIsVisible() (gas: 709191)
+[PASS] test_grantedComparisonDetectsADifferentTree() (gas: 694122)
+[PASS] test_grantedPermissionsEqualLiterals() (gas: 708134)
+[PASS] test_noAgentAccessDuringApplication() (gas: 683297)
+[PASS] test_preexistingGrantSurvives() (gas: 778958)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 256.79ms (20.97ms CPU time)
+
+Ran 5 tests for test/PresetNoOverlap.t.sol:PresetAllowanceTest
+[PASS] testFuzz_amountAboveAllowanceRejected(uint256) (runs: 256, μ: 742088, ~: 741800)
+[PASS] testFuzz_amountWithinAllowanceConsumesExactly(uint256) (runs: 256, μ: 294966, ~: 294990)
+[PASS] test_allowanceExhaustedThenOneWei() (gas: 517053)
+[PASS] test_amountZero() (gas: 266758)
+[PASS] test_ownerRefillRestoresTheBudget() (gas: 650142)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 1.69s (2.06s CPU time)
+
+Ran 18 tests for test/PresetNoOverlap.t.sol:PresetEffectiveTest
+[PASS] testFuzz_floorBelowOwnerFloorRejected(uint256) (runs: 256, μ: 826210, ~: 825964)
+[PASS] testFuzz_otherCommandRejected(uint8) (runs: 256, μ: 685995, ~: 685995)
+[PASS] testFuzz_otherFeeRejected(uint24) (runs: 256, μ: 797788, ~: 797812)
+[PASS] testFuzz_otherInputTokenRejected(address) (runs: 256, μ: 794849, ~: 795403)
+[PASS] testFuzz_otherOutputTokenRejected(address) (runs: 256, μ: 206085, ~: 206085)
+[PASS] testFuzz_otherSelectorRejected(bytes4,bytes) (runs: 256, μ: 155883, ~: 155878)
+[PASS] testFuzz_otherTargetRejected(address,bool,bytes) (runs: 256, μ: 156451, ~: 159018)
+[PASS] testFuzz_recipientNotSafeRejected(address) (runs: 256, μ: 728240, ~: 728250)
+[PASS] test_afterPermit2ExpiryTheSwapFailsDownstream() (gas: 309972)
+[PASS] test_approvalFamilyRejected() (gas: 1372648)
+[PASS] test_emptyCalldataRejected() (gas: 155018)
+[PASS] test_everyNonZeroCommandRejected() (gas: 37187526)
+[PASS] test_feeBoundaries() (gas: 3188576)
+[PASS] test_reapplyRewritesTheSameGrantsAndRestoresTheBudget() (gas: 884932)
+[PASS] test_refillOnPresetStateNeedsTheApprovalsToo() (gas: 1002823)
+[PASS] test_routerEntryPointsRejected() (gas: 432282)
+[PASS] test_safeAndRolesTargetsRejected() (gas: 549924)
+[PASS] test_shortCalldataDoesNotExecute() (gas: 422058)
+Suite result: ok. 18 passed; 0 failed; 0 skipped; finished in 4.48s (9.55s CPU time)
+
+Ran 20 test suites in 5.10s (9.92s CPU time): 143 tests passed, 0 failed, 0 skipped (143 total tests)

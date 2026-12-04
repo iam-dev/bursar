@@ -19,9 +19,10 @@ input token for the output token on one fee tier, through the Universal Router, 
 - the total input stays within an allowance the owner set,
 - each swap states a price floor at or above the one the owner set.
 
-Nothing else: no other contract, no other router function, no second command in the same call, no
-ETH value, no delegatecall. The agent cannot create or widen token approvals; the Safe's owner
-makes them.
+Through this role, and given the preconditions below, nothing else: no other contract, no other
+router function, no second command in the same call, no ETH value, no delegatecall. In the tests
+the agent could not create or widen token approvals through the role; the Safe's owner makes them.
+This describes one role. It says nothing about other roles, modules or owners of the same Safe.
 
 ## Parameters
 
@@ -146,28 +147,34 @@ only the WETH to USDC role has execution-test evidence.
   example an agent that moves the pool price around its own swap).
 - The floor is not slippage protection and does not follow the market. `amountOutMin > 0` adds no
   price bound.
-- With the demonstration values, authorized input is 0.05 WETH in total and the lowest authorized
-  proceeds for all of it are 50 USDC.
+- Arithmetic from the demonstration values, not a tested result: authorized input is 0.05 WETH in
+  total, and the floor of 1,000 USDC per WETH applied to all of it is 50 USDC. This is the floor
+  the conditions state, not a bound on what a trade can cost.
 
 **Spending and replenishing.**
 
 - The allowance is one-off: no periodic refill. Periodic refill is not part of this preset (#8
   tests the allowance mechanics separately).
 - Swaps consume the Roles allowance and both approvals. After the budget is spent, a new allowance
-  alone does not restore spending: the swap is allowed by Roles and fails downstream for the
-  missing approvals (`test_refillOnPresetStateNeedsTheApprovalsToo`). Calls 0 to 2, or all six,
+  alone does not restore spending: the swap is allowed by Roles and fails downstream in Permit2
+  with `InsufficientAllowance` (`test_refillOnPresetStateNeedsTheApprovalsToo`). Calls 0 to 2, or all six,
   are needed again. Applying all six again resets the allowance to the budget.
-- The Permit2 approval has an expiry set by the owner. After it, the swap fails downstream.
+- The Permit2 approval has an expiry set by the owner. After it, Roles still allows the swap and
+  it fails downstream in Permit2 with `AllowanceExpired`
+  (`test_afterPermit2ExpiryTheSwapFailsDownstream`). `ownerCalls` rejects an expiry of zero only;
+  a past or short expiry is the owner's responsibility.
 
 **Encodings.**
 
 - Roles does not check the length word of `inputs[0]` or data after the end of the calldata. The
-  permitted swap therefore has more than one accepted encoding. In the review's tests every
-  accepted variant was the same swap or failed inside with nothing changed; no case was found in
-  which Roles and the router read different values.
+  permitted swap therefore has more than one accepted encoding. The security review (7.4r)
+  reported that in its own scratch tests every accepted variant was the same swap or failed
+  inside with nothing changed, and that it found no case in which Roles and the router read
+  different values. **Those tests are not in the repository and cannot be rerun from it**; the
+  committed evidence for malformed encodings is #6 group C only.
 - Calldata of one to three bytes is stopped by Roles with `FunctionSignatureTooShort`, and a
-  malformed nested length by a revert without data (#6, C8b). Bursar reports those as
-  inconclusive, not as expected rejections.
+  malformed nested length by a revert without data (#6, C8b). Bursar's classifier returns
+  inconclusive for both, not an expected rejection (`test_shortCalldataDoesNotExecute`; #6 C8b).
 - A zero input amount is allowed by Roles and fails in the pool.
 
 **Other ways to submit the agent's call.** Roles accepts a call sent by the agent, and also a call
@@ -177,6 +184,8 @@ use per signature (`PresetSignedRelayTest`).
 
 **Scope of the evidence.**
 
+- Only WETH as the input token was executed. A `tokenIn` whose `approve` returns no boolean, takes
+  a fee on transfer or rebases is outside the supported pair and was not tested.
 - One router version, single hop, exact input, one direction per role, Base, a local fork at one
   block. The tests sample inputs by fuzzing next to fixed boundary cases; that is evidence, not a
   proof that no input passes.

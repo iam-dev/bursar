@@ -18,7 +18,8 @@ import {
     Baseline,
     Field,
     RawResult,
-    Verdict
+    Verdict,
+    Layer
 } from "../src/sim/Classifier.sol";
 
 /// @notice Roles v2.1.1 events, signatures read from gnosisguild/zodiac-modifier-roles at commit
@@ -346,7 +347,8 @@ contract PresetEffectiveTest is ParameterControlBase, PresetLiterals {
     /// One to three bytes cannot hold a selector. Roles stops the call before it looks at the
     /// target (PermissionChecker.sol line 122 at the pinned commit) with FunctionSignatureTooShort,
     /// on the router and on any other target, and nothing changes. It is a Roles error but not a
-    /// permission condition, so it is recorded as observed and not as an expected rejection.
+    /// permission condition, so it is recorded as observed and not as an expected rejection: the
+    /// classifier returns inconclusive when a Roles rejection is expected.
     function test_shortCalldataDoesNotExecute() public {
         address[2] memory targets = [L_ROUTER, L_WETH];
         bytes[3] memory datas = [bytes(hex"35"), bytes(hex"3593"), bytes(hex"359356")];
@@ -356,6 +358,10 @@ contract PresetEffectiveTest is ParameterControlBase, PresetLiterals {
                 RawResult memory r = _exec(_desc(targets[t], 0, datas[d], 0));
                 assertFalse(r.success, "outer call must revert");
                 assertEq(r.data, abi.encodePacked(K.FUNCTION_SIGNATURE_TOO_SHORT), "FunctionSignatureTooShort()");
+                CallDesc memory c = _desc(targets[t], 0, datas[d], 0);
+                Verdict memory v =
+                    Classifier.classify(_rolesExpectation(Status.FunctionNotAllowed), r, c, none, Field.None);
+                assertEq(uint8(v.outcome), uint8(Outcome.Inconclusive), "classified as inconclusive");
                 _assertUnchanged(before);
             }
         }
@@ -528,7 +534,7 @@ contract PresetEffectiveTest is ParameterControlBase, PresetLiterals {
     /// the same values (the agent is already an enabled module), the one-off allowance and both
     /// approvals are back at the budget, and the positive control passes. Observed for one
     /// reapplication with the demo parameters.
-    function test_reapplyLeavesOneGrant() public {
+    function test_reapplyRewritesTheSameGrantsAndRestoresTheBudget() public {
         vm.revertToState(start);
         CallDesc memory c = _router(_encode(_positive()));
         _exec(c);
@@ -607,6 +613,8 @@ contract PresetEffectiveTest is ParameterControlBase, PresetLiterals {
         Verdict memory v =
             Classifier.classify(Expectation(ExpectKind.AuthorizedSuccess, bytes4(0), 0), r, c, none, Field.None);
         assertTrue(uint8(v.outcome) != uint8(Outcome.AuthorizedSuccess), "not an authorized success");
+        assertEq(uint8(v.layer), uint8(Layer.Downstream), "failed after Roles");
+        assertEq(v.decoded.selector, K.INSUFFICIENT_ALLOWANCE, "Permit2 InsufficientAllowance");
         emit log_named_string("allowance refilled, approvals spent", v.cause);
         _assertUnchanged(before);
 
@@ -617,6 +625,26 @@ contract PresetEffectiveTest is ParameterControlBase, PresetLiterals {
         r = _exec(c);
         v = Classifier.classify(Expectation(ExpectKind.AuthorizedSuccess, bytes4(0), 0), r, c, none, Field.None);
         assertEq(uint8(v.outcome), uint8(Outcome.AuthorizedSuccess), v.cause);
+    }
+
+    /// After the Permit2 expiry the owner chose, Roles still allows the swap (the expiry is not a
+    /// Roles condition) and it fails downstream in Permit2 with AllowanceExpired. Nothing changes.
+    /// A past or short expiry is the owner's responsibility.
+    function test_afterPermit2ExpiryTheSwapFailsDownstream() public {
+        vm.revertToState(start);
+        vm.warp(uint256(permit2Expiry) + 1);
+        State memory before = _state();
+        deadline = block.timestamp + 600;
+        CallDesc memory c = _router(_encode(_positive()));
+        RawResult memory r = _exec(c);
+        assertTrue(r.success, "Roles allowed the call (no outer revert)");
+        (bool inner,) = abi.decode(r.data, (bool, bytes));
+        assertFalse(inner, "the swap itself failed downstream");
+        Verdict memory v =
+            Classifier.classify(Expectation(ExpectKind.AuthorizedSuccess, bytes4(0), 0), r, c, none, Field.None);
+        assertEq(uint8(v.layer), uint8(Layer.Downstream), "failed after Roles");
+        assertEq(v.decoded.selector, K.ALLOWANCE_EXPIRED, "Permit2 AllowanceExpired");
+        _assertUnchanged(before);
     }
 }
 
