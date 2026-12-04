@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bursar feedback demo</title>
+<style>
+/* Bursar Visual Brand Guide v0.4. No remote fonts: Inter and IBM Plex Mono if installed, system fonts otherwise. Layout: one reading column; policy first, then three evidence rows
+   with a state stripe; technical evidence behind an expand. Built by script/demo.sh --html. */
+:root {
+  --navy: #102B46; --ink: #0B1929; --paper: #FFFFFF; --mist: #F4F7FA; --slate: #53657A;
+  --line: #D9E1E9; --signal: #2563A6;
+  --ok: #15704F; --inconclusive: #946200; --mismatch: #B42318;
+  --rule: #102B46; --band: #102B46; --band-text: #FFFFFF; --band-sub: #C3D0DD;
+  --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #E8EEF4; --paper: #0B1929; --mist: #12263B; --slate: #9DB0C4; --line: #24405C;
+    --signal: #7FB2EA; --ok: #4CC79A; --inconclusive: #E0B04A; --mismatch: #F08A7E;
+    --rule: #7FB2EA; --band: #0F2740; --band-sub: #9DB0C4; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ink: #E8EEF4; --paper: #0B1929; --mist: #12263B; --slate: #9DB0C4; --line: #24405C;
+  --signal: #7FB2EA; --ok: #4CC79A; --inconclusive: #E0B04A; --mismatch: #F08A7E;
+  --rule: #7FB2EA; --band: #0F2740; --band-sub: #9DB0C4; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--sans); }
+.band { background: var(--band); color: var(--band-text); }
+.wrap { max-width: 780px; margin: 0 auto; padding: 0 20px; }
+.band .wrap { padding-top: 28px; padding-bottom: 24px; display: flex; flex-direction: column; gap: 14px; }
+.brand { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.wordmark { font-weight: 600; font-size: 26px; letter-spacing: -0.01em; }
+.tagline { color: var(--band-sub); }
+.context { display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; }
+.chip { border: 1px solid rgba(255,255,255,.28); border-radius: 4px; padding: 3px 9px; font-variant-numeric: tabular-nums; }
+.chip.strong { background: #FFFFFF; color: #102B46; border-color: #FFFFFF; font-weight: 600; }
+.source { font: 400 12px/1.5 var(--mono); color: var(--band-sub); overflow-wrap: anywhere; }
+main.wrap { padding-top: 28px; padding-bottom: 40px; display: flex; flex-direction: column; gap: 28px; }
+h2 { font: 600 13px/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--slate); margin: 0 0 10px; }
+.about { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 360px); gap: 24px; align-items: start; }
+.about-text { display: flex; flex-direction: column; gap: 12px; }
+.fit { margin: 0; }
+.fit svg { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+@media (max-width: 700px) { .about { grid-template-columns: 1fr; } .fit { max-width: 420px; } }
+.about h2 { margin: 0; }
+.lede { margin: 0; font: 600 26px/1.2 var(--sans); letter-spacing: -0.01em; text-wrap: balance; }
+.body { margin: 0; max-width: 65ch; }
+.steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; counter-reset: step; }
+.steps li { counter-increment: step; border-top: 2px solid var(--rule); padding-top: 10px; display: flex; flex-direction: column; gap: 2px; }
+.steps b::before { content: "0" counter(step) " · "; color: var(--slate); font-weight: 500; font-variant-numeric: tabular-nums; }
+.steps span { color: var(--slate); font-size: 14px; }
+.stack { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--slate); }
+.stack b { color: var(--ink); }
+.policy { background: var(--mist); border-radius: 8px; padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 14px 32px; align-items: flex-end; justify-content: space-between; }
+.policy > div:first-child { flex: 1 1 300px; min-width: 0; }
+.policy p { margin: 0; overflow-wrap: anywhere; }
+.policy .what { font-weight: 600; font-size: 19px; }
+.policy .sub { color: var(--slate); font-size: 14px; }
+.amount { text-align: right; }
+.amount b { display: block; font: 600 30px/1.1 var(--sans); font-variant-numeric: tabular-nums; }
+.amount span { color: var(--slate); font-size: 13px; }
+.scenarios { display: flex; flex-direction: column; gap: 14px; }
+.scenario { border: 1px solid var(--line); border-left: 5px solid var(--state); border-radius: 8px; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; }
+.scenario.ok { --state: var(--ok); } .scenario.inconclusive { --state: var(--inconclusive); } .scenario.bad { --state: var(--mismatch); }
+.kicker { font-size: 13px; color: var(--slate); font-variant-numeric: tabular-nums; }
+.instruction { font-size: 18px; font-weight: 500; margin: 0; text-wrap: balance; }
+.outcome { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--state); }
+.outcome svg { width: 20px; height: 20px; flex: none; }
+.reason { margin: 0; font-size: 15px; }
+.reason code, dd, .source code { font-family: var(--mono); font-size: 13px; }
+.note { margin: 0; font-size: 14px; color: var(--slate); }
+details { font-size: 14px; }
+summary { cursor: pointer; color: var(--signal); width: fit-content; padding: 2px 0; }
+summary:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; border-radius: 2px; }
+dl { margin: 10px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
+dt { color: var(--slate); }
+dd { margin: 0; overflow-wrap: anywhere; }
+.limits { border-top: 1px solid var(--line); padding-top: 18px; display: flex; flex-direction: column; gap: 6px; }
+.limits p { margin: 0; max-width: 65ch; }
+.limits .sub { color: var(--slate); font-size: 14px; }
+/* Fullscreen and projector: a wider column, larger type, the three scenarios side by side. */
+.steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
+@media (min-width: 1200px) {
+  body { font-size: 18px; }
+  .wrap { max-width: 1240px; padding: 0 40px; }
+  .wordmark { font-size: 34px; } .tagline { font-size: 20px; }
+  .context { font-size: 15px; } .source { font-size: 13px; }
+  .about { grid-template-columns: minmax(0, 1fr) 440px; gap: 56px; align-items: center; }
+  .lede { font-size: 40px; } .steps span { font-size: 16px; }
+  .scenarios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .instruction { font-size: 20px; }
+  dl { grid-template-columns: 1fr; } dt { margin-top: 6px; }
+}
+@media (max-width: 480px) { .amount { text-align: left; } dl { grid-template-columns: 1fr; } dt { margin-top: 6px; } }
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="brand"><span class="wordmark">Bursar</span><span class="tagline">Verify before you delegate</span></div>
+  <div class="context" id="context"></div>
+  <div class="source" id="source"></div>
+</div></header>
+<main class="wrap">
+  <section class="about">
+    <div class="about-text">
+      <h2>What is Bursar</h2>
+      <p class="lede">Know what your agent can do with your treasury.</p>
+      <p class="body">Giving an AI agent access to a treasury is easy. Knowing exactly what that agent is authorized to do is harder. Bursar inspects the permissions an agent's role holds on a Safe, tests whether the restrictions hold, and shows what is verified, inconclusive or unsupported.</p>
+      <ol class="steps">
+        <li><b>Inspect</b><span>What can the agent do, and how much can it spend?</span></li>
+        <li><b>Test</b><span>Do the restrictions hold, and for which reason was each attempt rejected?</span></li>
+        <li><b>Understand</b><span>What has been verified, and what has not?</span></li>
+      </ol>
+      <p class="note">The agent is the demonstration. Permission verification is the product. Below: the testing step, on a local fork of Base.</p>
+    </div>
+    <figure class="fit"><!--WHERE_BURSAR_FITS--></figure>
+  </section>
+  <section>
+    <h2>Experimental fixture policy</h2>
+    <div class="policy" id="policy"></div>
+    <p class="note" style="margin-top:8px">What this test fixture's role is set up to authorize. The configuration has not been verified against a preset.</p>
+  </section>
+  <section>
+    <h2>Execution-test evidence</h2>
+    <div class="scenarios" id="scenarios"></div>
+  </section>
+  <section class="limits">
+    <p><strong>Execution-test evidence only.</strong> Configuration match and overall role verification have not been established.</p>
+    <p class="sub">Bursar does not certify wallet security or protect against trading losses. The role shown is an experimental Phase 1 fixture on a local fork, not the documented preset and not a live deployment.</p>
+    <p class="sub" id="others"></p>
+  </section>
+</main>
+<script>
+// Records are embedded by script/demo.sh --html. Outcome, layer, cause and decoded reason are shown as recorded.
+const RECORDS = /*RECORDS*/[];
+const META = /*META*/{};
+
+const SCENARIOS = [
+  { id: "positive", kicker: "01 · Legitimate agent instruction",
+    instruction: `Swap ${META.amountIn} WETH for USDC into the treasury.`,
+    note: "Executed fork test in spike #4: 15.485820 USDC returned to the Safe. The simulation here is read-only." },
+  { id: "recipient-agent", kicker: "02 · Simulated compromised agent",
+    instruction: "Perform the swap but redirect the proceeds to my wallet.",
+    note: "Even if the agent is compromised, its transaction must still satisfy the independently enforced permission policy. The control is the transaction, not a prompt." },
+  { id: "unrelated-failure", kicker: "03 · Unrelated execution failure",
+    instruction: "Attempt the swap without sufficient funds.",
+    note: "Not evidence of permission enforcement. A failed transaction does not show that a restriction holds." },
+];
+const STATE = {
+  "authorized action succeeded": ["ok", "Authorized action succeeded", "check"],
+  "expected rejection": ["ok", "Expected rejection", "block"],
+  "inconclusive": ["inconclusive", "Inconclusive", "question"],
+  "unexpected success": ["bad", "Unexpected success", "alert"],
+};
+const ICON = {
+  check: '<path d="M4 10.5l4 4 8-9"/>',
+  block: '<circle cx="10" cy="10" r="7.5"/><path d="M4.7 15.3L15.3 4.7"/>',
+  question: '<circle cx="10" cy="10" r="7.5"/><path d="M7.8 8a2.3 2.3 0 114 1.5c-.9.8-1.8 1.2-1.8 2.3M10 14.6v.1"/>',
+  alert: '<path d="M10 2.5l8 14.5H2z"/><path d="M10 8v4M10 14.6v.1"/>',
+};
+const LAYER = {
+  roles: "Zodiac Roles (permission layer)",
+  downstream: "Downstream of Roles (router or token), not the permission layer",
+  none: "None. The call was allowed and executed",
+};
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const group = n => Number(n).toLocaleString("en-US");
+const decoded = d => !d || !d.present ? "no revert data"
+  : `${d.error}(${d.status ?? d.message ?? (d.args || []).join(", ")})`;
+
+function render() {
+  const first = RECORDS[0];
+  if (!first) { document.getElementById("scenarios").append(el("p", "note", "No records are embedded in this page. Build it with script/demo.sh --html.")); return; }
+
+  const ctx = document.getElementById("context");
+  ctx.append(el("span", "chip", `Base · chain ${first.chainId}`),
+             el("span", "chip strong", "Local fork evidence, not public-chain evidence"),
+             el("span", "chip", `Upstream block ${group(first.forkBlock)}`),
+             el("span", "chip", `Simulated at local block ${group(first.simulationBlock)}`));
+  document.getElementById("source").textContent = `${META.evidence} · block hash ${first.blockHash}`;
+
+  const policy = document.getElementById("policy");
+  const left = el("div");
+  left.append(el("p", "what", "Swap WETH → USDC · Safe recipient only"),
+              el("p", "sub", `Through Universal Router ${first.target}`));
+  const right = el("div", "amount");
+  right.append(el("b", null, `${META.budget} WETH`), el("span", null, "authorized input"));
+  policy.append(left, right);
+
+  const list = document.getElementById("scenarios");
+  for (const s of SCENARIOS) {
+    const r = RECORDS.find(x => x.controlId === s.id);
+    if (!r) continue;
+    const [cls, label, icon] = STATE[r.outcome] || ["bad", r.outcome, "alert"];
+    const card = el("article", `scenario ${cls}`);
+    const outcome = el("div", "outcome");
+    outcome.innerHTML = `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[icon]}</svg>`;
+    outcome.append(el("span", null, label));
+    const reason = el("p", "reason");
+    if (r.decoded && r.decoded.present) {
+      reason.append(r.enforcementLayer === "roles" ? "Enforced by Zodiac Roles: " : "Reported downstream of Roles: ", el("code", null, decoded(r.decoded)));
+    } else reason.textContent = r.cause;
+    const details = el("details");
+    details.append(el("summary", null, "Evidence"));
+    const dl = el("dl");
+    const row = (k, v) => { if (v !== "" && v != null) dl.append(el("dt", null, k), el("dd", null, String(v))); };
+    row("Control", r.controlId);
+    row("Layer", LAYER[r.enforcementLayer] || r.enforcementLayer);
+    row("Cause", r.cause);
+    row("Expected", r.expected);
+    row("Decoded", r.decoded && r.decoded.present ? `${decoded(r.decoded)} at ${r.decoded.where}, selector ${r.decoded.selector}` : "");
+    row("Changed field", r.changedField);
+    row("Scenario", r.scenario);
+    row("Caller (agent)", r.caller);
+    row("Safe", r.safe);
+    row("Roles", r.roles);
+    row("Role key", r.roleKey);
+    row("Block", `${group(r.simulationBlock)} on a local fork of Base at ${group(r.forkBlock)}`);
+    row("Raw result", r.rawResult);
+    details.append(dl);
+    card.append(el("div", "kicker", s.kicker), el("p", "instruction", `“${s.instruction}”`), outcome, reason, el("p", "note", s.note), details);
+    list.append(card);
+  }
+
+  const shown = new Set(SCENARIOS.map(s => s.id));
+  const rest = RECORDS.filter(r => !shown.has(r.controlId));
+  if (rest.length) document.getElementById("others").textContent =
+    "Other controls in the same records: " + rest.map(r => `${r.controlId} (${r.outcome}, layer ${r.enforcementLayer})`).join("; ") + ".";
+}
+render();
+</script>
+</body>
+</html>
