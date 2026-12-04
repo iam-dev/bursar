@@ -266,6 +266,32 @@ the builder is told in the result document.
 | 8.6 | Mechanics document | `docs/presets/allowance-mechanics.md`: the nine statements as confirmed or corrected, each naming its test; a worked example with the 8.2 numbers; the four quantities of amendment D kept apart (refill amount, effective spendable balance, accumulation cap, lifetime spending), including that `refill = 0` with `period > 0` gives no continuing credit and that an owner reset replaces the remaining balance (it can lower it); how this relates to the preset (one-off; approvals capped at the budget are a second, separate cap, see `test_refillOnPresetStateNeedsTheApprovalsToo`); limits. The preset document links to it | file review; every test name in it exists (`grep`) |
 | 8.7 | Result, review, mirroring | `docs/spikes/08-allowance-fuzz.md` maps each "done when" clause and the additional criterion to tests; `08-testrun.txt` from `forge fmt --check && forge clean && forge test` with the tested commit, recorded with the fixed seed and run count of amendment E; one whole-branch review by a fresh agent told to concentrate on the model's correctness and independence, the cumulative bound, cross-role isolation and whether any fuzz assertion can pass vacuously; findings fixed or listed; checklist on issue #8 and the Notion task; `AI-USE.md`; pull request opened. Acceptance and merge are the builder's | the clean command; `script/simulate.sh`; `script/signed-controls.sh` (outcomes unchanged) |
 
+## As built (reconciled at 8.7)
+
+The plan above is left as approved. What was built differs from it in names and file layout only;
+no test in the plan was dropped.
+
+| Plan | As built | Why |
+| --- | --- | --- |
+| `AllowanceModelTest` in `test/AllowanceBoundaries.t.sol` | `test/AllowanceModel.t.sol` | the model tests need no fork; a file of their own keeps that visible |
+| `AllowanceBase` in `test/AllowanceBoundaries.t.sol` | `test/utils/AllowanceBase.sol` | shared by three test files |
+| `Model` with `grid0` and `ticked` | `Model` with `moment` (the latest refill moment applied), plus `copy` | one field carries the same information |
+| `_stored()` returning a `Model` | `_storedFor(key)` returning the five encoded fields, `_assertStored(balance, timestamp)` | records of two keys are compared byte for byte in 8.5 |
+| model tests listed in 8.1 | those nine, plus `test_model_refillZeroNeverRefills`, `test_model_spendAboveEffectiveChangesNothing`, `test_model_pastTimestampGrantsElapsedMoments` | |
+| 8.2 list | as listed, plus `test_setAllowanceNormalisesZeroCapAndZeroTimestamp`, `test_refillIsCutAtTheCap`, `test_refillZeroGivesNoContinuingCredit` (condition X1), `test_pastTimestampGrantsElapsedIntervals`, `test_futureTimestampDelaysTheFirstRefill` | |
+| `test_futureTimestampIsObserved` | `test_futureTimestampDelaysTheFirstRefill` | the behaviour was established, so the name states it |
+| 8.3 list | as listed, plus `test_zeroAmountAtRefillMomentIsObserved`, `test_refillOverflowIsObserved` | review focus 1 and 3 |
+| 8.4: runs without a successful spend discarded with `vm.assume` | no `vm.assume` anywhere; all-rejection runs are kept, `testFuzz_sequenceWithOwnerRefills` begins with a constructed owner set and spend, and `test_scriptedSixtyStepSequence` asserts that every outcome occurs | condition X3 |
+| 8.4: exact probe every third step | as planned, with three cases: effective allowance zero, no exact probe (counted as "not applicable"); inside the viable swap range (1e12 wei to 1 WETH), the exact amount must execute; outside it, the exact amount must not be rejected by Roles, and a downstream failure is not counted as enforcement. One wei more must be rejected in every case | condition X2 |
+| `test_exhaustingOneRoleLeavesTheOther` | `test_exhaustingRoleALeavesRoleB`, `test_exhaustingRoleBLeavesRoleA` | one direction per test |
+| `test_roleKeyOfARoleTheAgentLacksRejected` | `test_roleKeyTheAgentDoesNotHoldRejected` | |
+| 8.5 list | as listed, plus `test_secondPresetOverwritesTheSharedApprovals`, `test_sharedResourcesCoverBothRoles` (condition X4), `test_oneWeiOverEachBudget` | |
+| review focus 3: "8.4 excludes zero from its spend steps" | as planned; zero is pinned separately in `test_zeroAmountAtRefillMomentIsObserved` | |
+
+One observation changed an expectation in 8.5: an exhausted role called with the other role's
+path is reported by Roles as `AllowanceExceeded`, not `ParameterNotAllowed` (the amount node comes
+before the path node). The path tests therefore run with allowance left.
+
 ## Review focus
 
 Conditions the "done when" does not name that are most likely to matter; each has its test in the
