@@ -231,4 +231,96 @@ contract AllowanceBoundariesTest is AllowanceBase {
         _assertSpent(REFILL);
         _assertStored(0, t0 + 2 * DAY);
     }
+
+    // ----- 8.3 failed and rejected executions -----
+
+    function test_failedExecutionConsumesNothing() public {
+        _assertFailedInside(0.01 ether);
+        _assertStored(BAL, t0);
+        _assertSpent(BAL); // nothing was lost
+        _assertExceeded(1); // and nothing was credited
+    }
+
+    /// Review focus 5: a failure right after a refill moment stores the refill and the new
+    /// timestamp, consumes nothing, and a spend in the same second gets the refill once.
+    function test_failedExecutionAfterRefillMomentStoresTheAccrual() public {
+        _assertSpent(BAL);
+        vm.warp(t0 + DAY + 7);
+        _assertFailedInside(0.01 ether);
+        _assertStored(REFILL, t0 + DAY);
+        _assertExceeded(uint256(REFILL) + 1);
+        _assertSpent(REFILL);
+        _assertExceeded(1);
+    }
+
+    function test_shouldRevertTrueRevertsEverything() public {
+        _assertSpent(BAL);
+        vm.warp(t0 + DAY);
+        bytes memory rec = _storedFor(L_ALLOWANCE_KEY);
+        State memory b = _state();
+        bytes memory data = _swapCall(0.01 ether, 1 << 255).data;
+        vm.prank(agent);
+        (bool ok, bytes memory ret) = address(roles)
+            .call(abi.encodeCall(IRoles.execTransactionWithRole, (L_ROUTER, 0, data, 0, L_ROLE_KEY, true)));
+        assertFalse(ok);
+        assertEq(ret, abi.encodeWithSignature("ModuleTransactionFailed()"));
+        _assertUnchanged(b);
+        assertEq(_storedFor(L_ALLOWANCE_KEY), rec, "not even the timestamp moved");
+    }
+
+    function test_rejectedCallStoresNothing() public {
+        _assertSpent(BAL);
+        vm.warp(t0 + DAY);
+        _assertExceeded(uint256(REFILL) + 1); // asserts the whole record, timestamp included
+        _assertStored(0, t0);
+    }
+
+    function test_failThenSucceedRepeated() public {
+        uint256 before = _state().safeWeth;
+        for (uint256 i = 0; i < 10; i++) {
+            _assertFailedInside(0.003 ether);
+            _assertSpent(0.003 ether);
+        }
+        assertEq(before - _state().safeWeth, BAL, "ten successes of 0.003");
+        _assertStored(0, t0);
+        _assertExceeded(1);
+    }
+
+    /// Review focus 3, observed and pinned: a zero amount is allowed by Roles whatever the
+    /// allowance and fails in the pool. It uses the allowance with zero consumption, so it stores
+    /// the refills like any other allowed call. It moves nothing.
+    function test_zeroAmountAtRefillMomentIsObserved() public {
+        _assertSpent(BAL);
+        vm.warp(t0 + DAY);
+        State memory b = _state();
+        assertEq(_spend(0), FAILED, "zero amount: allowed, fails downstream");
+        _assertStored(REFILL, t0 + DAY);
+        State memory a = _state();
+        a.rolesAllowance = b.rolesAllowance;
+        assertEq(keccak256(abi.encode(a)), keccak256(abi.encode(b)), "nothing moved");
+        _assertExceeded(uint256(REFILL) + 1);
+        _assertSpent(REFILL);
+    }
+
+    /// Review focus 1, observed and pinned: with a refill amount so large that refill x elapsed
+    /// intervals does not fit in 128 bits, every call that uses the allowance reverts with an
+    /// arithmetic panic. The agent is locked out until the owner sets the allowance again; no
+    /// WETH moves. A denial, not extra spending. It is not an AllowanceExceeded rejection.
+    function test_refillOverflowIsObserved() public {
+        _setAllowance(0, 0, type(uint128).max, 1, 0);
+        _assertExceeded(1); // before the first refill moment: an ordinary rejection
+        vm.warp(t0 + 1);
+        _assertSpent(0.01 ether); // one interval fits
+        _setAllowance(0, 0, type(uint128).max, 1, 0);
+        vm.warp(_now() + 2);
+        State memory b = _state();
+        bytes memory rec = _storedFor(L_ALLOWANCE_KEY);
+        RawResult memory r = _exec(_swapCall(0.01 ether, 1));
+        assertFalse(r.success, "outer call reverts");
+        assertEq(r.data, abi.encodeWithSignature("Panic(uint256)", uint256(0x11)), "arithmetic overflow panic");
+        _assertUnchanged(b);
+        assertEq(_storedFor(L_ALLOWANCE_KEY), rec);
+        _setAllowance(0.01 ether, 0, 0, 0, 0); // the owner can always replace the record
+        _assertSpent(0.01 ether);
+    }
 }
