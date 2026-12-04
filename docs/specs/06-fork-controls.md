@@ -1,6 +1,7 @@
 # Spec #6: fork tests, positive and negative controls
 
-Fri 4 December 2026, Claude Code. **Awaiting builder approval; no implementation before it.**
+Fri 4 December 2026, Claude Code. **Approved by the builder on 4 December with the amendments in
+"Builder amendments" below**, which take precedence over the text above them.
 Issue [#6](https://github.com/iam-dev/bursar/issues/6), Notion task "Fork tests: positive and
 negative controls" (P0, execution order 10). Branch `task/6-fork-controls`, from `main` after #4,
 #5 and #28.
@@ -99,17 +100,45 @@ For C8 no error is predicted in advance: the #4 source review found that Roles m
 that the router rejects. The requirement is that no variant executes a swap. If one executes, that
 is an unexpected success, the test fails, and work stops for the builder.
 
-## Decisions for the builder
+## Builder amendments (4 December, on approval)
 
-1. **Group C labelling.** Structural rejections are tested and shown to be rejected by Roles with
-   unchanged state, but Bursar's classifier reports them as inconclusive because the cause cannot
-   be tied to one field. Recommendation: accept this for the Phase 1 gate and state it in the spike
-   result; do not widen the differential rule tonight.
-2. **Classifier change.** Group B adds four fields to `Field` and `SwapLayout` (core code from #5,
-   with its unit tests extended). Recommendation: approve; without it B4 to B10 would be
-   inconclusive.
-3. **Token for B7 and C6.** Recommendation: cbBTC on Base, address and code checked at the pinned
-   block in 6.1; any other deployed ERC-20 serves equally.
+The three decisions are taken: structural controls may stay inconclusive in the classifier (1), the
+four fixed fields are approved (2), cbBTC (`0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf`) and
+SwapRouter02 are approved, with their code checked at the pinned block (3).
+
+1. **Established rejection versus unexplained failure (group C).** A structural control counts for
+   its Phase 1 criterion only when the fork test itself establishes the reason: the outer call
+   reverted with a decoded Roles error. Bursar's classifier still reports it as inconclusive. A
+   control that fails downstream of Roles (router, token, Permit2), or with unknown data, is
+   recorded as "not rejected by Roles": it does not satisfy "reverts for the right reason" and is
+   listed as open. The Phase 1 criteria are not weakened.
+2. **Semantic mutations (group B).** Each control is built by a typed builder (token, fee, payer
+   flag, command byte), not by writing bytes. The test then decodes the mutated calldata and
+   asserts that the intended component changed and every other component of the same word did not
+   (for the path: input token, fee and the leading bytes of the output token separately). No
+   arbitrary byte ranges in the classifier.
+3. **Output token (C6)** uses the typed path builder and direct fork assertions, outside the
+   classifier's differential rule.
+4. **Signed agent.** `vm.prank` shows execution from the agent address, not signing. The fork
+   tests are described as "called from the agent address". Signed evidence is its own subtask
+   (6.5): on the local anvil fork, the positive control, A1 and B1 are sent as real transactions
+   signed with anvil's public development key for the agent account (a published test key, never a
+   real one), and the record keeps the transaction hash, the recovered sender and the receipt
+   status. Until 6.5 is done, "signed with the agent key" is open.
+5. **Allowance isolation (B4, B5).** In the raised-approval state the test first asserts that the
+   ERC-20 and Permit2 approvals and the Safe's WETH balance all exceed the attempted amount, and
+   that a swap of exactly the remaining Roles allowance succeeds in that state. Only then is
+   budget + 1 wei attempted. The rejection must be the outer Roles `AllowanceExceeded`, not a
+   Permit2 or token error.
+6. **Exact floor boundary (replaces B11).** Per-hop floor equal to the owner floor: accepted by
+   Roles and the swap executes. Owner floor minus one: rejected by Roles with
+   `ParameterLessThanAllowed`. Every rejected control asserts unchanged state.
+7. **No automatic gate.** The result document lists every control as established, inconclusive or
+   not done. Claude Code does not close the Phase 1 gate, issue #6 or the Notion task.
+8. **Mirroring.** The subtask checklist is on issue #6 and the Notion task.
+
+Permissions given by the builder: push `task/6-fork-controls`; narrow corrections on
+`task/30-feedback-demo`. No public-chain broadcast, no merge, no scope change.
 
 ## Subtasks
 
@@ -120,10 +149,11 @@ is an unexpected success, the test fails, and work stops for the builder.
 | 6.2 | Group A | eight controls: expected rejection, layer roles, stated status, state unchanged | `forge test --match-contract CallLevelControls -vv` |
 | 6.3 | Group B | B2 to B11 (B1 exists): expected rejection with valid differential evidence; each also inconclusive when classified with the wrong field | `forge test --match-contract ParameterControls -vv` |
 | 6.4 | Group C | C1 to C8: not executed, stated Roles error where predicted, classifier inconclusive, state unchanged | `forge test --match-contract StructuralControls -vv` |
-| 6.5 | Result and mirroring | `docs/spikes/06-fork-controls.md` with the matrix as observed, limits and the criteria table (4 to 7, 10 to 13, 17 to 19) mapped to tests; clean `forge test` output saved; checklists on issue #6 and the Notion task; `AI-USE.md`; pull request opened | `forge clean && forge test` |
+| 6.5 | Signed agent transactions | on the local anvil fork, the positive control, A1 and B1 are mined as transactions signed with the development key of the agent account; each record has the transaction hash, sender, receipt status and the decoded reason from a read-only replay | `script/signed-controls.sh` |
+| 6.6 | Result and mirroring | `docs/spikes/06-fork-controls.md` with the matrix as observed, limits and the criteria table (4 to 7, 10 to 13, 17 to 19) mapped to tests; clean `forge test` output saved; checklists on issue #6 and the Notion task; `AI-USE.md`; pull request opened | `forge clean && forge test` |
 
-Order if time runs short before 19:00: 6.1, then A1 (the alternate router) and B4, then the rest of
-A, B, C. Each subtask is committed on its own; an unfinished group is listed as not done, not
+Order: 6.1, then A1 (the alternate router) and B4 (over-allowance) first within 6.2 and 6.3, then
+the rest of A, B, C, then 6.5. The last 30 minutes before 19:00 are kept for rehearsal. Each subtask is committed on its own; an unfinished group is listed as not done, not
 dropped from the matrix.
 
 ## Limits known in advance
