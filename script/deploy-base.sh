@@ -28,8 +28,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 readonly CHAIN_ID=8453
-readonly LOCAL_PORT=8547
-readonly LOCAL="http://127.0.0.1:${LOCAL_PORT}"
+LOCAL=""
 readonly SCRIPT=script/DeployBase.s.sol
 readonly WETH=0x4200000000000000000000000000000000000006
 readonly USDC=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913
@@ -45,7 +44,10 @@ die() { echo "deploy-base.sh: $*" >&2; exit 1; }
 say() { echo "$*" | tee -a "$LOG"; }
 
 LOG=/dev/null
-FAULT_STEP=""
+FAULT=""
+SEND_MODE=unlocked
+RECEIPT_TRIES=90
+MANIFEST_HASH=""
 ANVIL_PID=""
 SECRET_DIR=""
 cleanup() {
@@ -104,64 +106,109 @@ roles_logs() {
   rm -f "$out.all" "$out.part"
 }
 
-# write_partial STEP REASON: what was confirmed before a stop. No recovery is attempted.
+# write_partial STEP OUTCOME REASON: what was submitted and confirmed before a stop. OUTCOME is
+# not-submitted, submitted-unconfirmed, confirmed-reverted or confirmed-check-failed. No recovery
+# is attempted and no transaction is retried.
 write_partial() {
-  local n=$1 reason=$2 files=()
-  local k
+  local n=$1 outcome=$2 reason=$3 files=() k
   for k in $(seq 1 11); do [ -f "$OUT/receipt-$k.json" ] && files+=("$OUT/receipt-$k.json"); done
-  if [ "${#files[@]}" -gt 0 ]; then
-    jq -s --arg reason "$reason" --argjson step "$n" --arg hash "$(mf .manifestHash)" \
-      '{manifestHash: $hash, stoppedAtStep: $step, reason: $reason, confirmed: .}' "${files[@]}" > "$PARTIAL"
-  fi
+  jq -n --arg reason "$reason" --arg outcome "$outcome" --argjson step "$n" --arg hash "$MANIFEST_HASH" \
+    --arg pending "$(cat "$OUT/hash-$n.txt" 2>/dev/null || true)" \
+    --slurpfile r <(if [ "${#files[@]}" -gt 0 ]; then jq -s . "${files[@]}"; else echo '[]'; fi) \
+    '{manifestHash: $hash, stoppedAtStep: $step, outcome: $outcome, reason: $reason,
+      transactionHashOfStoppedStep: (if $pending == "" then null else $pending end), confirmed: $r[0]}' > "$PARTIAL"
   say ""
-  say "STOPPED at step $n: $reason"
-  say "Steps confirmed before the stop: ${#files[@]}. Nothing more was sent."
-  [ "${#files[@]}" -eq 0 ] || say "Receipts kept in $PARTIAL"
-  say "No recovery is attempted. Do not rerun: an owner call must not be repeated without the builder's decision."
+  say "STOPPED at step $n: $outcome: $reason"
+  case "$outcome" in
+    not-submitted) say "Step $n has no transaction hash: it was not submitted." ;;
+    submitted-unconfirmed) say "Step $n WAS SUBMITTED (hash $(cat "$OUT/hash-$n.txt")) but its confirmation is unknown. It may still be mined. Look it up; do not resend." ;;
+    *) say "Step $n was mined (hash $(cat "$OUT/hash-$n.txt"))." ;;
+  esac
+  say "Receipts confirmed before the stop: ${#files[@]}. Record of the stop: $PARTIAL"
+  say "Nothing more was sent. No recovery is attempted and nothing is retried: the builder decides."
   exit 1
+}
+
+# send_step N RPC SEND_FLAGS...: submit step N from the frozen fields in memory. The transaction
+# hash is written to $OUT/hash-N.txt before confirmation is awaited. With a keystore, the
+# transaction is signed first and its hash written before it is published at all.
+send_step() {
+  local n=$1 rpc=$2; shift 2
+  local i=$((n - 1)) raw hash
+  local common=(--value "${TX_VALUE[$i]}" --gas-limit "${TX_GAS[$i]}" --gas-price "$MAX_FEE"
+    --priority-gas-price "$PRIORITY_FEE_WEI" --rpc-url "$rpc")
+  if [ "$SEND_MODE" = keystore ]; then
+    raw=$(cast mktx "${TX_TO[$i]}" "${TX_DATA[$i]}" "${common[@]}" "$@" 2>"$OUT/send-$n.err") \
+      || write_partial "$n" not-submitted "could not sign ($(head -c 200 "$OUT/send-$n.err" | tr '\n' ' '))"
+    hash=$(cast keccak "$raw")
+    echo "$hash" > "$OUT/hash-$n.txt"
+    cast publish "$raw" --async --rpc-url "$rpc" > "$OUT/publish-$n.out" 2>"$OUT/send-$n.err" \
+      || write_partial "$n" submitted-unconfirmed "publishing returned an error; the transaction may have reached the network ($(head -c 200 "$OUT/send-$n.err" | tr '\n' ' '))"
+  else
+    hash=$(cast send "${TX_TO[$i]}" "${TX_DATA[$i]}" "${common[@]}" --async "$@" 2>"$OUT/send-$n.err") || true
+    if ! [[ "$hash" =~ ^0x[0-9a-fA-F]{64}$ ]]; then
+      write_partial "$n" not-submitted "no transaction hash returned ($(head -c 200 "$OUT/send-$n.err" | tr '\n' ' '))"
+    fi
+    echo "$hash" > "$OUT/hash-$n.txt"
+  fi
+  say "  submitted: hash $hash"
+  local tries=0
+  while :; do
+    if cast receipt "$hash" --async --json --rpc-url "$rpc" > "$OUT/receipt-$n.tmp" 2>/dev/null \
+        && jq -e '.blockNumber != null' "$OUT/receipt-$n.tmp" >/dev/null 2>&1; then
+      mv "$OUT/receipt-$n.tmp" "$OUT/receipt-$n.json"
+      return 0
+    fi
+    tries=$((tries + 1))
+    [ "$tries" -lt "$RECEIPT_TRIES" ] || { rm -f "$OUT/receipt-$n.tmp"; write_partial "$n" submitted-unconfirmed "no receipt after $tries attempts"; }
+    sleep 2
+  done
+}
+
+# frozen_ok: the frozen manifest copy is unchanged since validation (the fields sent come from
+# memory; this catches an attempt to edit the copy the checks read).
+frozen_ok() {
+  [ "$(sha256sum "$MANIFEST" | cut -d' ' -f1)" = "$MANIFEST_SHA" ] || die "the frozen manifest copy changed during the run; stopping"
 }
 
 # run_steps RPC SEND_FLAGS...: the eleven transactions of the manifest, one at a time, each
 # followed by its receipt checks and the state check at the block it was mined in.
 run_steps() {
   local rpc=$1; shift
-  local n to value gas data block
+  local n block
   for n in $(seq 1 11); do
-    to=$(mf ".transactions[$((n - 1))].to")
-    value=$(mf ".transactions[$((n - 1))].valueWei")
-    gas=$(mf ".transactions[$((n - 1))].gasLimit")
-    data=$(mf ".transactions[$((n - 1))].data")
+    frozen_ok
     say ""
-    say "step $n/11  to $to  value $value wei  gas limit $gas"
-    if ! cast send "$to" "$data" --value "$value" --gas-limit "$gas" --gas-price "$MAX_FEE" \
-        --priority-gas-price "$PRIORITY_FEE_WEI" --rpc-url "$rpc" --json "$@" > "$OUT/receipt-$n.tmp" 2>"$OUT/send-$n.err"; then
-      rm -f "$OUT/receipt-$n.tmp"
-      write_partial "$n" "the transaction was not confirmed ($(head -c 300 "$OUT/send-$n.err" | tr '\n' ' '))"
+    say "step $n/11  to ${TX_TO[$((n - 1))]}  value ${TX_VALUE[$((n - 1))]} wei  gas limit ${TX_GAS[$((n - 1))]}"
+    if [ "$FAULT" = "pending:$n" ]; then
+      cast rpc evm_setAutomine false --rpc-url "$rpc" >/dev/null
+      RECEIPT_TRIES=3
+      say "  (rehearsal fault injected: mining stopped, so this step cannot be confirmed)"
     fi
-    mv "$OUT/receipt-$n.tmp" "$OUT/receipt-$n.json"
+    send_step "$n" "$rpc" "$@"
     block=$(cast to-dec "$(jq -r .blockNumber "$OUT/receipt-$n.json")")
     say "  hash $(jq -r .transactionHash "$OUT/receipt-$n.json")  block $block  gas used $(cast to-dec "$(jq -r .gasUsed "$OUT/receipt-$n.json")")"
-    check_receipt "$OUT/receipt-$n.json" || write_partial "$n" "receipt status is not 1"
+    check_receipt "$OUT/receipt-$n.json" || write_partial "$n" confirmed-reverted "receipt status is not 1"
     if [ "$n" -ge 3 ] && [ "$n" -le 9 ]; then
       check_safe_receipt "$OUT/receipt-$n.json" "$SAFE" \
-        || write_partial "$n" "no ExecutionSuccess from the Safe, or an ExecutionFailure, in the receipt"
+        || write_partial "$n" confirmed-reverted "no ExecutionSuccess from the Safe, or an ExecutionFailure, in the receipt"
       say "  ExecutionSuccess from the Safe: yes; ExecutionFailure: none"
     fi
     [ "$n" -ne 2 ] || ROLES_FROM_BLOCK=$block
-    # Rehearsal only: REHEARSAL_FAULT_STEP=n gives the agent code after step n, so that the
-    # stop-and-keep-receipts path can be exercised on the local fork.
-    if [ "$FAULT_STEP" = "$n" ]; then
+    # Rehearsal only (REHEARSAL_FAULT): code:n gives the agent code after step n; pending:n stops
+    # mining before step n. Both exercise the stop paths on the local fork.
+    if [ "$FAULT" = "code:$n" ]; then
       cast rpc anvil_setCode "$AGENT" 0x00 --rpc-url "$rpc" >/dev/null
       cast rpc anvil_mine --rpc-url "$rpc" >/dev/null
       block=$((block + 1))
       say "  (rehearsal fault injected: the agent address now has code)"
     fi
     fscript "$rpc" "$block" "check(string,uint256)" "$MANIFEST" "$n" \
-      || write_partial "$n" "state check failed after the transaction"
+      || write_partial "$n" confirmed-check-failed "state check failed after the transaction"
     if [ "$n" -eq 8 ] || [ "$n" -eq 9 ]; then
       roles_logs "$rpc" "$ROLES_FROM_BLOCK" "$block" "$OUT/roles-logs-$n.json"
       fscript "$rpc" "$block" "gate(string,string,bool)" "$MANIFEST" "$OUT/roles-logs-$n.json" "$([ "$n" -eq 9 ] && echo true || echo false)" \
-        || write_partial "$n" "$([ "$n" -eq 8 ] && echo "pre-membership gate failed; membership was NOT assigned" || echo "Roles events after membership are not the expected ones")"
+        || write_partial "$n" confirmed-check-failed "$([ "$n" -eq 8 ] && echo "pre-membership gate failed; membership was NOT assigned" || echo "Roles events after membership are not the expected ones")"
     fi
   done
 }
@@ -197,12 +244,81 @@ read_back() {
 
 need_tools() { for t in forge cast jq curl; do command -v "$t" >/dev/null || die "$t not found"; done; }
 
+# load_manifest FILE OUTDIR: copy the manifest into OUTDIR as a read-only file, check that the
+# copy rebuilds byte for byte from its inputs, and load every transaction field into memory. From
+# here on the launcher sends only those in-memory fields; the original file is not read again.
 load_manifest() {
-  MANIFEST=$1
-  [ -f "$MANIFEST" ] || die "manifest not found: $MANIFEST"
+  local src=$1 dir=$2 k
+  [ -f "$src" ] || die "manifest not found: $src"
+  mkdir -p "$dir"
+  MANIFEST_SRC=$src
+  MANIFEST=$dir/frozen-manifest.json
+  rm -f "$MANIFEST"; cp "$src" "$MANIFEST"; chmod 400 "$MANIFEST"
+  MANIFEST_SHA=$(sha256sum "$MANIFEST" | cut -d' ' -f1)
   SAFE=$(mf .predictedSafe); ROLES=$(mf .predictedRoles)
   OWNER=$(mf .owner); AGENT=$(mf .agent); MAX_FEE=$(mf .maxFeePerGasWei)
+  MANIFEST_HASH=$(mf .manifestHash)
+  [ "$(jq '.transactions | length' "$MANIFEST")" = 11 ] || die "manifest: eleven transactions expected"
+  TX_TO=(); TX_VALUE=(); TX_GAS=(); TX_DATA=()
+  for k in $(seq 0 10); do
+    TX_TO+=("$(mf ".transactions[$k].to")"); TX_VALUE+=("$(mf ".transactions[$k].valueWei")")
+    TX_GAS+=("$(mf ".transactions[$k].gasLimit")"); TX_DATA+=("$(mf ".transactions[$k].data")")
+  done
   ROLES_FROM_BLOCK=""
+}
+
+# verify_record RPC RECORD DIR: historical verification of a deployment record. Everything is read
+# at the record's read-back block, whose hash must equal the recorded one; every recorded
+# transaction must be the manifest's (sender, destination, value, calldata) and mined with status
+# 1 in the recorded block. Current state is not judged here: that is the inspector's (#10).
+verify_record() {
+  local rpc=$1 record=$2 dir=$3 block bhash k h tx
+  mkdir -p "$dir"
+  [ "$(lc "$(jq -r .manifestHash "$record")")" = "$(lc "$MANIFEST_HASH")" ] || die "verify: record and manifest have different hashes"
+  block=$(jq -r .readBack.blockNumber "$record")
+  bhash=$(cast block "$block" --rpc-url "$rpc" --json | jq -r .hash)
+  [ "$bhash" = "$(jq -r .readBack.blockHash "$record")" ] || die "verify: block $block has hash $bhash, not the recorded one"
+  for k in $(seq 0 10); do
+    h=$(jq -r ".transactions[$k].hash" "$record")
+    cast tx "$h" --json --rpc-url "$rpc" > "$dir/tx.json" || die "verify: no transaction $h"
+    jq -e --arg from "$(lc "$OWNER")" --arg to "$(lc "${TX_TO[$k]}")" --arg data "$(lc "${TX_DATA[$k]}")" --arg value "${TX_VALUE[$k]}" '
+      (.from | ascii_downcase) == $from and (.to | ascii_downcase) == $to
+      and ((.input // .data) | ascii_downcase) == $data' "$dir/tx.json" >/dev/null \
+      || die "verify: transaction $((k + 1)) ($h) is not the manifest's step $((k + 1)) (sender, destination or calldata)"
+    [ "$(cast to-dec "$(jq -r .value "$dir/tx.json")")" = "${TX_VALUE[$k]}" ] || die "verify: value of step $((k + 1)) differs from the manifest"
+    cast receipt "$h" --json --rpc-url "$rpc" > "$dir/r.json" || die "verify: no receipt for $h"
+    check_receipt "$dir/r.json" || die "verify: step $((k + 1)) has status other than 1"
+    [ "$(jq -r .blockHash "$dir/r.json")" = "$(jq -r ".transactions[$k].blockHash" "$record")" ] || die "verify: step $((k + 1)) is not in the recorded block"
+  done
+  echo "verify: the eleven transactions are the manifest's, from the owner, status 1, in the recorded blocks"
+  ROLES_FROM_BLOCK=$(cast to-dec "$(jq -r '.transactions[1].blockNumber' "$record")")
+  roles_logs "$rpc" "$ROLES_FROM_BLOCK" "$block" "$dir/roles-logs.json"
+  fscript "$rpc" "$block" "gate(string,string,bool)" "$MANIFEST" "$dir/roles-logs.json" true || die "verify: Roles events differ"
+  fscript "$rpc" "$block" "readback(string,string)" "$MANIFEST" "$dir/readback.json" || die "verify: read-back failed"
+  jq -e --slurpfile rec "$record" '. == ($rec[0].readBack | del(.blockHash))' "$dir/readback.json" >/dev/null \
+    || die "verify: the state read at block $block differs from the record"
+  echo "VERIFY PASSED: historical deployment evidence at block $block ($bhash). Not a judgement of the current state."
+}
+
+# start_anvil UPSTREAM: an anvil fork on a free loopback port, and proof that the port is served
+# by the process this launcher started.
+start_anvil() {
+  local tries=0 port listener
+  for port in $(shuf -i 20000-29999 -n 20); do
+    lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1 || break
+  done
+  ! lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1 || die "no free local port found"
+  LOCAL="http://127.0.0.1:${port}"
+  anvil --fork-url "$1" --host 127.0.0.1 --port "$port" --chain-id "$CHAIN_ID" > "$OUT/anvil.log" 2>&1 &
+  ANVIL_PID=$!
+  until cast chain-id --rpc-url "$LOCAL" >/dev/null 2>&1; do
+    tries=$((tries + 1)); [ "$tries" -lt 60 ] || die "anvil did not start (see $OUT/anvil.log)"
+    kill -0 "$ANVIL_PID" 2>/dev/null || die "anvil exited (see $OUT/anvil.log)"
+    sleep 0.5
+  done
+  listener=$(lsof -nP -t -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | sort -u)
+  [ "$listener" = "$ANVIL_PID" ] || die "port $port is not served by the anvil this launcher started (listener: ${listener:-none})"
+  cast rpc anvil_nodeInfo --rpc-url "$LOCAL" >/dev/null || die "the local node is not anvil"
 }
 
 # ---- modes -----------------------------------------------------------------------------------
@@ -239,34 +355,26 @@ mode_rehearse() {
   done
   unset ETH_RPC_URL FOUNDRY_ETH_RPC_URL
   [ -n "${BASE_RPC_URL:-}" ] || die "BASE_RPC_URL is not set (upstream of the local fork)"
-  load_manifest "${1:-}"
   OUT=sim-out/rehearsal; rm -rf "$OUT"; mkdir -p "$OUT" docs/deployments
+  load_manifest "${1:-}" "$OUT"
   LOG=${2:-docs/deployments/base-mainnet-rehearsal.txt}; : > "$LOG"
   PARTIAL=$OUT/partial.json
   RECORD_LABEL="REHEARSAL on a local fork. Not a deployment; hashes and blocks exist on the local node only."
 
   say "Bursar #9 rehearsal on a LOCAL fork of Base. Nothing here was sent to a public network."
   say "date: $(TZ=Europe/Amsterdam date '+%Y-%m-%d %H:%M %Z')   commit: $(git rev-parse HEAD)   $(forge --version | head -1)"
-  say "manifest: $MANIFEST"
+  say "manifest: $MANIFEST_SRC (sent from a frozen copy loaded into memory)"
   say "manifest hash: $(mf .manifestHash)   (manifest commit $(mf .commit))"
   say "owner $OWNER   agent $AGENT"
   say "predicted Safe $SAFE   predicted Roles $ROLES"
   say "Permit2 expiry $(mf .permit2Expiry)   funding $(mf .fundingWei) wei   authorized input $(mf .preset.authorizedInputWei) wei"
-  say "fee cap $(mf .maxFeePerGasWei) wei per gas   gas limits total $(mf .gasLimitTotal)   maximum L2 gas spend $(mf .maxL2GasSpendWei) wei"
+  say "fee cap $(mf .maxFeePerGasWei) wei per gas   gas limits total $(mf .gasLimitTotal)   maximum L2 execution expenditure $(mf .maxL2GasSpendWei) wei"
 
   local real_balance fork_block
   real_balance=$(cast balance "$OWNER" --rpc-url "$BASE_RPC_URL")
-  anvil --fork-url "$BASE_RPC_URL" --port "$LOCAL_PORT" --chain-id "$CHAIN_ID" > "$OUT/anvil.log" 2>&1 &
-  ANVIL_PID=$!
-  local tries=0
-  until cast chain-id --rpc-url "$LOCAL" >/dev/null 2>&1; do
-    tries=$((tries + 1)); [ "$tries" -lt 60 ] || die "anvil did not start (see $OUT/anvil.log)"
-    kill -0 "$ANVIL_PID" 2>/dev/null || die "anvil exited (see $OUT/anvil.log)"
-    sleep 0.5
-  done
-  cast rpc anvil_nodeInfo --rpc-url "$LOCAL" >/dev/null || die "the local node is not anvil"
+  start_anvil "$BASE_RPC_URL"
   fork_block=$(cast block-number --rpc-url "$LOCAL")
-  say "fork of Base at block $fork_block (latest when the rehearsal started)"
+  say "fork of Base at block $fork_block (latest when the rehearsal started), served on $LOCAL by the anvil this launcher started (pid $ANVIL_PID)"
   say "owner balance on Base before the fork: $real_balance wei"
   say ""
   say "== pre-checks (balance reported, not required, in a rehearsal) =="
@@ -278,7 +386,7 @@ mode_rehearse() {
   cast rpc anvil_setBalance "$OWNER" 0xde0b6b3a7640000 --rpc-url "$LOCAL" >/dev/null
   cast rpc anvil_setBalance "$AGENT" 0x2386f26fc10000 --rpc-url "$LOCAL" >/dev/null
 
-  FAULT_STEP=${REHEARSAL_FAULT_STEP:-}
+  FAULT=${REHEARSAL_FAULT:-}
   say ""
   say "== the eleven transactions =="
   run_steps "$LOCAL" --unlocked --from "$OWNER"
@@ -292,8 +400,10 @@ mode_rehearse() {
   say ""
   say "== cost =="
   say "gas used by the eleven transactions on the fork: $gas_total (limits total $(mf .gasLimitTotal))"
-  say "L2 fee paid on the fork: $l2_cost wei (estimate for mainnet at the fork block's gas price)"
-  say "maximum authorized L2 gas spend: $(mf .maxL2GasSpendWei) wei; the L1 data fee is extra and estimated above"
+  say "estimated L2 execution fee: $l2_cost wei (fork gas use at the fork block's base fee)"
+  say "maximum L2 execution expenditure: $(mf .maxL2GasSpendWei) wei (gas limits x fee cap; enforced on every send)"
+  say "L1 data fee: estimated in the pre-checks above; NOT capped by this launcher"
+  say "There is no strict cap on the total deployment cost; only the L2 execution part is capped."
 
   say ""
   say "== positive control on the fork: the agent swaps 0.01 WETH through the deployed role =="
@@ -318,17 +428,30 @@ mode_rehearse() {
   fi
 
   say ""
+  say ""
+  say "== independent historical verification of the rehearsal record (after the control changed the state) =="
+  verify_record "$LOCAL" "$OUT/record.json" "$OUT/verify" | tee -a "$LOG"
+  [ "${PIPESTATUS[0]}" -eq 0 ] || die "historical verification of the rehearsal record failed"
+  # Negative control of the verification: a record whose steps 4 and 5 are swapped must fail.
+  jq '.transactions[3].hash as $a | .transactions[3].hash = .transactions[4].hash | .transactions[4].hash = $a' \
+    "$OUT/record.json" > "$OUT/record-swapped.json"
+  if (verify_record "$LOCAL" "$OUT/record-swapped.json" "$OUT/verify-swapped") > "$OUT/verify-swapped.log" 2>&1; then
+    die "verification accepted a record with two transactions swapped"
+  fi
+  say "negative control: a record with steps 4 and 5 swapped is refused ($(grep -o 'verify: transaction 4.*' "$OUT/verify-swapped.log" | head -1))"
+
+  say ""
   say "REHEARSAL PASSED: pre-checks, eleven transactions with a check after each, the pre-membership gate,"
-  say "the read-back and the positive control. This is fork evidence. It authorizes nothing."
+  say "the read-back, the positive control and the historical verification of the record."
+  say "This is fork evidence. It authorizes nothing."
   say ""
   say "To deploy (builder's machine only, after the builder's explicit authorization of this hash):"
   say "  DEPLOY_RPC_URL=<provider 1>  TRUSTED_BASE_RPC_URL=<provider 2>  DEPLOY_KEYSTORE_ACCOUNT=<keystore name> \\"
-  say "    script/deploy-base.sh --broadcast $MANIFEST $(mf .manifestHash)"
+  say "    script/deploy-base.sh --broadcast $MANIFEST_SRC $(mf .manifestHash)"
 }
 
 mode_broadcast() {
-  load_manifest "${1:-}"
-  local approved=${2:-} v host
+  local src=${1:-} approved=${2:-} v host
   [[ "$approved" =~ ^0x[0-9a-fA-F]{64}$ ]] || die "usage: --broadcast <manifest> <approved manifest hash>"
   for v in PRIVATE_KEY MNEMONIC ETH_PRIVATE_KEY OWNER_PRIVATE_KEY AGENT_PRIVATE_KEY DEPLOYER_PRIVATE_KEY; do
     [ -z "${!v:-}" ] || die "$v is set; sign with an encrypted keystore (cast wallet import), not a raw key in the environment"
@@ -343,14 +466,18 @@ mode_broadcast() {
   [ "$(sed -E 's|^[a-z]+://([^/:@]*@)?([^/:]+).*|\2|' <<<"$DEPLOY_RPC_URL")" != "$(sed -E 's|^[a-z]+://([^/:@]*@)?([^/:]+).*|\2|' <<<"$TRUSTED_BASE_RPC_URL")" ] \
     || die "DEPLOY_RPC_URL and TRUSTED_BASE_RPC_URL must be two different providers"
   ! cast rpc anvil_nodeInfo --rpc-url "$DEPLOY_RPC_URL" >/dev/null 2>&1 || die "DEPLOY_RPC_URL is an anvil node"
-  [ "$(lc "$(mf .manifestHash)")" = "$(lc "$approved")" ] || die "the manifest's hash is not the approved hash"
-  git diff --quiet "$(mf .commit)" HEAD -- src script lib foundry.toml \
-    || die "src/, script/, lib/ or foundry.toml differ from the manifest's commit $(mf .commit)"
+  [ -f "$src" ] || die "manifest not found: $src"
+  [ "$(lc "$(jq -r .manifestHash "$src")")" = "$(lc "$approved")" ] || die "the manifest's hash is not the approved hash"
+  git diff --quiet "$(jq -r .commit "$src")" HEAD -- src script lib foundry.toml \
+    || die "src/, script/, lib/ or foundry.toml differ from the manifest's commit"
   [ -z "$(git status --porcelain -- src script lib foundry.toml)" ] || die "uncommitted changes in src/, script/, lib/ or foundry.toml"
   [ ! -e deployments/base-mainnet.json ] && [ ! -e deployments/base-mainnet.partial.json ] \
     || die "a deployment record or a partial record already exists; this tool does not resume or redeploy"
+  [ ! -e deployments/base-mainnet.work ] || [ -z "$(ls -A deployments/base-mainnet.work)" ] \
+    || die "deployments/base-mainnet.work is not empty (an earlier run left transaction artifacts); this tool does not resume or redeploy"
 
   OUT=deployments/base-mainnet.work; mkdir -p "$OUT"
+  load_manifest "$src" "$OUT"
   LOG=$OUT/broadcast.log; : > "$LOG"
   PARTIAL=deployments/base-mainnet.partial.json
   RECORD_LABEL="Base mainnet deployment record. Configuration evidence at the stated blocks; not a configuration match and not a role verification."
@@ -371,7 +498,8 @@ mode_broadcast() {
 
   echo
   echo "About to send ELEVEN TRANSACTIONS ON BASE MAINNET from $OWNER."
-  echo "Safe $SAFE, Roles $ROLES, agent $AGENT, funding $(mf .fundingWei) wei, max L2 gas spend $(mf .maxL2GasSpendWei) wei."
+  echo "Safe $SAFE, Roles $ROLES, agent $AGENT, funding $(mf .fundingWei) wei."
+  echo "Maximum L2 execution expenditure $(mf .maxL2GasSpendWei) wei. The L1 data fee is estimated above and NOT capped."
   echo "Type the approved manifest hash to continue; anything else stops:"
   local typed; read -r typed
   [ "$(lc "$typed")" = "$(lc "$approved")" ] || die "hash not confirmed; nothing was sent"
@@ -385,6 +513,7 @@ mode_broadcast() {
   [ "$(lc "$signer")" = "$(lc "$OWNER")" ] || die "the keystore's address is not the manifest's owner"
 
   say "== the eleven transactions =="
+  SEND_MODE=keystore
   run_steps "$DEPLOY_RPC_URL" --account "$DEPLOY_KEYSTORE_ACCOUNT" --password-file "$SECRET_DIR/pw"
   rm -rf "$SECRET_DIR"; SECRET_DIR=""
   read_back "$TRUSTED_BASE_RPC_URL" deployments/base-mainnet.json
@@ -392,28 +521,12 @@ mode_broadcast() {
 }
 
 mode_verify() {
-  load_manifest "${1:-}"
-  local record=${2:-} block
+  local src=${1:-} record=${2:-}
   [ -f "$record" ] || die "usage: --verify <manifest> <record>"
   [ -n "${BASE_RPC_URL:-}" ] || die "BASE_RPC_URL is not set"
-  [ "$(lc "$(jq -r .manifestHash "$record")")" = "$(lc "$(mf .manifestHash)")" ] || die "record and manifest have different hashes"
   OUT=sim-out/verify; rm -rf "$OUT"; mkdir -p "$OUT"
-  ROLES_FROM_BLOCK=$(cast to-dec "$(jq -r '.transactions[1].blockNumber' "$record")")
-  block=$(cast to-dec "$(jq -r '.transactions[10].blockNumber' "$record")")
-  local head; head=$(cast block-number --rpc-url "$BASE_RPC_URL")
-  echo "independent read-back through BASE_RPC_URL at block $head (Roles logs from block $ROLES_FROM_BLOCK)"
-  roles_logs "$BASE_RPC_URL" "$ROLES_FROM_BLOCK" "$head" "$OUT/roles-logs.json"
-  fscript "$BASE_RPC_URL" "$head" "gate(string,string,bool)" "$MANIFEST" "$OUT/roles-logs.json" true || die "Roles events differ"
-  fscript "$BASE_RPC_URL" "$head" "readback(string,string)" "$MANIFEST" "$OUT/readback.json" || die "read-back failed"
-  local k h
-  for k in $(seq 0 10); do
-    h=$(jq -r ".transactions[$k].hash" "$record")
-    cast receipt "$h" --rpc-url "$BASE_RPC_URL" --json > "$OUT/r.json" || die "no receipt for $h"
-    check_receipt "$OUT/r.json" || die "receipt status of $h is not 1"
-    [ "$(jq -r .blockHash "$OUT/r.json")" = "$(jq -r ".transactions[$k].blockHash" "$record")" ] || die "block hash of $h differs from the record"
-  done
-  echo "the eleven recorded transactions exist with status 1 and the recorded block hashes"
-  echo "VERIFY PASSED at block $head (recorded deployment block $block). Configuration evidence only."
+  load_manifest "$src" "$OUT"
+  verify_record "$BASE_RPC_URL" "$record" "$OUT"
 }
 
 mode_selftest() {
@@ -429,7 +542,22 @@ mode_selftest() {
   mk 0x1 "[$bad]";       ! check_safe_receipt "$d/r.json" "$safe" || die "selftest: ExecutionFailure accepted"
   mk 0x1 "[$ok,$bad]";   ! check_safe_receipt "$d/r.json" "$safe" || die "selftest: success plus failure accepted"
   mk 0x1 "[$other]";     ! check_safe_receipt "$d/r.json" "$safe" || die "selftest: ExecutionSuccess from another address accepted"
-  echo "selftest passed: 6 receipt cases"
+  # The frozen manifest copy: a change after validation stops the run.
+  OUT=$d; echo '{"a":1}' > "$d/m.json"; MANIFEST=$d/m.json; MANIFEST_SHA=$(sha256sum "$MANIFEST" | cut -d' ' -f1)
+  ( frozen_ok ) || die "selftest: an unchanged frozen copy was refused"
+  echo '{"a":2}' > "$d/m.json"
+  ! ( frozen_ok ) 2>/dev/null || die "selftest: a changed frozen copy was accepted"
+  # A stop with a known hash but no receipt is recorded as submitted-unconfirmed, with the hash.
+  MANIFEST_HASH=0xabc; PARTIAL=$d/partial.json; LOG=/dev/null
+  echo 0x1111111111111111111111111111111111111111111111111111111111111111 > "$d/hash-4.txt"
+  ( write_partial 4 submitted-unconfirmed "test" ) >/dev/null 2>&1 || true
+  jq -e '.outcome == "submitted-unconfirmed" and .stoppedAtStep == 4 and (.transactionHashOfStoppedStep | startswith("0x1111")) and (.confirmed | length) == 0' \
+    "$PARTIAL" >/dev/null || die "selftest: the partial record of an unconfirmed step is wrong"
+  rm -f "$d/hash-4.txt"
+  ( write_partial 1 not-submitted "test" ) >/dev/null 2>&1 || true
+  jq -e '.outcome == "not-submitted" and .transactionHashOfStoppedStep == null' "$PARTIAL" >/dev/null \
+    || die "selftest: the partial record of an unsubmitted step is wrong"
+  echo "selftest passed: 6 receipt cases, 2 frozen-manifest cases, 2 stop-record cases"
 }
 
 need_tools

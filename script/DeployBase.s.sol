@@ -174,9 +174,12 @@ contract DeployBase is Script, DeployChecks {
         console2.log("base fee, wei per gas:", block.basefee);
         console2.log("fee cap, wei per gas:", i.maxFeePerGas);
         console2.log("funding, wei:", i.fundingWei);
-        console2.log("maximum L2 gas spend, wei (gas limits x fee cap):", maxL2);
-        console2.log("L1 data fee, wei (estimate, upper bound from the gas price oracle; not capped):", l1);
-        console2.log("owner balance required, wei (funding + max L2 + 2 x L1 estimate):", required);
+        console2.log("maximum L2 execution expenditure, wei (gas limits x fee cap; capped):", maxL2);
+        console2.log("L1 data fee, wei (estimate from the gas price oracle; NOT capped):", l1);
+        console2.log(
+            "owner balance required, wei (funding + max L2 + 2 x L1 estimate; not a strict cap on total cost):",
+            required
+        );
         console2.log("owner balance, wei:", i.owner.balance);
         console2.log(i.owner.balance >= required ? "owner balance: SUFFICIENT" : "owner balance: NOT SUFFICIENT");
         if (requireBalance) require(i.owner.balance >= required, "precheck: owner balance");

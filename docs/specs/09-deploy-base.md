@@ -229,12 +229,27 @@ The owner needs ETH for 0.03 funding plus gas. The agent needs no ETH for #9.
 | 26 fork tests at the pinned block | `test/DeployBase.t.sol` |
 
 No Solidity function broadcasts: the launcher sends the manifest's calldata itself, one
-transaction at a time, so what is signed is exactly what the manifest lists. Exercised on a local
-fork with placeholder addresses (not the builder's, nothing recorded as evidence): the full run,
-the stop after an injected fault at step 5 with five receipts kept (`REHEARSAL_FAULT_STEP`,
-rehearsal mode only), a tampered manifest, a signing variable in a rehearsal, a loopback URL for a
-broadcast. **Not exercised:** `--broadcast` beyond its refusals (it needs a keystore and two
-providers, and no broadcast is authorized) and `--verify` (it needs a deployment).
+transaction at a time, so what is signed is exactly what the manifest lists.
+
+**Amendments after the builder's review of `ff1c677` (5 December):**
+
+| Finding | As built |
+| --- | --- |
+| F1 manifest can change after approval | The manifest is copied into the run directory as a read-only file; that copy is validated (rebuilt byte for byte, hash) and every transaction field is loaded into memory once. Only the in-memory fields are sent. The copy's SHA-256 is checked before each step. |
+| F2 uncertain submission | Broadcast signs first (`cast mktx`), writes the transaction hash, then publishes; rehearsal writes the hash returned on submission. The receipt is then polled. A stop is recorded as `not-submitted`, `submitted-unconfirmed` (hash kept, "do not resend"), `confirmed-reverted` or `confirmed-check-failed`. Nothing is retried. `--broadcast` refuses a non-empty `deployments/base-mainnet.work`. |
+| F3 history versus current state | `--verify` is historical only: it reads at the record's read-back block, requires that block's hash, requires each recorded transaction to be the manifest's step (sender, destination, value, calldata), mined with status 1 in the recorded block, and the state read there to equal the record. Current state is #10's. |
+| F4 rehearsal isolation | Anvil starts on a random free loopback port; the launcher requires that the listener on that port is the process it started. |
+| F5 expenditure | Output says "maximum L2 execution expenditure" (capped), "L1 data fee: estimate, NOT capped", and that there is no strict cap on total cost. |
+
+Exercised on a local fork with placeholder addresses (not the builder's; not evidence for 9.2):
+the full run including a historical verification of the rehearsal record after the positive
+control changed the state; a negative control in every rehearsal (a record with steps 4 and 5
+swapped is refused); a stop with mining halted before step 5 (`submitted-unconfirmed`, hash kept,
+four receipts); a stop after an injected agent code at step 6 (`confirmed-check-failed`, six
+receipts); a tampered manifest; a signing variable in a rehearsal; a loopback URL, a wrong hash
+and a non-empty work directory for a broadcast; `--selftest` (6 receipt, 2 frozen-copy and 2
+stop-record cases). **Not exercised:** `--broadcast` beyond its refusals (needs a keystore, two
+providers and an authorization), and `--verify` against Base mainnet (needs a deployment).
 
 ## Review amendments
 
