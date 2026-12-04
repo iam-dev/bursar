@@ -1,0 +1,317 @@
+# Clean verification run for #8
+# Tested commit: 166a250bc8c58d2ec68835bdf3fdcf32487ddda5 (task/8-allowance-fuzz)
+# Date: 2026-12-04 23:03 CET. Tool: forge Version: 1.5.1-stable
+# Command: forge fmt --check && forge clean && \
+#   ALLOWANCE_TALLY_FILE=sim-out/08-tally.csv FOUNDRY_FUZZ_SEED=0x8a11 FOUNDRY_FUZZ_RUNS=256 forge test
+# Base fork, block 65,890,000. Fuzz seed 0x8a11, 256 runs per fuzz test, 12 steps per sequence.
+# The commits after the tested one change only documents; the tested code is the commit above.
+# Also rerun on that commit: script/simulate.sh, script/signed-controls.sh (outcomes equal to the
+# committed records; block numbers, hashes and the swap deadline inside the calldata differ) and
+# script/demo.sh --check (ok).
+#
+# Outcome counts of the two sequence fuzz tests in this run (forge does not print the logs of
+# passing fuzz runs; the tests append one line per run to the tally file, summed here):
+#
+#                                                    no owner action   with owner resets
+#   runs                                                   256               256
+#   spends rejected by Roles (AllowanceExceeded)          1681              1172
+#   spends allowed and executed                           1057              1091
+#   allowed, forced downstream failure                     293               242
+#   allowed, outside viable range, failed downstream        41                14
+#   steps sending exactly the effective allowance, executed 415              350
+#   exact probes, executed                                 491               684
+#   exact probes, accepted by Roles, failed downstream      61                34
+#   exact boundary not applicable (effective zero)         631               405
+#   owner resets after the start                             0               553
+#   runs with no viable effective allowance at any step      7                 0
+#   runs with no executed swap                               7                 0
+#
+# In every run and after every step: stored record = model, spending <= closed-form bound,
+# Safe WETH fall = sum of executed amounts.
+
+Compiling 52 files with Solc 0.8.28
+Solc 0.8.28 finished in 15.81s
+Compiler run successful!
+
+Ran 23 tests for test/Classifier.t.sol:ClassifierTest
+[PASS] testFuzz_neverReverts(bytes,bool,bytes4,uint8,bytes) (runs: 256, μ: 295493, ~: 291678)
+[PASS] testFuzz_randomBytesNeverPass(bytes,bool,uint8,uint8) (runs: 256, μ: 58932, ~: 58343)
+[PASS] test_differentError() (gas: 306431)
+[PASS] test_differential_broadRangeCannotEstablishRecipient() (gas: 2737906)
+[PASS] test_differential_calldataMustDifferOnlyInTheField() (gas: 711603)
+[PASS] test_differential_contextMustMatch() (gas: 599695)
+[PASS] test_differential_fieldsAddedInSix() (gas: 3778808)
+[PASS] test_differential_missingOrFailedBaseline() (gas: 129212)
+[PASS] test_differential_needsTheSupportedLayout() (gas: 122774)
+[PASS] test_differential_valid() (gas: 206385)
+[PASS] test_downstreamNeedsEvidence() (gas: 2032245)
+[PASS] test_errorStringAndPanic() (gas: 1558208)
+[PASS] test_executed() (gas: 170455)
+[PASS] test_expectedDownstreamError() (gas: 1027995)
+[PASS] test_expectedRolesError() (gas: 326532)
+[PASS] test_infrastructureFailure() (gas: 162954)
+[PASS] test_layersAreNotInterchangeable() (gas: 271874)
+[PASS] test_malformedDownstreamError() (gas: 583463)
+[PASS] test_malformedReturnData() (gas: 428339)
+[PASS] test_malformedRolesError() (gas: 344279)
+[PASS] test_membershipAndModuleAccess() (gas: 285683)
+[PASS] test_targetLevelStatusNeedsNoBaseline() (gas: 37332)
+[PASS] test_unknownAndEmptyReverts() (gas: 452859)
+Suite result: ok. 23 passed; 0 failed; 0 skipped; finished in 250.91ms (273.74ms CPU time)
+
+Ran 5 tests for test/Fixture.t.sol:FixtureTest
+[PASS] test_ownerAndAgentDistinct() (gas: 10061)
+[PASS] test_rolesEnabledAsSafeModule() (gas: 17786)
+[PASS] test_rolesOwnerAvatarTargetAreSafe() (gas: 23794)
+[PASS] test_rolesProxyPointsAtMastercopy() (gas: 8486)
+[PASS] test_safeIsOneOfOneOwnedByOwner() (gas: 27242)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 266.79ms (265.83µs CPU time)
+
+Ran 5 tests for test/KnownErrors.t.sol:KnownErrorsTest
+[PASS] test_builtinsAndPermit2() (gas: 14872)
+[PASS] test_rolesSelectors() (gas: 16163)
+[PASS] test_routerSelectors() (gas: 19305)
+[PASS] test_statusOrderMatchesInterface() (gas: 35131)
+[PASS] test_unknownSelector() (gas: 6442)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 341.00µs (243.56µs CPU time)
+
+Ran 3 tests for test/ParameterControls.t.sol:AllowanceControlsTest
+[PASS] test_B4_overAllowance() (gas: 818567)
+[PASS] test_B5_contractBalanceSentinel() (gas: 733888)
+[PASS] test_exactBudgetSucceeds() (gas: 232212)
+Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 289.80ms (13.24ms CPU time)
+
+Ran 1 test for test/NegativeRecipient.t.sol:NegativeRecipientTest
+[PASS] test_negative_recipient() (gas: 144736)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 119.31ms (1.07ms CPU time)
+
+Ran 32 tests for test/AllowanceBoundaries.t.sol:AllowanceBoundariesTest
+[PASS] test_agentCannotChangeItsAllowance() (gas: 568802)
+[PASS] test_amountsAbove128BitsAreRejected() (gas: 908440)
+[PASS] test_atRefillMoment() (gas: 805255)
+[PASS] test_balanceAboveMaxRefillNeitherRefillsNorShrinks() (gas: 538061)
+[PASS] test_exactlyAtAllowance_thenOneWei() (gas: 478584)
+[PASS] test_failThenSucceedRepeated() (gas: 4306074)
+[PASS] test_failedExecutionAfterRefillMomentStoresTheAccrual() (gas: 1021225)
+[PASS] test_failedExecutionConsumesNothing() (gas: 759454)
+[PASS] test_futureTimestampDelaysTheFirstRefill() (gas: 716419)
+[PASS] test_lifetimeExceedsOnePeriod() (gas: 1984888)
+[PASS] test_moreThanOneRefillAmountSpentWithinOnePeriod() (gas: 481484)
+[PASS] test_oneSecondAfterRefill() (gas: 672759)
+[PASS] test_oneSecondBeforeRefill() (gas: 610669)
+[PASS] test_oneWeiOver() (gas: 216286)
+[PASS] test_partialSpendThenOwnerReset() (gas: 1105425)
+[PASS] test_pastTimestampGrantsElapsedIntervals() (gas: 535928)
+[PASS] test_periodZeroIsLifetime() (gas: 667833)
+[PASS] test_refillGridDoesNotRestartAtSpend() (gas: 863297)
+[PASS] test_refillIsCutAtTheCap() (gas: 496236)
+[PASS] test_refillOverflowIsObserved() (gas: 931095)
+[PASS] test_refillZeroGivesNoContinuingCredit() (gas: 521722)
+[PASS] test_rejectedCallStoresNothing() (gas: 482901)
+[PASS] test_repeatedExecutionsAtTheSameTimestamp() (gas: 1365200)
+[PASS] test_setAllowanceNormalisesZeroCapAndZeroTimestamp() (gas: 70927)
+[PASS] test_severalIntervalsAtOnce_cappedAtMaxRefill() (gas: 672882)
+[PASS] test_shouldRevertTrueRevertsEverything() (gas: 541682)
+[PASS] test_storedRecordEqualsLiterals() (gas: 19388)
+[PASS] test_storedRecordIsStaleUntilUsed() (gas: 680303)
+[PASS] test_timestampPlusPeriodOverflowIsObserved() (gas: 638765)
+[PASS] test_workedExample() (gas: 1212235)
+[PASS] test_zeroAmountAtRefillMomentIsObserved() (gas: 825267)
+[PASS] test_zeroAmountWithNothingToSpend() (gas: 503414)
+Suite result: ok. 32 passed; 0 failed; 0 skipped; finished in 428.67ms (152.50ms CPU time)
+
+Ran 12 tests for test/AllowanceModel.t.sol:AllowanceModelTest
+[PASS] test_model_aboveCapUntouched() (gas: 9540)
+[PASS] test_model_atFirstGridMoment() (gas: 8310)
+[PASS] test_model_beforeFirstGridMoment() (gas: 5116)
+[PASS] test_model_capStopsRefills() (gas: 54098)
+[PASS] test_model_pastTimestampGrantsElapsedMoments() (gas: 6146)
+[PASS] test_model_periodZeroNeverRefills() (gas: 7694)
+[PASS] test_model_refillZeroNeverRefills() (gas: 648445)
+[PASS] test_model_resetReplacesEverything() (gas: 12648)
+[PASS] test_model_set_normalises() (gas: 7553)
+[PASS] test_model_spendAboveEffectiveChangesNothing() (gas: 13246)
+[PASS] test_model_storedIsStaleUntilTouched() (gas: 22494)
+[PASS] test_model_threeMomentsAndRemainder() (gas: 10325)
+Suite result: ok. 12 passed; 0 failed; 0 skipped; finished in 2.56ms (2.39ms CPU time)
+
+Ran 9 tests for test/ParameterControls.t.sol:ParameterControlsTest
+[PASS] test_B10_allowRevertFlag() (gas: 690731)
+[PASS] test_B11_floorBoundary() (gas: 1055773)
+[PASS] test_B2_recipientAliasMsgSender() (gas: 726860)
+[PASS] test_B3_recipientAliasRouter() (gas: 726813)
+[PASS] test_B6_minimumOutputOfOneIsAccepted() (gas: 228002)
+[PASS] test_B6_zeroMinimumOutput() (gas: 752089)
+[PASS] test_B7_unapprovedInputToken() (gas: 797987)
+[PASS] test_B8_otherFeeTier() (gas: 800506)
+[PASS] test_B9_payerIsNotTheSafe() (gas: 778783)
+Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 150.72ms (47.76ms CPU time)
+
+Ran 5 tests for test/DeployedContracts.t.sol:DeployedContractsTest
+[PASS] test_chainId() (gas: 3091)
+[PASS] test_codeExistsAtEveryAddress() (gas: 40073)
+[PASS] test_codehashesMatchRecorded() (gas: 22412)
+[PASS] test_poolIsWethUsdc500FromFactory() (gas: 15682)
+[PASS] test_sixControlAddresses() (gas: 11641)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 400.10ms (2.50ms CPU time)
+
+Ran 1 test for test/PositiveControl.t.sol:PositiveControlTest
+[PASS] test_positiveControl() (gas: 306013)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 361.21ms (8.64ms CPU time)
+
+Ran 5 tests for test/PresetBuilder.t.sol:PresetBuilderTest
+[PASS] test_pathIsWeth500Usdc() (gas: 5230)
+[PASS] test_rejectsZeroFloor() (gas: 6752)
+[PASS] test_rolesAcceptsTree() (gas: 315627)
+[PASS] test_selectorIsExecuteWithDeadline() (gas: 3152)
+[PASS] test_shape() (gas: 51307)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 105.59ms (2.23ms CPU time)
+
+Ran 4 tests for test/PresetCalldataMutation.t.sol:PresetCalldataMutationTest
+[PASS] testFuzz_oneWordMutation(uint256,uint256) (runs: 256, μ: 1008812, ~: 162038)
+[PASS] testFuzz_twoWordMutation(uint256,uint256,uint256,uint256) (runs: 256, μ: 1508832, ~: 147352)
+[PASS] test_everyWordMutation() (gas: 187432787)
+[PASS] test_trailingData() (gas: 1706423)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 1.84s (2.46s CPU time)
+
+Ran 12 tests for test/CrossRoleIsolation.t.sol:CrossRoleIsolationTest
+[PASS] testFuzz_crossRoleSequence(uint8[12],uint128[12]) (runs: 256, μ: 2190477, ~: 2190377)
+[PASS] test_exhaustingRoleALeavesRoleB() (gas: 1102034)
+[PASS] test_exhaustingRoleBLeavesRoleA() (gas: 970416)
+[PASS] test_oneWeiOverEachBudget() (gas: 781957)
+[PASS] test_pathOfTheOtherRoleRejected() (gas: 568896)
+[PASS] test_positiveControlThroughEachRole() (gas: 574338)
+[PASS] test_roleKeyTheAgentDoesNotHoldRejected() (gas: 129667)
+[PASS] test_secondPresetOverwritesTheSharedApprovals() (gas: 8348)
+[PASS] test_sharedResourcesCoverBothRoles() (gas: 94261)
+[PASS] test_spendingConsumesOnlyTheOwnAllowance() (gas: 591311)
+[PASS] test_strongerFloorAcceptedByTheWeakerRole() (gas: 345534)
+[PASS] test_weakerFloorWithCorrectPathRejected() (gas: 581015)
+Suite result: ok. 12 passed; 0 failed; 0 skipped; finished in 2.74s (2.72s CPU time)
+
+Ran 1 test for test/Scaffold.t.sol:ScaffoldTest
+[PASS] test_forkIsBaseAtPinnedBlock() (gas: 4069)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 115.08ms (100.76µs CPU time)
+
+Ran 12 tests for test/StructuralControls.t.sol:StructuralControlsTest
+[PASS] test_C1_extraCommand() (gas: 480884)
+[PASS] test_C2_emptyInputs() (gas: 453537)
+[PASS] test_C3_oversizedInputs() (gas: 481842)
+[PASS] test_C4_emptyFloorArray() (gas: 477555)
+[PASS] test_C5_oversizedFloorArray() (gas: 479995)
+[PASS] test_C6_unapprovedOutputToken() (gas: 1313590)
+[PASS] test_C7_twoHopPath() (gas: 476146)
+[PASS] test_C8a_pathOffsetOutsideInput() (gas: 425552)
+[PASS] test_C8b_boundary() (gas: 1693535)
+[PASS] test_C8b_pathLengthBeyondData_reasonNotEstablished() (gas: 423230)
+[PASS] test_C8c_overlappingOffsets() (gas: 1260625)
+[PASS] test_C8d_inputOffsetOutsideCalldata() (gas: 425063)
+Suite result: ok. 12 passed; 0 failed; 0 skipped; finished in 191.12ms (63.94ms CPU time)
+
+Ran 2 tests for test/UniswapPreset.t.sol:UniswapPresetForkTest
+[PASS] test_rolesAcceptsDemoTree() (gas: 315172)
+[PASS] test_rolesAcceptsTreeForAnotherPair() (gas: 315223)
+Suite result: ok. 2 passed; 0 failed; 0 skipped; finished in 112.90ms (2.02ms CPU time)
+
+Ran 14 tests for test/UniswapPreset.t.sol:UniswapPresetTest
+[PASS] test_agentZeroOrRolesRejected() (gas: 8412)
+[PASS] test_demoFingerprint() (gas: 28024)
+[PASS] test_demoParamsEqualLiterals() (gas: 10320)
+[PASS] test_demoTreeEqualsLiteralShape() (gas: 51289)
+[PASS] test_expiryZeroRejected() (gas: 4800)
+[PASS] test_fingerprintCoversTheTreeOnly() (gas: 70807)
+[PASS] test_floorIsComparedAsGiven() (gas: 148754)
+[PASS] test_otherFeeAndInputChangeOnlyThePathNode() (gas: 51383)
+[PASS] test_otherPairChangesOnlyThePathNode() (gas: 52808)
+[PASS] test_ownerCallsEqualLiteralCalls() (gas: 44140)
+[PASS] test_pathLiteralIsWellFormed() (gas: 4289)
+[PASS] test_swapCalldataEqualsLiteral() (gas: 8085)
+[PASS] test_validateAcceptsDemoParams() (gas: 2418)
+[PASS] test_validateRejects() (gas: 103653)
+Suite result: ok. 14 passed; 0 failed; 0 skipped; finished in 2.65ms (2.41ms CPU time)
+
+Ran 6 tests for test/PresetNoOverlap.t.sol:PresetGrantedTest
+[PASS] test_eventTopicsAreInTheMastercopyCode() (gas: 4101469)
+[PASS] test_extraGrantIsVisible() (gas: 709191)
+[PASS] test_grantedComparisonDetectsADifferentTree() (gas: 694122)
+[PASS] test_grantedPermissionsEqualLiterals() (gas: 708134)
+[PASS] test_noAgentAccessDuringApplication() (gas: 683297)
+[PASS] test_preexistingGrantSurvives() (gas: 778958)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 147.22ms (30.64ms CPU time)
+
+Ran 5 tests for test/PresetNoOverlap.t.sol:PresetSignedRelayTest
+[PASS] test_relayerAloneIsNotAuthorized() (gas: 35579)
+[PASS] test_signedByAStrangerIsNotAuthorized() (gas: 94770)
+[PASS] test_signedControlsRejectedLikeDirectCalls() (gas: 861562)
+[PASS] test_signedPositiveExecutesOnceWithinTheAllowance() (gas: 354216)
+[PASS] test_tamperedSignedCallIsNotAuthorized() (gas: 95819)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 119.68ms (8.86ms CPU time)
+
+Ran 7 tests for test/ApplyPreset.t.sol:ApplyPresetTest
+[PASS] test_allowanceStruct() (gas: 19357)
+[PASS] test_erc20ApprovalCappedAtBudget() (gas: 14452)
+[PASS] test_memberScopedToExecuteOnly() (gas: 28137)
+[PASS] test_memberScopedToRouterOnly() (gas: 25503)
+[PASS] test_nonMemberRejected() (gas: 20038)
+[PASS] test_permit2ApprovalCappedWithExpiry() (gas: 14657)
+[PASS] test_safeHoldsDemoWeth() (gas: 10601)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 122.75ms (986.68µs CPU time)
+
+Ran 7 tests for test/Attribution.t.sol:AttributionTest
+[PASS] test_calldataLayout() (gas: 15808)
+[PASS] test_minimumOutput_isRouterRejection() (gas: 635840)
+[PASS] test_perHopFloor_isRouterRejection() (gas: 740064)
+[PASS] test_positive() (gas: 238610)
+[PASS] test_recipient_isRolesRejection() (gas: 585634)
+[PASS] test_shouldRevertTrue_hidesTheCause() (gas: 466360)
+[PASS] test_unrelatedFailure_isInconclusive() (gas: 365629)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 138.91ms (21.00ms CPU time)
+
+Ran 9 tests for test/CallLevelControls.t.sol:CallLevelControlsTest
+[PASS] test_A1_alternateRouter() (gas: 336831)
+[PASS] test_A2_transfer() (gas: 152376)
+[PASS] test_A3_erc20Approve() (gas: 152377)
+[PASS] test_A4_permit2Approve() (gas: 152553)
+[PASS] test_A5_ethTransfer() (gas: 153166)
+[PASS] test_A6_wrongSelector() (gas: 154798)
+[PASS] test_A7_valueOnAllowedFunction() (gas: 159915)
+[PASS] test_A8_delegatecall() (gas: 160043)
+[PASS] test_positiveStillSucceeds() (gas: 234468)
+Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 132.67ms (20.35ms CPU time)
+
+Ran 5 tests for test/PresetNoOverlap.t.sol:PresetAllowanceTest
+[PASS] testFuzz_amountAboveAllowanceRejected(uint256) (runs: 256, μ: 742015, ~: 741800)
+[PASS] testFuzz_amountWithinAllowanceConsumesExactly(uint256) (runs: 256, μ: 294959, ~: 294990)
+[PASS] test_allowanceExhaustedThenOneWei() (gas: 517053)
+[PASS] test_amountZero() (gas: 266758)
+[PASS] test_ownerRefillRestoresTheBudget() (gas: 650142)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 1.86s (2.36s CPU time)
+
+Ran 18 tests for test/PresetNoOverlap.t.sol:PresetEffectiveTest
+[PASS] testFuzz_floorBelowOwnerFloorRejected(uint256) (runs: 256, μ: 826185, ~: 825964)
+[PASS] testFuzz_otherCommandRejected(uint8) (runs: 256, μ: 685995, ~: 685995)
+[PASS] testFuzz_otherFeeRejected(uint24) (runs: 256, μ: 797789, ~: 797812)
+[PASS] testFuzz_otherInputTokenRejected(address) (runs: 256, μ: 794951, ~: 795403)
+[PASS] testFuzz_otherOutputTokenRejected(address) (runs: 256, μ: 206085, ~: 206085)
+[PASS] testFuzz_otherSelectorRejected(bytes4,bytes) (runs: 256, μ: 155882, ~: 155878)
+[PASS] testFuzz_otherTargetRejected(address,bool,bytes) (runs: 256, μ: 156513, ~: 159018)
+[PASS] testFuzz_recipientNotSafeRejected(address) (runs: 256, μ: 728246, ~: 728250)
+[PASS] test_afterPermit2ExpiryTheSwapFailsDownstream() (gas: 309972)
+[PASS] test_approvalFamilyRejected() (gas: 1372648)
+[PASS] test_emptyCalldataRejected() (gas: 155018)
+[PASS] test_everyNonZeroCommandRejected() (gas: 37187526)
+[PASS] test_feeBoundaries() (gas: 3188576)
+[PASS] test_reapplyRewritesTheSameGrantsAndRestoresTheBudget() (gas: 884932)
+[PASS] test_refillOnPresetStateNeedsTheApprovalsToo() (gas: 1002823)
+[PASS] test_routerEntryPointsRejected() (gas: 432282)
+[PASS] test_safeAndRolesTargetsRejected() (gas: 549924)
+[PASS] test_shortCalldataDoesNotExecute() (gas: 422058)
+Suite result: ok. 18 passed; 0 failed; 0 skipped; finished in 5.00s (10.94s CPU time)
+
+Ran 3 tests for test/AllowanceSequenceFuzz.t.sol:AllowanceSequenceFuzzTest
+[PASS] testFuzz_sequenceNeverExceedsCredit(uint128,uint128,uint128,uint64,uint8[12],uint128[12],uint32[12]) (runs: 256, μ: 3652054, ~: 3548152)
+[PASS] testFuzz_sequenceWithOwnerRefills(uint128,uint128,uint128,uint64,uint8[12],uint128[12],uint32[12]) (runs: 256, μ: 3324791, ~: 3220121)
+[PASS] test_scriptedSixtyStepSequence() (gas: 17910013)
+Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 7.25s (10.62s CPU time)
+
+Ran 25 test suites in 7.69s (22.15s CPU time): 206 tests passed, 0 failed, 0 skipped (206 total tests)

@@ -167,3 +167,55 @@ The comparison with Zodiac's tooling and UniClaw is still open.
 - **Not changed:** the preset's functional scope. No further pairs or router versions.
 - **Still outstanding, not blocking:** competitive validation. **No public-chain broadcast is
   authorised.**
+
+## 4 December 2026: item 15 (cross-role isolation) goes into #8
+
+- **Decision (builder, in the Claude Code session, about 22:40 Netherlands time, with the approval
+  of the amended #8 spec):** the cross-role isolation regression (item 15 of the Phase 1
+  security-gate checklist) is done in #8, as subtask 8.5.
+- **Earlier record:** the requirement itself was recorded on 4 December on branch
+  `claude/peaceful-hawking-hd80oq` (commit `02d8e26`), which named #8 as the proposed home and
+  left the confirmation to the builder. That branch is not merged here; when it lands, the two
+  entries describe the same decision.
+- **Scope:** test coverage only. Two roles on one agent is not a supported configuration (preset
+  precondition 3). No change under `src/`; the preset's allowance stays one-off.
+
+## 4 December 2026: #8 accepted in principle after the builder's implementation review
+
+About 23:20, the builder sent a review of pull request #38 at `d0f81a8` (made with ChatGPT, which
+read the pull request, the changed files, issue #8 and the CI status; it did not run the tests,
+audit the Roles source or read the Notion mirror). Decision: **#8 is accepted; no further
+allowance testing for the hackathon.** Merge, the two acceptance boxes on issue #8 and closing the
+task are the builder's.
+
+Non-blocking observations, recorded and **not** acted on (no test changes after the review):
+
+1. `_probe` in `test/AllowanceSequenceFuzz.t.sol` evaluates whether the exact amount is viable
+   after the probe call, when the Safe's WETH has already fallen. With the funded fixture
+   (100 WETH) the answer is the same; evaluating it before the call would be cleaner.
+2. After an owner reset inside a sequence, the preceding bound is checked but the three
+   agreements (`_afterStep`) are not run on the new state until the next step. The reset is
+   covered by `test_partialSpendThenOwnerReset`.
+3. `testFuzz_crossRoleSequence` still bounds its fuzz inputs directly, so amounts lean small.
+   The deterministic tests exhaust both budgets.
+4. The statements on zero input and on arithmetic lock-out hold for the tested configurations
+   and arithmetic conditions, not categorically.
+
+Carried to #10 (added to the issue as criteria; they add no scope):
+
+- The stored allowance balance is not necessarily the effective allowance.
+- An arithmetic panic is not an expected allowance rejection; such a configuration stays unverified.
+- Approvals and funds are shared across roles; alternative authority paths are considered.
+- A periodic refill configuration, or more than one role for the agent, is unsupported: the
+  inspector fails closed ("unknown"). **No general periodic-allowance calculator in the MVP.**
+- The production preset stays one-off.
+
+Pending, not done here: the `FEEDBACK.md` maintenance rule from #18 (pull request #39, not merged
+at the time of writing). After it is merged, add the finding that a second preset for the same
+Safe, input token and router overwrites the ERC-20 and Permit2 approvals (separate Roles
+allowances do not make separate approval budgets;
+`test_secondPresetOverwritesTheSharedApprovals`), and refresh the test count to the recorded
+206-test run. The Roles-only overflow findings stay out of the Uniswap feedback.
+
+No continuous watching of the pull request. Next: #9 (deployment), then #10 (inspector). The
+Phase 1 competitive validation remains outstanding.
