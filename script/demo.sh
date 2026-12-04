@@ -24,9 +24,16 @@ for a in "$@"; do case "$a" in
 esac; done
 
 if [ "$MODE" = fresh ]; then
+  # simulate.sh writes to $REC. Keep the committed records as they are: the fresh records go to
+  # sim-out/ (git-ignored) and the working copy of $REC is put back.
+  FRESH=sim-out/demo-fresh-records.json
+  keep=$(mktemp); cp "$REC" "$keep"
+  restore() { cp "$keep" "$REC"; rm -f "$keep"; }
+  trap restore EXIT
   script/simulate.sh >&2 || die "the fresh run failed. Run script/demo.sh without --fresh for the recorded evidence."
-  records=$(cat "$REC")
-  EVIDENCE="FRESH evidence, generated $(date -u '+%Y-%m-%d %H:%M UTC') by script/simulate.sh"
+  cp "$REC" "$FRESH"; restore; trap - EXIT
+  records=$(cat "$FRESH")
+  EVIDENCE="FRESH evidence, generated $(date -u '+%Y-%m-%d %H:%M UTC') by script/simulate.sh, kept in $FRESH"
 else
   records=$(git show "HEAD:$REC") || die "no committed records at $REC"
   EVIDENCE="RECORDED evidence, $REC at commit $(git log -1 --format='%h (%cd)' --date=format:'%Y-%m-%d %H:%M' -- "$REC")"
@@ -102,7 +109,7 @@ echo "Upstream block $(group "$(f '.[0].forkBlock')") · every control simulated
 echo "${D}Block hash $(f '.[0].blockHash')${N}"
 echo "${D}$EVIDENCE${N}"
 echo
-echo "${B}Agent spending permissions${N} ${D}(experimental Phase 1 fixture, not the documented preset)${N}"
+echo "${B}Experimental fixture policy${N} ${D}(Phase 1 test fixture; not the documented preset, configuration not yet verified)${N}"
 echo "    Swap WETH -> USDC through Universal Router $(f '.[0].target')"
 echo "    Recipient: the Safe only · Authorized input: ${B}$BUDGET WETH${N}"
 echo "    ${D}Safe $(f '.[0].safe') · Roles $(f '.[0].roles') · agent $(f '.[0].caller')${N}"

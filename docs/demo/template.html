@@ -4,10 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bursar feedback demo</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* Bursar Visual Brand Guide v0.4. Layout: one reading column; policy first, then three evidence rows
+/* Bursar Visual Brand Guide v0.4. No remote fonts: Inter and IBM Plex Mono if installed, system fonts otherwise. Layout: one reading column; policy first, then three evidence rows
    with a state stripe; technical evidence behind an expand. Built by script/demo.sh --html. */
 :root {
   --navy: #102B46; --ink: #0B1929; --paper: #FFFFFF; --mist: #F4F7FA; --slate: #53657A;
@@ -82,8 +80,9 @@ dd { margin: 0; overflow-wrap: anywhere; }
 </div></header>
 <main class="wrap">
   <section>
-    <h2>Agent spending permissions</h2>
+    <h2>Experimental fixture policy</h2>
     <div class="policy" id="policy"></div>
+    <p class="note" style="margin-top:8px">What this test fixture's role is set up to authorize. The configuration has not been verified against a preset.</p>
   </section>
   <section>
     <h2>Execution-test evidence</h2>
