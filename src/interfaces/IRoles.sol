@@ -129,6 +129,17 @@ interface IRoles {
         bytes32 roleKey,
         bool shouldRevert
     ) external returns (bool success);
+
+    /// Same authorization; also returns the inner call's return or revert data. With
+    /// shouldRevert = false an inner failure returns (false, data) instead of reverting.
+    function execTransactionWithRoleReturnData(
+        address to,
+        uint256 value,
+        bytes calldata data,
+        uint8 operation,
+        bytes32 roleKey,
+        bool shouldRevert
+    ) external returns (bool success, bytes memory returnData);
 }
 
 interface IModuleProxyFactory {
