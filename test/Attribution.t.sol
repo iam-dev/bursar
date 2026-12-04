@@ -102,17 +102,17 @@ contract AttributionTest is SpikeFixture {
         bytes memory d = _swap(address(safe), MIN_OUT, FLOOR_X36);
         assertEq(d.length, SwapLayout.LENGTH);
         assertEq(bytes4(d), SwapLayout.EXECUTE);
-        assertEq(_wordAt(d, RECIPIENT_AT), uint256(uint160(address(safe))));
-        assertEq(_wordAt(d, MIN_OUT_AT), MIN_OUT);
-        assertEq(_wordAt(d, HOP_FLOOR_AT), FLOOR_X36);
+        assertEq(_word(d, RECIPIENT_AT), uint256(uint160(address(safe))));
+        assertEq(_word(d, MIN_OUT_AT), MIN_OUT);
+        assertEq(_word(d, HOP_FLOOR_AT), FLOOR_X36);
         // #6.1: the four positions added for the parameter controls
-        assertEq(_wordAt(d, SwapLayout.AMOUNT_IN_AT), AMOUNT_IN);
-        assertEq(_wordAt(d, SwapLayout.PAYER_IS_USER_AT), 1);
-        assertEq(_wordAt(d, SwapLayout.COMMANDS_AT), uint256(P.V3_SWAP_EXACT_IN) << 248);
-        assertEq(_wordAt(d, SwapLayout.COMMANDS_AT - 32), 1, "commands length");
-        assertEq(_wordAt(d, SwapLayout.PATH_HEAD_AT - 32), 43, "path length");
+        assertEq(_word(d, SwapLayout.AMOUNT_IN_AT), AMOUNT_IN);
+        assertEq(_word(d, SwapLayout.PAYER_IS_USER_AT), 1);
+        assertEq(_word(d, SwapLayout.COMMANDS_AT), uint256(P.V3_SWAP_EXACT_IN) << 248);
+        assertEq(_word(d, SwapLayout.COMMANDS_AT - 32), 1, "commands length");
+        assertEq(_word(d, SwapLayout.PATH_HEAD_AT - 32), 43, "path length");
         assertEq(
-            bytes32(_wordAt(d, SwapLayout.PATH_HEAD_AT)),
+            bytes32(_word(d, SwapLayout.PATH_HEAD_AT)),
             bytes32(abi.encodePacked(A.WETH, P.FEE, bytes9(bytes20(A.USDC)))),
             "first path word = input token, fee, first 9 bytes of the output token"
         );
@@ -260,11 +260,5 @@ contract AttributionTest is SpikeFixture {
         );
         _log("per-hop floor with shouldRevert = true", v);
         assertEq(uint8(v.outcome), uint8(Outcome.Inconclusive));
-    }
-
-    function _wordAt(bytes memory d, uint256 at) internal pure returns (uint256 w) {
-        assembly {
-            w := mload(add(add(d, 32), at))
-        }
     }
 }

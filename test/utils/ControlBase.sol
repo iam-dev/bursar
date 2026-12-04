@@ -133,7 +133,7 @@ abstract contract ControlBase is SpikeFixture {
         (r.success, r.data) = address(roles)
             .call(
                 abi.encodeCall(
-                    IRoles.execTransactionWithRoleReturnData, (c.target, c.value, c.data, c.operation, ROLE_KEY, false)
+                    IRoles.execTransactionWithRoleReturnData, (c.target, c.value, c.data, c.operation, c.roleKey, false)
                 )
             );
     }

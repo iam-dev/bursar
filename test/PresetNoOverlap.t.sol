@@ -105,12 +105,8 @@ contract PresetGrantedTest is SafeRolesFixture, PresetLiterals {
     /// No AllowTarget, AllowFunction, Revoke* or SetDefaultRole.
     function test_grantedPermissionsEqualLiterals() public {
         uint48 expiry = uint48(block.timestamp + 1 days);
-        U.OwnerCall[] memory calls = U.ownerCalls(U.demoParams(), address(roles), agent, expiry);
-
         vm.recordLogs();
-        for (uint256 i = 0; i < calls.length; i++) {
-            _safeCall(calls[i].to, calls[i].data);
-        }
+        _applyPreset(U.demoParams(), expiry);
         Vm.Log[] memory logs = _rolesLogs();
         assertEq(logs.length, 5, "Roles emitted exactly five logs");
 
@@ -141,11 +137,8 @@ contract PresetGrantedTest is SafeRolesFixture, PresetLiterals {
     function test_grantedComparisonDetectsADifferentTree() public {
         U.Params memory p = U.demoParams();
         p.tokenOut = L_CBBTC;
-        U.OwnerCall[] memory calls = U.ownerCalls(p, address(roles), agent, uint48(block.timestamp + 1 days));
         vm.recordLogs();
-        for (uint256 i = 0; i < calls.length; i++) {
-            _safeCall(calls[i].to, calls[i].data);
-        }
+        _applyPreset(p, uint48(block.timestamp + 1 days));
         Vm.Log[] memory logs = _rolesLogs();
         assertEq(logs.length, 5);
         assertEq(logs[2].topics[0], RolesEvents.SCOPE_FUNCTION);
@@ -187,11 +180,7 @@ contract PresetGrantedTest is SafeRolesFixture, PresetLiterals {
         assertEq(earlier.length, 1);
         assertEq(earlier[0].topics[0], RolesEvents.ALLOW_TARGET, "the earlier grant is an AllowTarget log");
 
-        U.OwnerCall[] memory calls =
-            U.ownerCalls(U.demoParams(), address(roles), agent, uint48(block.timestamp + 1 days));
-        for (uint256 i = 0; i < calls.length; i++) {
-            _safeCall(calls[i].to, calls[i].data);
-        }
+        _applyPreset(U.demoParams(), uint48(block.timestamp + 1 days));
         assertEq(_rolesLogs().length, 5, "the preset itself still writes five logs");
 
         vm.prank(agent);
@@ -206,12 +195,8 @@ contract PresetGrantedTest is SafeRolesFixture, PresetLiterals {
 
     /// An extra unrestricted grant by the owner is visible in the logs as a sixth, different event.
     function test_extraGrantIsVisible() public {
-        U.OwnerCall[] memory calls =
-            U.ownerCalls(U.demoParams(), address(roles), agent, uint48(block.timestamp + 1 days));
         vm.recordLogs();
-        for (uint256 i = 0; i < calls.length; i++) {
-            _safeCall(calls[i].to, calls[i].data);
-        }
+        _applyPreset(U.demoParams(), uint48(block.timestamp + 1 days));
         _safeCall(
             address(roles),
             abi.encodeWithSignature("allowFunction(bytes32,address,bytes4,uint8)", L_ROLE_KEY, L_ROUTER, L_EXECUTE, 0)
@@ -227,20 +212,14 @@ contract PresetGrantedTest is SafeRolesFixture, PresetLiterals {
 contract PresetEffectiveTest is ParameterControlBase, PresetLiterals {
     Baseline internal none;
 
-    function _decodedStatus(bytes memory revertData) internal pure returns (uint8 status) {
-        require(revertData.length >= 36, "short revert data");
-        assembly {
-            status := mload(add(revertData, 36))
-        }
-    }
-
     /// Rejected by Roles with `status`, asserted directly on the fork (no classifier attribution).
     function _assertDirectRolesRejection(CallDesc memory c, Status status) internal {
         State memory before = _state();
         RawResult memory r = _exec(c);
         assertFalse(r.success, "outer call must revert");
         assertEq(bytes4(r.data), K.CONDITION_VIOLATION, "outer revert is ConditionViolation");
-        assertEq(_decodedStatus(r.data), uint8(status), "status");
+        assertGe(r.data.length, 36, "short revert data");
+        assertEq(_word(r.data, 4), uint8(status), "status");
         _assertUnchanged(before);
     }
 
@@ -542,11 +521,8 @@ contract PresetEffectiveTest is ParameterControlBase, PresetLiterals {
         assertEq(_state().erc20ToPermit2, L_BUDGET - AMOUNT_IN, "and the ERC-20 approval");
         assertEq(_state().permit2ToRouter, L_BUDGET - AMOUNT_IN, "and the Permit2 approval");
 
-        U.OwnerCall[] memory calls = U.ownerCalls(U.demoParams(), address(roles), agent, permit2Expiry);
         vm.recordLogs();
-        for (uint256 i = 0; i < calls.length; i++) {
-            _safeCall(calls[i].to, calls[i].data);
-        }
+        _applyPreset(U.demoParams(), permit2Expiry);
         Vm.Log[] memory all = vm.getRecordedLogs();
 
         bytes32[] memory keys = new bytes32[](1);
@@ -618,10 +594,7 @@ contract PresetEffectiveTest is ParameterControlBase, PresetLiterals {
         emit log_named_string("allowance refilled, approvals spent", v.cause);
         _assertUnchanged(before);
 
-        U.OwnerCall[] memory calls = U.ownerCalls(U.demoParams(), address(roles), agent, permit2Expiry);
-        for (uint256 i = 0; i < calls.length; i++) {
-            _safeCall(calls[i].to, calls[i].data);
-        }
+        _applyPreset(U.demoParams(), permit2Expiry);
         r = _exec(c);
         v = Classifier.classify(Expectation(ExpectKind.AuthorizedSuccess, bytes4(0), 0), r, c, none, Field.None);
         assertEq(uint8(v.outcome), uint8(Outcome.AuthorizedSuccess), v.cause);
