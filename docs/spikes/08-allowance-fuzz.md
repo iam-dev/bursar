@@ -119,6 +119,15 @@ tests and one model test (the scripted sequence never has a balance above its ca
 the reviewer's own mutations (refill one second late, failure stores nothing, grid restarts at a
 spend, no cap, bound one period tighter, the two allowance keys made equal) all failed tests.
 
+## Builder's implementation review (4 December, after the pull request)
+
+Accepted in principle; no further allowance testing for the hackathon. Four non-blocking
+observations (probe viability evaluated after the call, no immediate three-way check after an
+owner reset, cross-role fuzz amounts lean small, zero-input and lock-out statements hold for the
+tested conditions only), the requirements carried to #10 and the pending `FEEDBACK.md` update are
+recorded in [docs/decisions.md](../decisions.md), entry "#8 accepted in principle". No test was
+changed after that review.
+
 ## Limits
 
 - One input token (WETH), one router version, single hop, one fork block with warped time, one
