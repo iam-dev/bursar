@@ -173,6 +173,15 @@ function. Document the preset so it can be reused and compared byte-for-byte by 
   subtask only when its "done when" holds. A pull request ends the implementation; it is not
   acceptance. The builder reviews the evidence, merges and closes the issue; Claude Code does not
   merge to main.
+- **Keep `FEEDBACK.md` current (builder request, 4 December 2026).** When a task changes the
+  Uniswap integration (router or version, commands, preset conditions on the swap, Permit2 handling,
+  decoding of Uniswap or Permit2 errors) or produces a new Uniswap-specific finding, the task's spec
+  includes a subtask to update `FEEDBACK.md`. That subtask states the finding, links the file, test
+  or record that shows it, and updates any test count or fork block that `FEEDBACK.md` cites.
+  Findings about Roles or Safe alone do not go in `FEEDBACK.md`. Write only what was observed in
+  this repository; no invented experience. This rule adds no features and does not change scope.
+  If a change lands after the Uniswap Developer Feedback Form was submitted, tell the builder: the
+  form links the file on `main`, so the builder decides whether the change is merged.
 
 ## Engineering conventions
 
