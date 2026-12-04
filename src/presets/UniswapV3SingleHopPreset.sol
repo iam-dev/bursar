@@ -162,6 +162,16 @@ library UniswapV3SingleHopPreset {
         calls[5] = OwnerCall(roles, abi.encodeCall(IRoles.assignRoles, (agent, keys, member)));
     }
 
+    /// @notice Fingerprint of the condition tree only: keccak256 of the ABI encoding of the twelve
+    /// nodes passed to scopeFunction. It covers the allowance key, the path (pair and fee) and the
+    /// floor. It does NOT cover the role key, the router address, the function selector, the
+    /// execution options, the budget, the approvals, the agent or the membership, and it is not
+    /// claimed to equal anything Roles stores. A matching fingerprint alone is not a
+    /// configuration match.
+    function conditionsHash(Params memory p) internal pure returns (bytes32) {
+        return keccak256(abi.encode(conditions(p)));
+    }
+
     /// @dev Roles v2.1.1 expects an EqualTo compValue for a non-inline value as plain
     /// `abi.encode(value)`; its Packer removes the leading offset word itself
     /// (Packer._removeExtraneousOffsets) before hashing.

@@ -114,6 +114,39 @@ contract UniswapPresetTest is PresetLiterals {
         assertEq(U.swapCalldata(U.demoParams(), recipient, 0.01 ether, 10e6, L_FLOOR, deadline), expected);
     }
 
+    // ----- #7.5: fingerprint of the condition tree -----
+
+    /// Printed in docs/presets/uniswap-v3-single-hop.md. Computed here from the literal tree, so
+    /// the library, the literals and the document have to agree.
+    bytes32 internal constant L_DEMO_CONDITIONS_HASH =
+        0x4574f484ac178d555735b2fa06c0198ada1582e10338b1203ba28f3538cc5eeb;
+
+    function test_demoFingerprint() public pure {
+        assertEq(keccak256(abi.encode(_literalTree())), L_DEMO_CONDITIONS_HASH, "literal tree");
+        assertEq(U.conditionsHash(U.demoParams()), L_DEMO_CONDITIONS_HASH, "library");
+    }
+
+    /// What the fingerprint covers and what it does not.
+    function test_fingerprintCoversTheTreeOnly() public pure {
+        U.Params memory p = U.demoParams();
+        p.budget = 1;
+        p.roleKey = keccak256("another role");
+        assertEq(U.conditionsHash(p), L_DEMO_CONDITIONS_HASH, "budget and role key are not in the tree");
+
+        p = U.demoParams();
+        p.floorX36 += 1;
+        assertTrue(U.conditionsHash(p) != L_DEMO_CONDITIONS_HASH, "floor");
+        p = U.demoParams();
+        p.fee = 3000;
+        assertTrue(U.conditionsHash(p) != L_DEMO_CONDITIONS_HASH, "fee");
+        p = U.demoParams();
+        p.tokenOut = L_CBBTC;
+        assertTrue(U.conditionsHash(p) != L_DEMO_CONDITIONS_HASH, "pair");
+        p = U.demoParams();
+        p.allowanceKey = keccak256("another allowance");
+        assertTrue(U.conditionsHash(p) != L_DEMO_CONDITIONS_HASH, "allowance key");
+    }
+
     // ----- #7.2: the owner's transactions -----
 
     function test_ownerCallsEqualLiteralCalls() public pure {
