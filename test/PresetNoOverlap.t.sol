@@ -99,8 +99,8 @@ contract PresetGrantedTest is SafeRolesFixture, PresetLiterals {
     }
 
     /// Exactly five logs from Roles, in the order of the owner's calls, each equal to its literal:
-    /// one allowance, the agent enabled as a module and assigned the role, one target scoped to
-    /// function level, one function scoped with the twelve conditions and no execution options.
+    /// one allowance, one target scoped to function level, one function scoped with the twelve
+    /// conditions and no execution options, then the agent enabled as a module and assigned the role.
     /// No AllowTarget, AllowFunction, Revoke* or SetDefaultRole.
     function test_grantedPermissionsEqualLiterals() public {
         uint48 expiry = uint48(block.timestamp + 1 days);
@@ -120,20 +120,20 @@ contract PresetGrantedTest is SafeRolesFixture, PresetLiterals {
             abi.encode(L_ALLOWANCE_KEY, L_BUDGET, type(uint128).max, uint128(0), uint64(0), uint64(block.timestamp)),
             "SetAllowance"
         );
-        _checkLog(logs[1], RolesEvents.ENABLED_MODULE, abi.encode(agent), "EnabledModule");
+        _checkLog(logs[1], RolesEvents.SCOPE_TARGET, abi.encode(L_ROLE_KEY, L_ROUTER), "ScopeTarget");
+        _checkLog(
+            logs[2],
+            RolesEvents.SCOPE_FUNCTION,
+            abi.encode(L_ROLE_KEY, L_ROUTER, L_EXECUTE, _literalTree(), ExecutionOptions.None),
+            "ScopeFunction"
+        );
+        _checkLog(logs[3], RolesEvents.ENABLED_MODULE, abi.encode(agent), "EnabledModule");
 
         bytes32[] memory keys = new bytes32[](1);
         keys[0] = L_ROLE_KEY;
         bool[] memory member = new bool[](1);
         member[0] = true;
-        _checkLog(logs[2], RolesEvents.ASSIGN_ROLES, abi.encode(agent, keys, member), "AssignRoles");
-        _checkLog(logs[3], RolesEvents.SCOPE_TARGET, abi.encode(L_ROLE_KEY, L_ROUTER), "ScopeTarget");
-        _checkLog(
-            logs[4],
-            RolesEvents.SCOPE_FUNCTION,
-            abi.encode(L_ROLE_KEY, L_ROUTER, L_EXECUTE, _literalTree(), ExecutionOptions.None),
-            "ScopeFunction"
-        );
+        _checkLog(logs[4], RolesEvents.ASSIGN_ROLES, abi.encode(agent, keys, member), "AssignRoles");
     }
 
     /// The comparison can fail: a preset for another pair does not equal the demo literals.
@@ -147,39 +147,32 @@ contract PresetGrantedTest is SafeRolesFixture, PresetLiterals {
         }
         Vm.Log[] memory logs = _rolesLogs();
         assertEq(logs.length, 5);
-        assertEq(logs[4].topics[0], RolesEvents.SCOPE_FUNCTION);
+        assertEq(logs[2].topics[0], RolesEvents.SCOPE_FUNCTION);
         assertTrue(
-            keccak256(logs[4].data)
+            keccak256(logs[2].data)
                 != keccak256(abi.encode(L_ROLE_KEY, L_ROUTER, L_EXECUTE, _literalTree(), ExecutionOptions.None)),
             "a different tree must not equal the literal"
         );
     }
 
-    /// While the six calls run on a role key with no earlier grants, the agent cannot execute the
-    /// swap before the last call: a member with no scoped target, then a target with no function.
+    /// Membership is the last of the six calls. Until it runs, the agent is not an enabled module
+    /// of Roles and cannot use the role at all, however far the scoping has got.
     function test_noAgentAccessDuringApplication() public {
         U.OwnerCall[] memory calls =
             U.ownerCalls(U.demoParams(), address(roles), agent, uint48(block.timestamp + 1 days));
         bytes memory swap = U.swapCalldata(U.demoParams(), address(safe), 0.01 ether, 10e6, L_FLOOR, block.timestamp);
-        for (uint256 i = 0; i < 4; i++) {
+        for (uint256 i = 0; i < 6; i++) {
+            if (i >= 2) {
+                // from the first Roles call on, before each remaining call
+                vm.prank(agent);
+                vm.expectRevert(abi.encodeWithSignature("NotAuthorized(address)", agent));
+                roles.execTransactionWithRole(L_ROUTER, 0, swap, 0, L_ROLE_KEY, true);
+            }
             _safeCall(calls[i].to, calls[i].data);
         }
-        vm.prank(agent);
-        vm.expectRevert(
-            abi.encodeWithSignature(
-                "ConditionViolation(uint8,bytes32)", uint8(Status.TargetAddressNotAllowed), bytes32(0)
-            )
+        assertEq(
+            bytes4(calls[5].data), bytes4(keccak256("assignRoles(address,bytes32[],bool[])")), "membership is last"
         );
-        roles.execTransactionWithRole(L_ROUTER, 0, swap, 0, L_ROLE_KEY, true);
-
-        _safeCall(calls[4].to, calls[4].data);
-        vm.prank(agent);
-        vm.expectRevert(
-            abi.encodeWithSignature(
-                "ConditionViolation(uint8,bytes32)", uint8(Status.FunctionNotAllowed), bytes32(L_EXECUTE)
-            )
-        );
-        roles.execTransactionWithRole(L_ROUTER, 0, swap, 0, L_ROLE_KEY, true);
     }
 
     /// LIMIT, pinned as observed: the six calls revoke nothing. A grant the owner made for the same
@@ -555,12 +548,12 @@ contract PresetEffectiveTest is ParameterControlBase, PresetLiterals {
         bool[] memory member = new bool[](1);
         member[0] = true;
         bytes32[4] memory topics =
-            [RolesEvents.SET_ALLOWANCE, RolesEvents.ASSIGN_ROLES, RolesEvents.SCOPE_TARGET, RolesEvents.SCOPE_FUNCTION];
+            [RolesEvents.SET_ALLOWANCE, RolesEvents.SCOPE_TARGET, RolesEvents.SCOPE_FUNCTION, RolesEvents.ASSIGN_ROLES];
         bytes[4] memory datas = [
             abi.encode(L_ALLOWANCE_KEY, L_BUDGET, type(uint128).max, uint128(0), uint64(0), uint64(block.timestamp)),
-            abi.encode(agent, keys, member),
             abi.encode(L_ROLE_KEY, L_ROUTER),
-            abi.encode(L_ROLE_KEY, L_ROUTER, L_EXECUTE, _literalTree(), ExecutionOptions.None)
+            abi.encode(L_ROLE_KEY, L_ROUTER, L_EXECUTE, _literalTree(), ExecutionOptions.None),
+            abi.encode(agent, keys, member)
         ];
         uint256 n;
         for (uint256 i = 0; i < all.length; i++) {
@@ -764,6 +757,178 @@ contract PresetAllowanceTest is ParameterControlBase, PresetLiterals {
         (bool inner, bytes memory ret) = abi.decode(r.data, (bool, bytes));
         assertFalse(inner, "the inner call failed");
         assertEq(ret, abi.encodeWithSignature("Error(string)", "AS"), "pool: amount specified is zero");
+        _assertUnchanged(before);
+    }
+}
+
+/// #7 gate condition: the signed-module relay. zodiac-core lets anyone submit a Roles call that
+/// carries, appended to the calldata, a salt and a signature of an enabled module (source read at
+/// zodiac-core v3.0.1: core/Modifier.sol `moduleOnly` and `sentOrSignedByModule`,
+/// signature/SignatureChecker.sol; Roles PermissionChecker.sol lines 21 to 37 at the pinned commit
+/// take the member from `sentOrSignedByModule()` and then run the same `_transaction` checks).
+/// These tests run that path against the deployed mastercopy: a relayed call signed by the agent
+/// meets the same membership, permission and allowance checks as a call sent by the agent.
+/// Only the ECDSA form is exercised; the agent is an externally owned account, so the contract
+/// signature (ERC-1271) form is not reachable for it.
+contract PresetSignedRelayTest is ParameterControlBase, PresetLiterals {
+    // SignatureChecker.sol, v3.0.1
+    bytes32 internal constant DOMAIN_SEPARATOR_TYPEHASH =
+        keccak256("EIP712Domain(uint256 chainId,address verifyingContract)");
+    bytes32 internal constant MODULE_TX_TYPEHASH = keccak256("ModuleTx(bytes data,bytes32 salt)");
+
+    uint256 internal agentKey;
+    address internal relayer;
+
+    function setUp() public override {
+        super.setUp();
+        (address a, uint256 k) = makeAddrAndKey("agent");
+        assertEq(a, agent, "the fixture's agent is the address of this key");
+        agentKey = k;
+        relayer = makeAddr("relayer");
+        start = vm.snapshotState();
+    }
+
+    function _moduleTxHash(bytes memory data, bytes32 salt) internal view returns (bytes32) {
+        bytes32 domain = keccak256(abi.encode(DOMAIN_SEPARATOR_TYPEHASH, block.chainid, address(roles)));
+        return keccak256(
+            abi.encodePacked(
+                bytes1(0x19), bytes1(0x01), domain, keccak256(abi.encode(MODULE_TX_TYPEHASH, keccak256(data), salt))
+            )
+        );
+    }
+
+    /// execTransactionWithRoleReturnData(..., shouldRevert = false) ‖ salt ‖ r ‖ s ‖ v
+    function _signed(CallDesc memory c, uint256 key, bytes32 salt) internal view returns (bytes memory, bytes32) {
+        bytes memory data = abi.encodeWithSignature(
+            "execTransactionWithRoleReturnData(address,uint256,bytes,uint8,bytes32,bool)",
+            c.target,
+            c.value,
+            c.data,
+            c.operation,
+            L_ROLE_KEY,
+            false
+        );
+        bytes32 hash = _moduleTxHash(data, salt);
+        (uint8 v, bytes32 r, bytes32 s) = vm.sign(key, hash);
+        return (abi.encodePacked(data, salt, r, s, v), hash);
+    }
+
+    function _relay(bytes memory signed) internal returns (RawResult memory r) {
+        vm.prank(relayer);
+        (r.success, r.data) = address(roles).call(signed);
+    }
+
+    function test_relayerAloneIsNotAuthorized() public {
+        CallDesc memory c = _router(_encode(_positive()));
+        vm.prank(relayer);
+        vm.expectRevert(abi.encodeWithSignature("NotAuthorized(address)", relayer));
+        roles.execTransactionWithRoleReturnData(c.target, c.value, c.data, c.operation, L_ROLE_KEY, false);
+    }
+
+    /// The permitted swap, signed by the agent and submitted by someone else, executes and uses
+    /// the allowance exactly like the direct call. The same signed bytes cannot be used twice.
+    function test_signedPositiveExecutesOnceWithinTheAllowance() public {
+        vm.revertToState(start);
+        CallDesc memory c = _router(_encode(_positive()));
+        (bytes memory signed, bytes32 hash) = _signed(c, agentKey, bytes32(uint256(1)));
+        State memory before = _state();
+
+        RawResult memory r = _relay(signed);
+        Verdict memory v;
+        {
+            Baseline memory none;
+            v = Classifier.classify(Expectation(ExpectKind.AuthorizedSuccess, bytes4(0), 0), r, c, none, Field.None);
+        }
+        assertEq(uint8(v.outcome), uint8(Outcome.AuthorizedSuccess), v.cause);
+        State memory afterSwap = _state();
+        assertEq(afterSwap.rolesAllowance, L_BUDGET - AMOUNT_IN, "allowance consumed as in the direct call");
+        assertEq(afterSwap.safeWeth, before.safeWeth - AMOUNT_IN, "Safe paid the input");
+        assertGt(afterSwap.safeUsdc, before.safeUsdc, "Safe received the output");
+        assertEq(afterSwap.agentUsdc, 0, "agent received nothing");
+
+        r = _relay(signed);
+        assertFalse(r.success, "replay must revert");
+        assertEq(r.data, abi.encodeWithSignature("HashAlreadyConsumed(bytes32)", hash), "HashAlreadyConsumed");
+        _assertUnchanged(afterSwap);
+    }
+
+    function _assertSignedRejection(CallDesc memory c, Status status, bytes32 info) internal {
+        (bytes memory signed,) = _signed(c, agentKey, bytes32(uint256(2)));
+        State memory before = _state();
+        RawResult memory r = _relay(signed);
+        assertFalse(r.success, "outer call must revert");
+        assertEq(
+            r.data, abi.encodeWithSignature("ConditionViolation(uint8,bytes32)", uint8(status), info), "Roles status"
+        );
+        _assertUnchanged(before);
+    }
+
+    /// Controls of each kind, signed by the agent and relayed: the same Roles rejections.
+    function test_signedControlsRejectedLikeDirectCalls() public {
+        vm.revertToState(start);
+        Swap memory s = _positive();
+        s.recipient = agent;
+        _assertSignedRejection(_router(_encode(s)), Status.ParameterNotAllowed, bytes32(0));
+
+        s = _positive();
+        s.amountIn = uint256(L_BUDGET) + 1;
+        _assertSignedRejection(_router(_encode(s)), Status.AllowanceExceeded, L_ALLOWANCE_KEY);
+
+        s = _positive();
+        s.commands = hex"0a";
+        _assertSignedRejection(_router(_encode(s)), Status.ParameterNotAllowed, bytes32(0));
+
+        _assertSignedRejection(
+            _desc(L_WETH, 0, abi.encodeWithSignature("approve(address,uint256)", agent, type(uint256).max), 0),
+            Status.TargetAddressNotAllowed,
+            bytes32(0)
+        );
+        _assertSignedRejection(
+            _desc(L_WETH, 0, abi.encodeWithSignature("transfer(address,uint256)", agent, AMOUNT_IN), 0),
+            Status.TargetAddressNotAllowed,
+            bytes32(0)
+        );
+        _assertSignedRejection(
+            _router(abi.encodeWithSignature("execute(bytes,bytes[])", hex"00", new bytes[](0))),
+            Status.FunctionNotAllowed,
+            bytes32(bytes4(keccak256("execute(bytes,bytes[])")))
+        );
+        _assertSignedRejection(_desc(L_ROUTER, 0, _encode(_positive()), 1), Status.DelegateCallNotAllowed, bytes32(0));
+    }
+
+    /// A signature by a key that is not an enabled module gives the relayer nothing.
+    function test_signedByAStrangerIsNotAuthorized() public {
+        vm.revertToState(start);
+        (, uint256 strangerKey) = makeAddrAndKey("stranger");
+        (bytes memory signed,) = _signed(_router(_encode(_positive())), strangerKey, bytes32(uint256(3)));
+        State memory before = _state();
+        RawResult memory r = _relay(signed);
+        assertFalse(r.success);
+        assertEq(r.data, abi.encodeWithSignature("NotAuthorized(address)", relayer), "NotAuthorized(relayer)");
+        _assertUnchanged(before);
+    }
+
+    /// A relayer cannot alter what the agent signed: changing the recipient word of a signed
+    /// permitted swap makes the signature recover to another address, which is not a module.
+    function test_tamperedSignedCallIsNotAuthorized() public {
+        vm.revertToState(start);
+        bytes memory inner = _encode(_positive());
+        (bytes memory signed,) = _signed(_router(inner), agentKey, bytes32(uint256(4)));
+
+        // Locate the inner calldata inside the signed bytes and overwrite the recipient word.
+        uint256 innerAt = signed.length - (32 + 65) - (((inner.length + 31) / 32) * 32);
+        uint256 at = innerAt + SwapLayout.RECIPIENT_AT;
+        assertEq(_word(signed, at), uint256(uint160(address(safe))), "recipient word located");
+        address thief = relayer;
+        assembly {
+            mstore(add(add(signed, 32), at), thief)
+        }
+        assertEq(_word(signed, at), uint256(uint160(relayer)), "recipient word overwritten");
+
+        State memory before = _state();
+        RawResult memory r = _relay(signed);
+        assertFalse(r.success);
+        assertEq(r.data, abi.encodeWithSignature("NotAuthorized(address)", relayer), "NotAuthorized(relayer)");
         _assertUnchanged(before);
     }
 }

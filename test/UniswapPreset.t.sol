@@ -153,14 +153,15 @@ contract UniswapPresetTest is PresetLiterals {
         bool[] memory member = new bool[](1);
         member[0] = true;
         assertEq(calls[3].to, roles, "3 to");
-        assertEq(calls[3].data, abi.encodeWithSignature("assignRoles(address,bytes32[],bool[])", agent, keys, member));
+        assertEq(calls[3].data, abi.encodeWithSignature("scopeTarget(bytes32,address)", L_ROLE_KEY, L_ROUTER));
+
+        // Membership is the last call (builder decision at the 7.4r gate).
+        assertEq(calls[5].to, roles, "5 to");
+        assertEq(calls[5].data, abi.encodeWithSignature("assignRoles(address,bytes32[],bool[])", agent, keys, member));
 
         assertEq(calls[4].to, roles, "4 to");
-        assertEq(calls[4].data, abi.encodeWithSignature("scopeTarget(bytes32,address)", L_ROLE_KEY, L_ROUTER));
-
-        assertEq(calls[5].to, roles, "5 to");
         assertEq(
-            calls[5].data,
+            calls[4].data,
             abi.encodeWithSignature(
                 "scopeFunction(bytes32,address,bytes4,(uint8,uint8,uint8,bytes)[],uint8)",
                 L_ROLE_KEY,

@@ -151,14 +151,15 @@ library UniswapV3SingleHopPreset {
         );
         // One-off allowance: balance = budget, no refill.
         calls[2] = OwnerCall(roles, abi.encodeCall(IRoles.setAllowance, (p.allowanceKey, p.budget, 0, 0, 0, 0)));
-        calls[3] = OwnerCall(roles, abi.encodeCall(IRoles.assignRoles, (agent, keys, member)));
-        calls[4] = OwnerCall(roles, abi.encodeCall(IRoles.scopeTarget, (p.roleKey, ROUTER)));
-        calls[5] = OwnerCall(
+        calls[3] = OwnerCall(roles, abi.encodeCall(IRoles.scopeTarget, (p.roleKey, ROUTER)));
+        calls[4] = OwnerCall(
             roles,
             abi.encodeCall(
                 IRoles.scopeFunction, (p.roleKey, ROUTER, EXECUTE_SELECTOR, conditions(p), ExecutionOptions.None)
             )
         );
+        // Membership last: the role is fully scoped before the agent can use it.
+        calls[5] = OwnerCall(roles, abi.encodeCall(IRoles.assignRoles, (agent, keys, member)));
     }
 
     /// @dev Roles v2.1.1 expects an EqualTo compValue for a non-inline value as plain
