@@ -79,3 +79,18 @@ this step.
   the script stops if a key variable is set. Nothing was sent to a public network.
 - anvil v1.5.1 returns a reverted `eth_call` as `{"error": {"code": 3, "data": "0x…"}}`; the launcher
   reads that field and never parses terminal text.
+
+## 5.6 Simulator failure modes
+
+`script/simulate.sh --selftest` (no upstream RPC needed). Each case is classified as if it were a
+positive control; all six are inconclusive with a stated cause. Records:
+[05-selftest-records.json](05-selftest-records.json).
+
+| Case | How it is produced | Cause recorded |
+| --- | --- | --- |
+| RPC unreachable | closed local port | RPC unreachable |
+| RPC timeout | local listener that never answers | RPC timeout |
+| Wrong chain ID | plain anvil started with chain ID 1 | wrong chain ID: node reports 1, expected 8453 |
+| Missing block | `eth_call` at a block far ahead | RPC error -32602: BlockOutOfRangeError |
+| Malformed response | local listener that answers with HTML | malformed RPC response |
+| Invalid return data | valid JSON-RPC reply whose result is not a `(bool, bytes)` encoding | malformed return data |
