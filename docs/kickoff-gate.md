@@ -19,7 +19,7 @@ mismatch" below.
 | 1 | Classic track eligibility confirmed by ETHGlobal | T, P, G | Builder asked ETHGlobal and confirmed eligible, recorded 4 Dec ([gate task](https://app.notion.com/p/4231bb1b70ea81df8a29d912b3f3a7ac); [disclosure task](https://app.notion.com/p/4231bb1b70ea816eb1d3d67c12e10502), Done) | Nothing |
 | 2 | Official deadline confirmed, working window calculated | P | [Kickoff-time task](https://app.notion.com/p/4231bb1b70ea81c3a00fc17744268090), Done: hacking began Thu 3 Dec 18:00, submissions due Sun 6 Dec 18:00 (Europe/Amsterdam), from the ETHGlobal schedule checked 2 Dec. Re-confirmed 4 Dec from the event prizes page (pasted by the builder): submission deadline 2026-12-06 17:00 UTC, which is 18:00 Amsterdam. Window below | Builder tick in T and G |
 | 3 | Solo participation confirmed | T, P | [Apply task](https://app.notion.com/p/4231bb1b70ea8192a442ebe50368968c), Done: "Application accepted and solo participation confirmed". The task title still carries "Todo: Staking ETH". The builder's ETHGlobal hacker record (prizes page, 4 Dec) shows the application confirmed, Classic track, solo, and the ETH stake confirmed | Builder tick in G; the "Todo: Staking ETH" in the Notion title can be cleared |
-| 4 | Uniswap track requirements read: API, router version, files and forms | none | [Partner-track task](https://app.notion.com/p/4231bb1b70ea81a09b80e8e28d95d4af), Done, prize text read 2 Dec: any part of the Uniswap stack qualifies (API, v2/v3/v4 AMM, v4 hooks, other protocols); API not required; public repo, `FEEDBACK.md`, [Uniswap Developer Feedback Form](https://developers.uniswap.org/hackathon-feedback) with the `FEEDBACK.md` link; README links to exact lines; submissions audited. Router decided on the [Answers page](https://app.notion.com/p/42b1bb1b70ea8144a083d28dcd0ca759) (revised 4 Dec): Universal Router 2.1.2 on Base (`0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40`), single-hop exact-in, command `0x00` only; fallback SwapRouter02 `exactInputSingle`; Roles v2.1.1 mastercopy `0xF2964CE6161ce0e75964Fe7927cE114cb0B283D5`. Re-read 4 Dec on the [prizes page](https://ethglobal.com/events/agenticmarkets/prizes/uniswap-foundation) (pasted by the builder): "Build with Uniswap", $3,000 (1st $1,500, 2nd $1,000, 3rd $500), Classic track; "Build on or integrate any part of the Uniswap stack, including the Uniswap API, the Uniswap AMM (v2, v3, or v4), CCA, or any other Uniswap protocol"; same files and forms as above. **No network restriction is stated.** The separate $2,000 Uniswap prize is for the Continuity track only | Builder tick in T, P and G |
+| 4 | Uniswap track requirements read: API, router version, files and forms | none | [Partner-track task](https://app.notion.com/p/4231bb1b70ea81a09b80e8e28d95d4af), Done, prize text read 2 Dec: any part of the Uniswap stack qualifies (API, v2/v3/v4 AMM, v4 hooks, other protocols); API not required; public repo, `FEEDBACK.md`, [Uniswap Developer Feedback Form](https://developers.uniswap.org/hackathon-feedback) with the `FEEDBACK.md` link; README links to exact lines; submissions audited. Router decided on the [Answers page](https://app.notion.com/p/42b1bb1b70ea8144a083d28dcd0ca759) (revised 4 Dec): Universal Router 2.1.2 on Base (`0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40`), single-hop exact-in, command `0x00` only; fallback SwapRouter02 `exactInputSingle`; Roles v2.1.1 mastercopy `0xF2964CE6161ce0e75964Fe7927cE114cb0B283D5`. Builder confirmed read, 4 Dec. Re-read 4 Dec on the [prizes page](https://ethglobal.com/events/agenticmarkets/prizes/uniswap-foundation) (pasted by the builder): "Build with Uniswap", $3,000 (1st $1,500, 2nd $1,000, 3rd $500), Classic track; "Build on or integrate any part of the Uniswap stack, including the Uniswap API, the Uniswap AMM (v2, v3, or v4), CCA, or any other Uniswap protocol"; same files and forms as above. **No network restriction is stated.** The separate $2,000 Uniswap prize is for the Continuity track only | Nothing |
 | 5 | Accepted deployment networks checked | none | Uniswap prize: no network restriction in the prize text (4 Dec), so Base qualifies as far as that text goes. General judging: the prizes page states no chain rule; Base appears only in the event's technology tag list, which is not an acceptance rule. No other record found | Builder: check the event info/details page for a general network rule, or accept the risk and tick |
 | 6 | Repository created at kickoff; history starts here | T | `git log`: `30ea629` Initial commit, 3 Dec 18:37:09 +01:00, 37 minutes after hacking began. All commits since are documentation | Builder tick in P and G |
 | 7 | AI-use log started (`AI-USE.md`) | T, P | `AI-USE.md` added in `e54a2f0`, 3 Dec 19:23 +01:00; Build log in use | Builder tick in G |
@@ -42,7 +42,8 @@ Measured at Friday 4 December, 07:47 Netherlands time.
 ## Record mismatch
 
 Updated 4 Dec, about 09:00. The builder has since ticked items 2, 3, 6, 7 and 8 in T and/or G;
-Claude Code mirrored the builder's item 8 tick from G into T. P (Execution plan) was not re-read.
+Claude Code mirrored the builder's item 8 tick from G into T. The builder confirmed item 4 in the
+session on 4 Dec; Claude Code ticked it in T, P and G and mirrored the builder's ticks for items 6 and 8 into P.
 
 The three checklists:
 
@@ -51,15 +52,15 @@ The three checklists:
 | 1 Eligibility | ✓ | ✓ | ✓ |
 | 2 Deadline | ✓ | ✓ | ✓ |
 | 3 Solo | ✓ | ✓ | ✓ |
-| 4 Uniswap requirements | ☐ | ☐ | ☐ |
+| 4 Uniswap requirements | ✓ | ✓ | ✓ |
 | 5 Networks | ☐ | ☐ | ☐ |
-| 6 Repository | ✓ | ☐ | ✓ |
+| 6 Repository | ✓ | ✓ | ✓ |
 | 7 AI-use log | ✓ | ✓ | ✓ |
-| 8 Video and judging | ✓ | ☐ | ✓ |
+| 8 Video and judging | ✓ | ✓ | ✓ |
 
 Every item ticked in either Notion record (1, 2, 3, 6, 7) is supported by the evidence above.
-Apart from mirroring that one tick, Claude Code has not changed any tick. Items 4 and 5 remain
-open in all three records.
+Claude Code changed ticks only to record the builder's confirmations. Item 5 remains open in all
+three records.
 
 ## Not verified from source
 
