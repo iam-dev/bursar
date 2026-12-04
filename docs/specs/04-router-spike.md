@@ -2,7 +2,11 @@
 
 [Issue #4](https://github.com/iam-dev/bursar/issues/4) ·
 [Notion task](https://app.notion.com/p/4231bb1b70ea81e89d7adea73f5db322) · Execution order 8 · P0 ·
-Phase 1 "Prove it". Written 4 December 2026. Status: **awaiting builder approval**.
+Phase 1 "Prove it" · Branch `task/4-router-spike`.
+
+Written 4 December 2026. **Approved by the builder on 4 December with ten amendments** (ChatGPT
+review forwarded by the builder), all applied below. Push permission: `task/4-router-spike` only;
+no merge to main, no broadcast transaction, no scope change without the builder.
 
 ## Problem
 
@@ -15,28 +19,28 @@ demo all change. It has to be proven on real deployed contracts before anything 
 ## Goals
 
 1. A WETH → USDC swap by the agent, through its role, succeeds on a pinned Base mainnet fork.
-2. The same call with one field changed (recipient) is rejected by Roles with a decoded
-   `ConditionViolation`, so the condition demonstrably does work.
-3. Everything runs against the contracts already deployed on Base, so the result transfers to the
-   live demo.
-4. A go / fallback decision on the router is recorded by the checkpoint (below).
+2. From an identical starting state, the same call with the recipient changed is rejected by Roles
+   with the exact expected `ConditionViolation`, and no funds or allowance are consumed.
+3. Everything runs against the contracts already deployed on Base, identified by runtime codehash,
+   so the result transfers to the live demo.
+4. A go / fallback recommendation on the router by the 15:00 checkpoint; the builder decides.
 
 ## Non-goals
 
-- The full set of negative controls: that is #6.
-- Revert-reason decoding as a reusable library and read-only simulation: that is #5.
-- More than one pair or direction (USDC → WETH): added in #7.
+- The full set of negative controls: #6. Revert decoding as a reusable library and simulation: #5.
+- The reusable, documented preset and the reverse direction (USDC → WETH): #7. The 4.4 builder is an
+  **experimental preset (test fixture)**, not the product preset.
 - Cumulative-allowance fuzzing (#8), revocation (#13), any front end or agent loop.
 - Any broadcast transaction. Everything runs on a local fork.
 
-## Users of the result
+## Limits of what this spike shows
 
-- **Builder:** knows by the checkpoint whether the primary router works, and has a fixture to build
-  #5 to #8 on.
-- **Judges (later):** see, in the README, a test that proves the agent's swap passes and a modified
-  swap fails, with line links.
+A passing spike shows **feasibility** of the enforcement path. It is not a configuration match, not
+execution-test evidence for the full control set, and never an overall "verified bounded role"
+(CLAUDE.md, three separate results). It does not show Bursar's differentiation; that is the
+inspector and the evidence classification in later tasks.
 
-## Decided inputs (from the Notion Answers page, 4 Dec)
+## Decided inputs
 
 | Item | Value (Base, chain 8453) |
 | --- | --- |
@@ -47,56 +51,128 @@ demo all change. It has to be proven on real deployed contracts before anything 
 | Universal Router 2.1.2 | `0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40` |
 | Permit2 | `0x000000000022D473030F116dDEE9F6B43aC78BA3` |
 | WETH / USDC | `0x4200000000000000000000000000000000000006` / `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
-| Pool WETH/USDC 0.05% (from the v3 factory) | `0xd0b53D9277642d899DF5C87A3966A349A798F224` |
+| Uniswap v3 factory | `0x33128a8fC17869897dcE68Ed026d694621f6FDfD` |
+| Pool WETH/USDC 0.05% (from the factory) | `0xd0b53D9277642d899DF5C87A3966A349A798F224` |
 
-All of these had deployed code on Base when checked on 4 Dec (Claude Code, `cast codesize`).
+All had deployed code on Base when checked on 4 Dec (`cast codesize`). 4.2 pins their identity.
 
-Condition (one branch): target = router, selector `execute(bytes,bytes[],uint256)`, ExecutionOptions
-None; `commands` EqualTo `0x00`; `inputs` Matches exactly one element, decoded with AbiEncoded:
-recipient EqualToAvatar, amountIn WithinAllowance (WETH key), amountOutMin unconstrained or > 0,
-path EqualTo `WETH | 500 | USDC`, payerIsUser EqualTo true, minHopPriceX36 exactly one element
-GreaterThan the owner floor. Approvals (Safe → Permit2, Permit2 → router) are set by the owner only.
+### Condition (one branch, experimental preset)
+
+Target = router; selector `execute(bytes,bytes[],uint256)` (`0x3593564c`); ExecutionOptions
+`None` (no ETH value, no delegatecall). Tree:
+
+- `Calldata` Matches
+  - `commands` Dynamic EqualTo `0x00` (V3_SWAP_EXACT_IN, no allow-revert flag)
+  - `inputs` Array Matches with **exactly one** child (Matches fails on any other element count)
+    - `AbiEncoded` Matches
+      - recipient Static **EqualToAvatar** (full 32-byte word; rejects `address(1)`, `address(2)`, dirty high bits)
+      - amountIn Static **WithinAllowance** (key `WETH`)
+      - amountOutMin Static **GreaterThan 0** (decided: no "unconstrained" option)
+      - path Dynamic **EqualTo** `WETH ‖ 000500 ‖ USDC` (fixes pair, fee tier, single hop)
+      - payerIsUser Static **EqualTo** true
+      - minHopPriceX36 Array Matches with exactly one child: Static **GreaterThan** (owner floor − 1)
+  - `deadline` Static Pass
+
+Price floor: the router reverts when `amountOut × 1e36 / amountIn < minHopPriceX36`. For WETH (18)
+→ USDC (6), F = P × 10^24 for a minimum of P USDC per WETH (e.g. P = 2,500 gives 2.5 × 10^27).
+Computed with integers only. `GreaterThan` is strict, so the condition value is F − 1 to allow
+exactly F. The spike sets P well below the pinned-block price, so the floor does not bind the
+positive control; floor violations are tested in #6.
+
+### Nested-calldata review (amendment 3)
+
+The Zodiac docs warn that Roles v2 does not keep nested `AbiEncoded` offsets inside the declared
+`bytes` boundary. Checked against the source on 4 Dec:
+
+- **Roles v2.1.1** (`Decoder.sol`): an `AbiEncoded` block starts right after the length word; child
+  offsets are taken relative to that start and are only bounded by the total calldata length.
+- **Universal Router** (`Dispatcher.sol`, V3_SWAP_EXACT_IN): reads recipient, amountIn,
+  amountOutMin and payerIsUser at the same fixed head positions, and path and minHopPriceX36 through
+  the same relative offsets. Its `toBytes` / `toLengthOffset` revert `SliceOutOfBounds` when a
+  dynamic field points outside `inputs[0]`.
+
+Both read the same bytes for every field. Where Roles could follow an offset outside `inputs[0]`,
+the router reverts instead of swapping, so the divergence ends in a failed call, not an
+unauthorized swap. **No incompatibility found that blocks the spike.** Malformed nested encodings
+(out-of-bounds offsets, inconsistent lengths, overlapping fields) stay explicit acceptance tests in
+#6. To be re-checked against the **deployed** router bytecode's verified source in 4.2.
 
 ## Subtasks
 
-Every subtask ends with at least one commit of its own, message prefixed `#4.N`. The task runs on
-one branch. A subtask is done only when its "done when" holds and the command shown passes.
+Every subtask ends with at least one commit of its own, message prefixed `#4.N`, and has a command
+that proves it. All tests start from the same pinned fork block.
 
-| # | Subtask | Done when | Acceptance test(s) |
+| # | Subtask | Done when | Verify with |
 | --- | --- | --- | --- |
-| 4.1 | **Foundry scaffold.** `foundry.toml`, `forge-std`, `.gitignore` entries, `test/` layout; one per-chain address file (`src/config/BaseAddresses.sol`) | `forge build` passes; fork alias reads `BASE_RPC_URL`; fork block pinned | none |
-| 4.2 | **Verify deployed contracts.** Fork test asserting code exists at every address above and recording the Roles mastercopy codehash at the pinned block | `forge test --match-contract DeployedContracts` passes; codehash written in this spec | #1 Roles v2.1.1 bytecode (codehash recorded; name/version cross-checked on Basescan by the builder) |
-| 4.3 | **Fixture: Safe + Roles.** Deploy a 1-of-1 Safe and a Roles proxy (owner = avatar = target = Safe) on the fork; enable the module | Test asserts module enabled and Roles owner is the Safe | none |
-| 4.4 | **Preset builder (one branch).** Solidity library that returns the flat condition array for WETH → USDC 0.05% | Unit test asserts the array shape (parents, types, operators, comp values) | none |
-| 4.5 | **Apply preset.** Owner (via the Safe) sets approvals, the allowance, assigns the role to the agent, scopes target and function with 4.4's conditions | Test reads the role back (target scoped, function scoped) and the allowance balance | none |
-| 4.6 | **Positive control.** Agent calls `execTransactionWithRole` with a valid `execute` | WETH balance of the Safe falls by amountIn, USDC rises by at least amountOutMin, allowance falls by amountIn | #2 one authorized swap succeeds |
-| 4.7 | **First negative control.** Same call, recipient = agent | Reverts with Roles `ConditionViolation`, status and parameter decoded and asserted | #3 unauthorized recipient rejected |
-| 4.8 | **Record.** Results (block, gas, outcomes) in `docs/spikes/04-router-spike.md`; acceptance tests ticked with test names; AI-use row; Notion and #4 updated; PR opened | PR open, links present | none |
+| 4.1 | **Foundry scaffold.** `foundry.toml` (solc pinned), `forge-std` pinned to a tag, `test/` layout, `src/config/BaseAddresses.sol`; fork block pinned in one constant | builds; fork test reads chain ID 8453 | `forge build && forge test --match-contract Scaffold` |
+| 4.2 | **Verify deployed contracts.** Assert chain ID 8453; code at every address; runtime codehashes of the Roles mastercopy and router recorded and asserted; pool `token0`, `token1`, `fee` equal WETH, USDC, 500 and the factory returns that pool; verified-source links recorded | test passes; hashes and links written in this spec | `forge test --match-contract DeployedContracts` |
+| 4.3 | **Fixture: Safe + Roles.** 1-of-1 Safe (owner key ≠ agent key) and a Roles proxy from the mastercopy | asserts: proxy implementation = mastercopy; Roles owner = avatar = target = Safe; module enabled on the Safe; owner ≠ agent | `forge test --match-contract Fixture` |
+| 4.4 | **Experimental preset builder.** Library returning the flat condition array above | unit test asserts every node (parent, type, operator, compValue); Roles' own integrity check accepts it on the fork | `forge test --match-contract PresetBuilder` |
+| 4.5 | **Apply preset.** Through the Safe, the owner sets: WETH approve Permit2 = swap budget (not unlimited); Permit2 approve router, amount = budget, expiry = fork time + 1 day; allowance balance 0.05 WETH, maxRefill 0, refill 0, period 0 (one-off), timestamp 0; role assigned to the agent; target scoped; function scoped | test reads back onchain state: role membership, allowance struct, ERC-20 and Permit2 allowances | `forge test --match-contract ApplyPreset` |
+| 4.6 | **Positive control.** Agent calls `execTransactionWithRole` (shouldRevert true): 0.01 WETH, amountOutMin > 0, floor P below market | Safe WETH −0.01; Safe USDC up by ≥ amountOutMin; realised price ≥ floor; allowance −0.01 WETH; agent holds nothing | `forge test --match-test test_positiveControl` |
+| 4.7 | **First negative control.** Fresh identical state (own `setUp`, nothing from 4.6); same call with recipient = agent | reverts with `ConditionViolation(ParameterNotAllowed, info)` (info asserted); Safe WETH, USDC and allowance unchanged | `forge test --match-test test_negative_recipient` |
+| 4.8 | **Record.** `docs/spikes/04-router-spike.md`: block, hashes, gas, test output, reproduction command, limits, router recommendation; acceptance-test traceability updated; AI-use row; Notion and #4 updated; PR opened | PR open for **builder review**; the builder merges and closes, not Claude Code | links present in the PR |
 
-**Checkpoint, Fri 4 Dec 15:00 Amsterdam:** if 4.6 is not passing, stop iterating on the Universal
-Router. Check SwapRouter02 `exactInputSingle` against the Uniswap prize text (already shown to
-qualify: "any part of the Uniswap stack"), record the switch in `docs/decisions.md`, and redo 4.4 to
-4.7 against it. If neither works, record "general judging only" there. The builder makes those calls.
+**Checkpoint, Fri 4 Dec 15:00 Amsterdam.** If 4.6 is not passing, stop iterating on the Universal
+Router and bring the builder a written fallback note. The switch to SwapRouter02
+`exactInputSingle` is the builder's decision, recorded in `docs/decisions.md`. The fallback must
+keep an equivalent policy, with its differences stated: price bound via `sqrtPriceLimitX96`
+(GreaterThan the floor for zeroForOne; nonzero), partial fill instead of revert when the limit is
+hit, allowance charged for the full requested amountIn, direct ERC-20 approval of SwapRouter02
+instead of Permit2, and different balance assertions. If neither route works, record "general
+judging only" there, again as the builder's decision.
 
-Run everything with:
+Reproduce:
 
 ```bash
 forge test --fork-url $BASE_RPC_URL -vv
 ```
 
+## Acceptance-test traceability (the 20 Notion criteria)
+
+The Notion list "Phase 1 security gate" mixes the Phase 1 gate with final project acceptance. This
+table separates them. **Phase 1 gate** = what CLAUDE.md requires before Phase 2 ("a valid swap
+succeeds and the attacks revert for the right reasons"). No scope added; each criterion already
+exists in Notion.
+
+| # | Criterion | Issue | Gate |
+| --- | --- | --- | --- |
+| 1 | Deployed Roles version (v2.1.1) and bytecode verified | #4 (4.2) | Phase 1 |
+| 2 | One authorized swap succeeds | #4 (4.6) | Phase 1 |
+| 3 | Unauthorized recipient rejected | #4 (4.7) | Phase 1 |
+| 4 | Unauthorized token or fee tier rejected | #6 | Phase 1 |
+| 5 | Extra commands or allow-revert flag rejected | #6 | Phase 1 |
+| 6 | Incorrect payer (payerIsUser false) rejected | #6 | Phase 1 |
+| 7 | Swap above the allowance rejected | #6 | Phase 1 |
+| 8 | Cumulative spending above the allowance rejected | #8 | Final |
+| 9 | Allowance unchanged after a reverted swap | #8 | Final |
+| 10 | Empty minHopPriceX36 or price below floor rejected | #6 | Phase 1 |
+| 11 | Unauthorized ERC-20 and Permit2 approvals rejected | #6 | Phase 1 |
+| 12 | Unauthorized ETH transfers and delegatecalls rejected | #6 | Phase 1 |
+| 13 | Malformed and unexpected ABI encodings rejected (incl. nested offsets) | #6 | Phase 1 |
+| 14 | Owner can revoke the agent's permissions | #13 | Final |
+| 15 | Valid path with another pair's allowance key or weaker floor rejected | #7 | Final (needs two branches) |
+| 16 | Price-floor encoding both directions, different decimals | #7 | Final |
+| 17 | Router rejects execution below a correctly supplied floor | #6 | Phase 1 |
+| 18 | Empty and oversized inputs and minHopPriceX36 arrays rejected | #6 | Phase 1 |
+| 19 | CONTRACT_BALANCE sentinel and recipients address(1), address(2) rejected | #6 | Phase 1 |
+| 20 | Fallback only: sqrtPriceLimitX96 bound, 0 rejected | #6, only if the fallback is chosen | Phase 1 (conditional) |
+
+Revert decoding for every rejection (#5) is part of the Phase 1 gate: a rejection only counts with
+its reason established.
+
 ## Success measures
 
-- Leading: 4.6 and 4.7 pass from a clean checkout with one command; same result on a second run.
-- By the 19:00 feedback session: a passing positive control and one decoded rejection to show.
+- 4.6 and 4.7 pass from a clean checkout with one command, twice in a row.
+- By the 19:00 feedback session: a passing positive control and one decoded rejection to show, and
+  #5 / #6 started.
 
 ## Open questions
 
-- **Builder:** approve this spec, and confirm Claude Code may push the task branch `task/4-router-spike` (cloud sessions push only to their assigned branch unless the builder allows another).
-- **Engineering (answered in 4.2):** pinned fork block number.
-- **Engineering (answered in 4.6):** the swap amount and floor used: small (0.01 WETH), floor set
-  well below the pinned-block price, computed with integer arithmetic.
+- Pinned fork block: set in 4.1.
+- Swap amount: 0.01 WETH; floor P chosen in 4.6 from the pinned-block pool price, well below it.
 
-## Timeline
+## Timeline (Fri 4 Dec, Amsterdam)
 
-Now about 11:30 Fri. Target: 4.1 to 4.3 by 13:00, 4.4 to 4.7 by 15:00 (checkpoint), 4.8 before
-the 19:00 feedback session.
+12:15 spec amended · 13:00 4.1 to 4.3 · 15:00 4.4 to 4.7 (checkpoint) · then 4.8 and on to #5/#6
+before the 19:00 feedback session.
