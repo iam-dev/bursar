@@ -83,6 +83,20 @@ dd { margin: 0; overflow-wrap: anywhere; }
 .limits { border-top: 1px solid var(--line); padding-top: 18px; display: flex; flex-direction: column; gap: 6px; }
 .limits p { margin: 0; max-width: 65ch; }
 .limits .sub { color: var(--slate); font-size: 14px; }
+/* Fullscreen and projector: a wider column, larger type, the three scenarios side by side. */
+.steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
+@media (min-width: 1200px) {
+  body { font-size: 18px; }
+  .wrap { max-width: 1240px; padding: 0 40px; }
+  .wordmark { font-size: 34px; } .tagline { font-size: 20px; }
+  .context { font-size: 15px; } .source { font-size: 13px; }
+  .about { grid-template-columns: minmax(0, 1fr) 440px; gap: 56px; align-items: center; }
+  .lede { font-size: 40px; } .steps span { font-size: 16px; }
+  .scenarios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .instruction { font-size: 20px; }
+  dl { grid-template-columns: 1fr; } dt { margin-top: 6px; }
+}
 @media (max-width: 480px) { .amount { text-align: left; } dl { grid-template-columns: 1fr; } dt { margin-top: 6px; } }
 </style>
 </head>
