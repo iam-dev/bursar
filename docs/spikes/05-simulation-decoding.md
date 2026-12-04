@@ -1,8 +1,40 @@
 # Spike #5 result: read-only simulation and revert-reason decoding
 
 Fri 4 December 2026, Claude Code, branch `task/5-simulation-decoding`. Spec:
-[docs/specs/05-simulation-decoding.md](../specs/05-simulation-decoding.md). In progress; sections
-are filled in as the subtasks are completed.
+[docs/specs/05-simulation-decoding.md](../specs/05-simulation-decoding.md). Complete; sections follow
+the subtasks.
+
+## Outcome
+
+**Result (a): the read-only simulation reproduces the fork-test results.** A JSON-RPC `eth_call`
+from the agent address, at one block of a local fork of Base, returns "allowed" for the authorized
+swap and a decoded rejection for each negative control, and the classifier tells a Roles permission
+rejection apart from a router rejection and from an unrelated failure. No fallback is recommended
+for this step. Whether live simulation on a pasted Safe stays in scope remains the builder's
+end-of-Phase-1 decision; nothing here decides it.
+
+| Done when (Notion) | Evidence |
+| --- | --- |
+| A read-only call from the agent address reproduces allow and revert results | 5.5: five controls, same outcomes as the 5.4 fork tests |
+| Positive control and attack simulations use the same block | 5.5: one `simulationBlock` and `blockHash` in every record, checked by the launcher |
+| Permission reverts can be told apart from unrelated failures | 5.3 and 5.4: layer `roles` versus `downstream`; the unrelated failure is inconclusive |
+| Otherwise the fallback is recorded | not needed (result a) |
+| Each simulation records chain ID, block, caller, calldata, decoded result (issue #5) | [05-simulation-records.json](05-simulation-records.json) |
+| Criterion 17 from #4: the router's price-floor check caused the revert | 5.4 and 5.5: `V3TooLittleReceivedPerHop` with decoded arguments |
+
+## Reproduce
+
+```bash
+git checkout task/5-simulation-decoding && git submodule update --init
+export BASE_RPC_URL=<Base mainnet RPC URL>
+forge test                    # 54 tests: 24 from #4, 5 catalogue, 18 classifier, 7 fork attribution
+script/simulate.sh            # needs anvil, curl, jq; writes docs/spikes/05-simulation-records.json
+script/simulate.sh --selftest # no upstream RPC needed
+```
+
+Run on 4 December with forge and anvil 1.5.1-stable, solc 0.8.28, from `forge clean`: 54 tests
+passed; `simulate.sh` was run three times with identical outcomes (the simulation block number and
+hash differ per run, as explained in 5.5).
 
 ## 5.1 Baseline
 
@@ -94,3 +126,32 @@ positive control; all six are inconclusive with a stated cause. Records:
 | Missing block | `eth_call` at a block far ahead | RPC error -32602: BlockOutOfRangeError |
 | Malformed response | local listener that answers with HTML | malformed RPC response |
 | Invalid return data | valid JSON-RPC reply whose result is not a `(bool, bytes)` encoding | malformed return data |
+
+## Limits
+
+- One pair and direction, the experimental #4 preset, the demo fixture on a **local fork**. Nothing
+  here was run against a Safe on public Base, and no record is a public-chain block.
+- Five controls only. The full negative-control matrix and malformed encodings are #6.
+- This is execution-test evidence for those controls. It is not a configuration match (#10) and not
+  an overall "verified bounded role".
+- The baseline's "succeeded" outcome is the classifier's own verdict for the positive control in
+  the same run. A caller that fabricates a baseline record can still mislead the comparison; the
+  simulator, not the classifier, has to produce both records.
+- A selector match is a decoded signature. The layer comes from where the data appeared (outer
+  revert or inner data), which holds for calls sent to the Roles contract through
+  `execTransactionWithRoleReturnData` with `shouldRevert = false`, and not for other entry points.
+- Permit2's two error signatures were not checked against a pinned source (5.2).
+- `forge fmt` in the 5.2 commit also reformatted the #4 source and test files (whitespace only).
+
+## Passed on
+
+- **#6:** write each negative control as one declared calldata change against the positive control
+  (`Range`), with its expectation type. Target, function, operation and send rejections need no
+  baseline; parameter-level statuses do. Over-allowance controls must keep the ERC-20 and Permit2
+  caps out of the way (#4 carry-over), or the result is a downstream failure, which the classifier
+  now reports as inconclusive.
+- **#10 / front end:** the record schema in the spec and `05-simulation-records.json` is the shape
+  to show behind the "evidence" expand; `source`, `forkBlock` and `simulationBlock` must be shown
+  as they are.
+- **Porting the decoder:** `test/Classifier.t.sol` holds the vectors (every table cell, malformed
+  data, layer mix-ups). A port to another language should pass the same vectors.
