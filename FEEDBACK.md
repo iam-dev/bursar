@@ -1,0 +1,135 @@
+# Uniswap developer feedback: Bursar
+
+ETHGlobal Agentic Markets, December 2026 · "Build with Uniswap" (Classic track) ·
+[github.com/iam-dev/bursar](https://github.com/iam-dev/bursar)
+
+> **Status:** draft for builder review (issue #18, subtask 18.5). Everything below was observed in
+> this repository's tests and spike records. The builder may add personal experience at review.
+
+## What we built with Uniswap
+
+Bursar checks what an autonomous agent's on-chain permissions actually allow. The agent holds a
+Zodiac Roles role on a Safe; the role lets it make exactly one kind of Uniswap swap.
+
+**Implemented so far:** the permission preset (the Roles configuration for that one swap) and
+execution-test evidence for it on a local Base fork: positive and negative controls with decoded,
+attributed outcomes. **Intended, not yet complete:** a live configuration inspector that reads a
+deployed role and compares it with the preset. This section will be updated when the inspector is
+done.
+
+- **Router:** Universal Router 2.1.2 on Base
+  ([`0xd6145b2D…`](src/config/BaseAddresses.sol#L22)), `execute(bytes,bytes[],uint256)` only,
+  one command: `0x00` V3_SWAP_EXACT_IN, single hop.
+- **Pair:** WETH to USDC, fee tier 500, recipient the Safe, a per-hop price floor, and a spending
+  allowance on the input.
+- **Approvals:** ERC-20 approval to Permit2 and the Permit2 allowance to the router are made by the
+  Safe's owner, never by the agent ([`ownerCalls`](src/presets/UniswapV3SingleHopPreset.sol#L134)).
+- **Preset:** the Roles condition tree on the router call is in
+  [`conditions`](src/presets/UniswapV3SingleHopPreset.sol#L99) and documented in
+  [`docs/presets/uniswap-v3-single-hop.md`](docs/presets/uniswap-v3-single-hop.md).
+- **Why the router directly:** for the supported MVP, we integrated Universal Router directly to
+  control the command and calldata structure used by the permission preset and its verification
+  tests.
+
+All evidence is from Foundry tests on a local Base fork at block 65,890,000
+([`FORK_BLOCK`](src/config/BaseAddresses.sol#L10)). There is no public-chain deployment yet.
+
+## What worked well
+
+- **The per-hop price floor is easy to bound from outside.** In 2.1.2 the V3 swap input carries
+  `minHopPriceX36`, one value per hop. A permission system can require it to be at or above an
+  owner-set floor with one comparison (node 11 of the
+  [condition tree](docs/presets/uniswap-v3-single-hop.md#condition-tree)). A swap-level
+  `amountOutMin` depends on the input amount, whereas `minHopPriceX36` allows our supported
+  permission preset to express an owner-defined price floor using a single comparison.
+- **The floor revert explains itself.** `V3TooLittleReceivedPerHop(hop, price, minPrice)` returns
+  the achieved and required price. We decoded it and matched both values against the control swap,
+  which let us attribute the rejection to the router's floor check and not to something else
+  (`test_perHopFloor_isRouterRejection`,
+  [`docs/spikes/05-simulation-decoding.md`](docs/spikes/05-simulation-decoding.md)).
+- **Permit2 errors are precise.** `AllowanceExpired(deadline)` and `InsufficientAllowance(amount)`
+  name the cause, so an expired or used-up approval is told apart from a permission rejection
+  ([`KnownErrors.sol`](src/sim/KnownErrors.sol#L48)).
+- **Deployed contracts and open source** made reproducible fork tests against real protocol
+  behaviour possible without modifying anything.
+
+## Integration considerations
+
+These are things a permission integration around the Universal Router has to account for. The
+command flags and entry points are protocol features, not defects.
+
+1. **When are errors wrapped in `ExecutionFailed`?** Universal Router 2.1.2 returned
+   `V3TooLittleReceivedPerHop` and `V3TooLittleReceived` directly, not inside
+   `ExecutionFailed(commandIndex, message)`. Documentation on when wrapping applies was not found
+   during our integration work, so our classifier accepts both forms
+   ([`Classifier.sol`](src/sim/Classifier.sol#L165),
+   [`05-simulation-decoding.md`](docs/spikes/05-simulation-decoding.md)).
+2. **The allow-revert flag lives in the command byte.** `0x80 | command` changes behaviour, so a
+   permission system has to pin the whole byte, not only the command type. Our preset requires
+   `commands == 0x00`; every other value is rejected (`test_everyNonZeroCommandRejected`).
+3. **Several entry points.** Besides `execute(bytes,bytes[],uint256)` the router exposes
+   `execute(bytes,bytes[])` (same work, no deadline), `multicall(bytes[])` and swap callbacks.
+   Scoping one `execute` and leaving another reachable would leave a gap. We allow only the deadline
+   variant; the test calls each other entry point by name and checks it is rejected
+   (`test_routerEntryPointsRejected`).
+4. **The path is packed bytes.** `tokenIn ‖ fee ‖ tokenOut` is compared byte for byte as one
+   dynamic value; there is no structured field for the pair or the fee tier to bound separately.
+5. **More than one calldata encoding is accepted.** Roles does not check the length word of the
+   swap input or data after the end of the calldata, and the router executed some of those
+   variants, so the permitted swap has more than one accepted encoding. We
+   mutated every 32-byte word of the permitted calldata: of 258 fixed variants, 201 were rejected,
+   33 failed inside with nothing changed, and 24 executed. **Every executed variant was the same
+   bounded swap** (input within the allowance, output to the Safe at or above the floor, nothing
+   else moved). This is not an exploit; it means a verifier should not assume one canonical
+   encoding ([`PresetCalldataMutation.t.sol`](test/PresetCalldataMutation.t.sol)).
+6. **Three allowance layers move together (Permit2 with Roles).** Each swap consumes the ERC-20
+   approval to Permit2, the Permit2 allowance to the router and the Roles spending allowance.
+   Refilling only the Roles allowance does not restore spending: Roles allows the call and Permit2
+   fails with `InsufficientAllowance` (`test_refillOnPresetStateNeedsTheApprovalsToo`). After the
+   Permit2 expiry the swap fails with `AllowanceExpired`
+   (`test_afterPermit2ExpiryTheSwapFailsDownstream`).
+7. **Approvals belong to the account and token, not to an external policy.** In a test
+   configuration with two Roles roles for one agent on the same Safe, input token and router,
+   applying the second permission preset overwrote the ERC-20 approval to Permit2 and the Permit2
+   allowance to the router with the second budget
+   (`test_secondPresetOverwritesTheSharedApprovals`,
+   [`CrossRoleIsolation.t.sol`](test/CrossRoleIsolation.t.sol)). Separate Roles allowances kept
+   the two roles' spending apart, but they do not create separate approval budgets: the approvals
+   are one cap that every external policy on that account shares. Two roles on one agent is a
+   test configuration here, not a supported one
+   ([`docs/presets/allowance-mechanics.md`](docs/presets/allowance-mechanics.md)).
+
+## Suggestions
+
+- **Machine-readable command schemas** per router version: the command byte layout (including
+  flags) and the ABI of each command's input, so permission systems and transaction inspectors
+  decode the same structure.
+- **Error-wrapping rules** documented per version, with example revert payloads for router,
+  Permit2 and pool failures, so tools can attribute a failure to its layer.
+- **Reference negative tests** next to the swap examples: changed recipient, extra command,
+  allow-revert flag, the other entry point, malformed lengths.
+- **An allowance lifecycle example**: ERC-20 approval, Permit2 allowance and expiry, and an
+  external spending limit across repeated swaps and a refill.
+- **An agent-oriented example**: a smart account where an agent may make one narrowly scoped swap
+  while the owner keeps the approvals.
+
+## Evidence
+
+| What | Where |
+| --- | --- |
+| Router and Permit2 addresses, fork block | [`src/config/BaseAddresses.sol`](src/config/BaseAddresses.sol) |
+| Preset: condition tree, swap calldata, owner calls | [`src/presets/UniswapV3SingleHopPreset.sol`](src/presets/UniswapV3SingleHopPreset.sol) |
+| Preset document and limits | [`docs/presets/uniswap-v3-single-hop.md`](docs/presets/uniswap-v3-single-hop.md) |
+| Router spike (authorized swap, changed recipient rejected) | [`docs/spikes/04-router-spike.md`](docs/spikes/04-router-spike.md) |
+| Revert decoding and attribution | [`src/sim/Classifier.sol`](src/sim/Classifier.sol), [`src/sim/KnownErrors.sol`](src/sim/KnownErrors.sol), [`docs/spikes/05-simulation-decoding.md`](docs/spikes/05-simulation-decoding.md) |
+| Preset result and tests | [`docs/spikes/07-uniswap-preset.md`](docs/spikes/07-uniswap-preset.md), [`test/UniswapPreset.t.sol`](test/UniswapPreset.t.sol), [`test/PresetNoOverlap.t.sol`](test/PresetNoOverlap.t.sol), [`test/PresetCalldataMutation.t.sol`](test/PresetCalldataMutation.t.sol) |
+| Allowance behaviour over time, two roles on one account | [`docs/presets/allowance-mechanics.md`](docs/presets/allowance-mechanics.md), [`docs/spikes/08-allowance-fuzz.md`](docs/spikes/08-allowance-fuzz.md), [`test/CrossRoleIsolation.t.sol`](test/CrossRoleIsolation.t.sol) |
+| Test run | [`docs/spikes/08-testrun.txt`](docs/spikes/08-testrun.txt): 206 tests in 25 suites passed, commit `166a250`, Base fork block 65,890,000 (fuzz seed `0x8a11`). The commits since then change documents and the link-check script only. Earlier run for this document: [`docs/spikes/18-testrun.txt`](docs/spikes/18-testrun.txt), 147 tests in 21 suites, commit `b2e5da3` |
+
+## Limits
+
+- Local Base fork at one block; no public-chain deployment yet.
+- One router version, one command, single hop, exact input, one pair (WETH to USDC, fee 500).
+- The price floor bounds the price the agent may accept; it is not slippage protection and does not
+  protect against trading losses.
+- The tests are evidence, not a proof or an audit.
