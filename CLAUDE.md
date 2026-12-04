@@ -162,14 +162,17 @@ function. Document the preset so it can be reused and compared byte-for-byte by 
 
 - **Spec first.** Before work starts on a task, write a short spec in `docs/specs/<issue>-<slug>.md`
   that splits the task into numbered subtasks (`#<issue>.1`, `#<issue>.2`, ...), each with a
-  "done when" and the command that proves it. The builder approves the spec before work begins.
+  "done when" and a verification command, setup subtasks included. The builder approves the spec
+  before work begins.
 - **One branch per task**, named `task/<issue>-<slug>` (for example `task/4-router-spike`). In a
   cloud session, Claude Code pushes to a task branch only when the builder has allowed it there.
 - **Commits per subtask.** Every subtask ends with at least one commit of its own, message prefixed
   with the subtask number (for example `#4.3: deploy Safe and Roles fixture on the fork`). Do not
   combine subtasks in one commit. The hourly-commit rule still applies.
 - **Mirror the subtasks.** The subtask checklist goes on the GitHub issue and the Notion task; tick a
-  subtask only when its "done when" holds. The task closes with a pull request.
+  subtask only when its "done when" holds. A pull request ends the implementation; it is not
+  acceptance. The builder reviews the evidence, merges and closes the issue; Claude Code does not
+  merge to main.
 
 ## Engineering conventions
 

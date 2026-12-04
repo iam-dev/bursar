@@ -2,10 +2,24 @@
 
 [Issue #5](https://github.com/iam-dev/bursar/issues/5) ·
 [Notion task](https://app.notion.com/p/4231bb1b70ea8104ad18def19b70f1bc) · Execution order 9 · P0 ·
-Phase 1 "Prove it" · Proposed branch `task/5-simulation-decoding`.
+Phase 1 "Prove it" · Branch `task/5-simulation-decoding`.
 
-Written 4 December 2026 by Claude Code. **Draft, awaiting builder approval.** No implementation
-starts before approval. Push permission for the task branch is not yet given (see "Open questions").
+Written 4 December 2026 by Claude Code. **Approved by the builder on 4 December with six
+amendments** (ChatGPT review forwarded by the builder), all applied below; no further approval
+round is needed while the work stays inside them. Push permission: `task/5-simulation-decoding`
+(and `task/4-router-spike`) only; no merge to main, no broadcast to a public network, no scope
+change. Decoder language: Solidity and Foundry tooling; no front-end framework is chosen here.
+
+### Amendments applied (builder, 4 Dec)
+
+| # | Amendment | Where |
+| --- | --- | --- |
+| A1 | Three expectation types (authorized success, Roles rejection, downstream rejection); every result names the enforcement layer | Classification rules, 5.3 |
+| A2 | Criterion 17 raises `minHopPriceX36` only, `amountOutMin` unchanged; requires `V3TooLittleReceivedPerHop` with decoded arguments; minimum output is a separate control | 5.4 |
+| A3 | A generic rejection is attributed to a field only with validated differential evidence, checked by the classifier itself; otherwise inconclusive | Differential evidence, 5.3 |
+| A4 | Local-only safeguards live in the launcher: loopback endpoint, confirmed anvil instance, upstream RPC kept separate, throwaway development accounts only | 5.5 |
+| A5 | Extended evidence record; `eth_call` shown to leave balances, allowances and nonces unchanged; state-changing scenarios labelled separately | Evidence record, 5.4, 5.5 |
+| A6 | Structured JSON-RPC responses, validated ABI decoding that never reverts, raw bytes kept, outer and inner errors kept apart | 5.3, 5.5, 5.6 |
 
 ## Problem
 
@@ -78,27 +92,84 @@ criterion 17, show that the router's price-floor check caused the revert.
 
 ## Classification rules
 
-Inputs: what the control expects (allowed, or a specific Roles rejection), and what the simulation
-returned. The rules are applied in order; the first match decides.
+Every control declares one **expectation**:
 
-| # | Simulation result | Expected allowed | Expected Roles rejection with status S |
+- **AuthorizedSuccess**: Roles allows the call and it executes.
+- **RolesRejection(status)**: Roles rejects it with `ConditionViolation(status, …)`, or, for
+  membership and module-access controls only, `NoMembership()` or `NotAuthorized(address)`.
+- **DownstreamRejection(selector)**: Roles allows it, and the target rejects it with one specific
+  error (for example the router's `V3TooLittleReceivedPerHop`).
+
+Every result names the **enforcement layer** that produced it: `roles`, `downstream` (router, token
+or Permit2, after Roles allowed the call), `none` (the call executed) or `unknown`.
+
+| Actual result | AuthorizedSuccess | RolesRejection(S) | DownstreamRejection(E) |
 | --- | --- | --- | --- |
-| 1 | RPC error, timeout, wrong chain ID, block not available, or records with differing blocks | inconclusive (cause: simulation not run as stated) | inconclusive (same) |
-| 2 | Call returned `(true, data)` | **authorized action succeeded** | **unexpected success** |
-| 3 | Reverted `ConditionViolation(S', info)`, S' = S, control differs from the positive control in exactly the intended field(s) | inconclusive (positive control rejected: cause "permission mismatch", shown, never a pass) | **expected rejection** (reason: Roles status S, decoded) |
-| 4 | Reverted `ConditionViolation(S', info)`, S' ≠ S | inconclusive (as above) | inconclusive (rejected for a different reason than the one the control tests) |
-| 5 | Reverted `NoMembership()` or `NotAuthorized(address)` | inconclusive (setup or membership problem) | expected rejection **only** if the control is designed to test membership or module access; otherwise inconclusive |
-| 6 | Returned `(false, innerData)`: downstream failure, inner data decodes to a known router, Permit2 or token error | inconclusive (cause: downstream failure X, not a permission result) | inconclusive (Roles allowed the call; the failure is downstream) |
-| 7 | Downstream failure with empty, unknown or truncated inner data; any other revert; `Panic`; `ModuleTransactionFailed()` | inconclusive (cause not established) | inconclusive (cause not established) |
+| Call executed (`success` and inner `success`) | **authorized action succeeded** (layer none) | **unexpected success** | **unexpected success** |
+| Outer revert, exactly the expected Roles error, differential evidence valid where required | inconclusive | **expected rejection** (layer roles) | inconclusive |
+| Roles allowed it; inner revert data is exactly the expected error E (directly, or inside one `ExecutionFailed` wrapper) | inconclusive | inconclusive | **expected rejection** (layer downstream) |
+| A different decoded error, at either layer | inconclusive (cause named) | inconclusive (cause named) | inconclusive (cause named) |
+| Unknown, empty, truncated or malformed data; `ModuleTransactionFailed()`; `Panic`; RPC error, timeout, wrong chain, missing block, malformed response | inconclusive (cause not established) | inconclusive | inconclusive |
 
-**Router-check controls** (such as the price floor, #4 criterion 17) are a separate kind of control.
-There the expected outcome is a decoded downstream rejection, for example
-`V3TooLittleReceivedPerHop`, after Roles has allowed the call. The record states plainly that the
-router, not Roles, enforced it. 5.4 includes one such control. The full set of these controls is
-#6.
+Rules that hold for every row:
 
-A Roles rejection is never inferred from "it reverted". A downstream failure is never counted as a
-permission rejection.
+- "Expected rejection" always states the layer. A Roles rejection is never inferred from "it
+  reverted", and a downstream failure is never counted as a permission rejection.
+- **Outer and inner errors are kept apart.** An outer revert of the Roles call is where Roles
+  errors appear. Inner data returned as `(false, data)` is downstream. A Roles selector inside
+  inner data, or a router selector as an outer revert, does not match its expectation.
+- A selector match is a **decoded signature**, not proof of which contract raised it. The layer
+  comes from where the data appeared (outer or inner), and the record says so.
+- The decoder checks length and offsets before reading, and never reverts on malformed data: it
+  returns "inconclusive, malformed data". The raw bytes are always kept in the record.
+- An inconclusive positive control (for example the authorized swap rejected by Roles) is shown
+  with its decoded cause. It is never a pass.
+
+### Differential evidence (A3)
+
+`ConditionViolation(ParameterNotAllowed, 0)` and similar statuses carry no field index. Such a
+rejection is attributed to a field only when the classifier itself has checked, from the data it
+is given (not from a flag set by the caller):
+
+1. a **baseline record** exists whose outcome is "authorized action succeeded";
+2. baseline and control have the same chain ID, simulation block and block hash (the same state),
+   caller, Roles address, role key, target, value and operation;
+3. the two calldatas have the supported swap layout and the same length, and differ **only** in
+   the one field the control declares (a field the classifier defines, not a free byte range;
+   5.8), and they do differ there.
+
+If any check fails, the outcome is inconclusive with the failed check as the cause. A control that
+changes state instead of calldata (the unrelated-failure scenario) cannot use this evidence and is
+recorded as a separate scenario with its own state description.
+
+### Evidence record (A5)
+
+One JSON object per simulation:
+
+```json
+{
+  "controlId": "recipient-agent",
+  "baselineId": "positive",
+  "source": "local-fork",
+  "scenario": "fixture",
+  "chainId": 8453,
+  "forkBlock": 65890000,
+  "simulationBlock": 65890012,
+  "blockHash": "0x…",
+  "safe": "0x…", "roles": "0x…", "roleKey": "0x…",
+  "caller": "0x…", "target": "0x…", "calldata": "0x…",
+  "expected": "RolesRejection(ParameterNotAllowed)",
+  "rawResult": "0x…",
+  "decoded": { "layer": "outer", "error": "ConditionViolation", "status": 7, "info": "0x00…" },
+  "enforcementLayer": "roles",
+  "outcome": "expected rejection",
+  "cause": "…"
+}
+```
+
+`forkBlock` is the public Base block the fork starts from. `simulationBlock` and `blockHash`
+identify a block that exists **only on the local fork** (the fixture is deployed there); the record
+says `source: "local-fork"` so it is never read as a public Base block.
 
 ## Subtasks
 
@@ -108,33 +179,39 @@ Each subtask ends with at least one commit of its own, prefixed `#5.N`. Commands
 
 ### 5.1 Setup: branch and baseline
 
-- Create `task/5-simulation-decoding` from `main` once PR #26 is merged; if it is not merged yet,
-  from `task/4-router-spike` head (rebased onto main after the merge). Check that the #4 suite
-  passes on the new branch.
+- Create `task/5-simulation-decoding` from `main` if PR #26 is merged; otherwise from the final
+  `task/4-router-spike` head, reconciled with main after the merge (builder decision, 4 Dec).
 - **Done when:** the branch exists, contains the #4 fixture, and the 24 #4 tests pass.
 - **Verify:** `git log --oneline -3 && forge test` → 24 passed.
 
 ### 5.2 Error catalogue
 
-- `src/sim/KnownErrors.sol`: the selectors and signatures of every error in "Findings" above
-  (Roles, Modifier, Universal Router, Permit2 `AllowanceExpired` / `InsufficientAllowance`,
-  `Error(string)`, `Panic(uint256)`), and the Roles `Status` names.
-- Test: each selector equals `bytes4(keccak256(signature))`, and each signature appears in the
-  pinned source (Roles 2.1.1, Universal Router 2.1.2; source path and line recorded in a comment).
-- **Done when:** every listed error has a selector test, and the Status enum order matches
+- `src/sim/KnownErrors.sol`: selectors and signatures of the errors in "Findings" (Roles, Modifier,
+  Universal Router, Permit2 `AllowanceExpired` / `InsufficientAllowance`, `Error(string)`,
+  `Panic(uint256)`), and the Roles `Status` names.
+- The upstream source commits are pinned in the file and in the result document (Roles
+  `6ccfb2c63f35c661859467fe42c49bf879420edd`, package version 2.1.1; Universal Router
+  `3be05ae044039af7610414da0ac36e4944eea566`), with the source file of each error.
+- Test: each selector equals `bytes4(keccak256(signature))`; the Status enum order matches
   `IRoles.sol`.
+- **Done when:** every listed error has a selector test and a pinned source reference.
 - **Verify:** `forge test --match-contract KnownErrors -vv`.
 
 ### 5.3 Classifier (offline, no fork)
 
-- `src/sim/Classifier.sol`: a pure library that takes the expectation and the raw result
-  (`success`, revert data or `(innerSuccess, innerData)`) and returns `(Outcome, Cause, decoded
-  fields)` per the table above, including one level of `ExecutionFailed` unwrapping.
-- Unit tests with synthetic data for every row of the table, plus: empty revert data, 3-byte data,
-  a known selector with truncated arguments, an unknown selector, `ConditionViolation` with an
-  out-of-range status, and `ModuleTransactionFailed()`. Each must give the stated outcome; none of
-  them may give "expected rejection".
-- **Done when:** every row and edge case has a passing test.
+- `src/sim/Classifier.sol`: a pure library. Inputs: the expectation (one of the three types), the
+  raw result (outer success flag and bytes), an infrastructure-failure cause if any, and, where
+  attribution needs it, the baseline and control call descriptions and the declared diff ranges.
+  Output: outcome, enforcement layer, cause, decoded error (name, layer where it appeared,
+  arguments), with the raw bytes untouched.
+- Unit tests with synthetic data for **every cell** of the classification table, the three
+  differential checks (missing baseline, differing caller / role / target / block hash, a change
+  outside the declared range, no change inside it, differing length), and malformed input: empty
+  data, 1 to 3 bytes, a known selector with truncated or oversized arguments, bad offsets in the
+  `(bool, bytes)` return and in `ExecutionFailed`, an unknown selector, an out-of-range Status, a
+  Roles selector in inner data, a router selector as outer revert. None may revert, and none may
+  give "expected rejection" or "authorized action succeeded". One fuzz test feeds random bytes.
+- **Done when:** all of the above pass.
 - **Verify:** `forge test --match-contract Classifier -vv`.
 
 ### 5.4 Fork: permission rejection versus downstream failure
@@ -142,61 +219,110 @@ Each subtask ends with at least one commit of its own, prefixed `#5.N`. Commands
 On the #4 fixture, from one starting state, call `execTransactionWithRoleReturnData(...,
 shouldRevert = false)` as the agent and classify:
 
-| Control | Change from the positive control | Expected outcome |
-| --- | --- | --- |
-| Positive | none | authorized action succeeded |
-| Recipient | recipient = agent (one field) | expected rejection, `ParameterNotAllowed` (7) |
-| Price floor | `amountOutMin` raised above the quoted output, or a floor above market but within the preset's `GreaterThan` bound | Roles allows it; downstream rejection decoded as the router's check (`V3TooLittleReceived` or `V3TooLittleReceivedPerHop`) |
-| Unrelated failure | Safe's WETH balance set to 0 before the call (state change, calldata unchanged) | inconclusive, cause "downstream failure: token transfer", **not** a permission rejection |
+| Control | Scenario and change | Expectation | Required result |
+| --- | --- | --- | --- |
+| Positive | fixture; none | AuthorizedSuccess | authorized action succeeded |
+| Recipient | fixture; calldata differs from the positive control only in the recipient word | RolesRejection(ParameterNotAllowed) | expected rejection, layer roles, differential evidence valid |
+| Per-hop price floor (criterion 17) | fixture; only `minHopPriceX36[0]` raised above the price achievable at this block (taken from the positive control's output), `amountOutMin` unchanged | DownstreamRejection(`V3TooLittleReceivedPerHop`) | expected rejection, layer downstream; decoded `hopIndex` = 0, `minPrice` = the supplied floor, `price` = the achievable price and below `minPrice` |
+| Minimum output | fixture; only `amountOutMin` raised above the output, floor unchanged | DownstreamRejection(`V3TooLittleReceived`) | expected rejection, layer downstream. A separate control; it says nothing about the per-hop floor |
+| Unrelated failure | **separate scenario** "safe-without-weth": the Safe's WETH balance is 0, calldata identical to the positive control | AuthorizedSuccess | inconclusive, downstream failure decoded or not established; never a permission rejection |
 
-Also confirm on the fork that `shouldRevert = true` turns the downstream case into
-`ModuleTransactionFailed()` (classified inconclusive), which justifies the `ReturnData` choice.
-Each test asserts the outcome and that no allowance or funds were consumed for the rejected and
-failed cases.
+Also on the fork: `shouldRevert = true` turns a downstream failure into
+`ModuleTransactionFailed()` (classified inconclusive), which justifies the `ReturnData` choice; and
+the per-hop control classified against the *minimum-output* expectation is inconclusive (the two
+errors are not interchangeable). Rejected and failed cases leave balances and the Roles allowance
+unchanged.
 
-- **Done when:** the four controls and the `shouldRevert` check pass, and the price-floor record
-  names the router error.
-- **Verify:** `forge test --fork-url $BASE_RPC_URL --match-contract Attribution -vvv`.
+- **Done when:** the five controls and the two extra checks pass.
+- **Verify:** `forge test --match-contract Attribution -vvv`.
 
 ### 5.5 Read-only simulation from the agent address
 
-- `script/DeployFixture.s.sol`: deploys the #4 fixture (Safe, Roles, role, preset, approvals) onto
-  a **local anvil fork** of Base at the pinned block. Local only: the script refuses to run unless
-  `block.chainid == 8453` and the RPC is `127.0.0.1` / `localhost`, and nothing is ever sent to Base.
-- `script/simulate.sh`: reads the fixture addresses, takes one block number `B` (the block after
-  the fixture deployment), and for each control runs `cast call --from <agent> --block B <roles>
-  execTransactionWithRoleReturnData(...)`. It captures the raw result or revert data, has the 5.3
-  classifier decode it (offline `forge script` call), and writes one JSON record per simulation:
-  `chainId`, `block`, `caller`, `to`, `calldata`, `raw`, `decoded`, `outcome`, `cause`.
-- **Done when:** the positive control is "authorized action succeeded", the recipient control is
-  "expected rejection, ParameterNotAllowed", all records carry the same `block` and `chainId` 8453,
-  and the outcomes match the 5.4 fork tests.
-- **Verify:** `anvil --fork-url $BASE_RPC_URL --fork-block-number 65890000 &` then
-  `script/simulate.sh` → `docs/spikes/05-simulation-records.json`; `jq '[.[].block] | unique |
-  length' docs/spikes/05-simulation-records.json` → `1`.
+- `script/simulate.sh` (the launcher) owns the safety boundary; chain ID 8453 is also real Base and
+  protects nothing by itself:
+  - it starts its own `anvil` bound to `127.0.0.1` on a fixed port, forking Base at the pinned
+    block. `BASE_RPC_URL` (upstream) is passed **only** to anvil. Every other command gets the
+    literal loopback URL, never a variable that could hold the upstream URL;
+  - before deploying it confirms the instance: `web3_clientVersion` starts with `anvil/`,
+    `anvil_nodeInfo` answers, the chain ID is 8453 and the fork block is the pinned block;
+  - accounts are anvil's public development accounts (the well-known test mnemonic), unlocked on
+    the node, funded only by anvil. The script takes no private key, and stops if `PRIVATE_KEY`,
+    `MNEMONIC` or a similar variable is set in its environment;
+  - the anvil process is stopped when the script exits.
+- `script/DeployFixture.s.sol` deploys the #4 fixture on that local node (owner = development
+  account 0, agent = development account 1) and writes the addresses to a file.
+- For each control the launcher sends a JSON-RPC `eth_call` with `from` = agent at one block tag
+  `B`, and stores the **structured response** (the `result`, or the `error` object with its `data`).
+  It does not parse terminal text. A `forge script` then classifies the stored responses with the
+  5.3 library and writes the evidence records.
+- The launcher reads the block hash, the Safe's WETH and USDC balances, the Roles allowance, the
+  Permit2 allowance and the agent and Safe nonces before and after the calls, and fails if any
+  differ.
+- **Done when:** positive = "authorized action succeeded"; recipient = "expected rejection, layer
+  roles"; per-hop floor = "expected rejection, layer downstream"; every record has the same
+  `simulationBlock` and `blockHash`, `chainId` 8453 and `source: "local-fork"`; the before/after
+  state is identical; the outcomes match 5.4.
+- **Verify:** `script/simulate.sh` → `docs/spikes/05-simulation-records.json`;
+  `jq '[.[].blockHash] | unique | length' docs/spikes/05-simulation-records.json` → `1`.
 
 ### 5.6 Simulator failure modes
 
-- The simulator turns infrastructure failures into "inconclusive" with a stated cause: RPC
-  unreachable (dead port), timeout, wrong chain ID (anvil started with `--chain-id 1`), and a block
-  number that does not exist. No record from these runs may read "expected rejection" or "authorized
-  action succeeded".
-- **Done when:** each of the four cases produces an inconclusive record with the right cause.
-- **Verify:** `script/simulate.sh --selftest` (runs the four cases) → four inconclusive records.
+- Infrastructure failures become "inconclusive" with a stated cause: RPC unreachable (dead port),
+  timeout, wrong chain ID, a block that does not exist, a response that is not valid JSON-RPC, and
+  a `result` that is not a valid `(bool, bytes)` encoding. No such record may read "expected
+  rejection" or "authorized action succeeded".
+- **Done when:** each of the six cases produces an inconclusive record with the right cause.
+- **Verify:** `script/simulate.sh --selftest`.
 
-### 5.7 Results, fallback and mirroring
+### 5.7 Results, fallback recommendation and mirroring
 
-- `docs/spikes/05-simulation-decoding.md`: what was reproduced, the records, the classification
-  table as implemented, limits (one pair, demo-fixture only, local fork), and the items passed to
-  #6, #10 and the front end.
-- **If 5.5 does not reproduce the fork results**, record the fallback in the same document: the UI
-  shows **recorded fork-test results** (cut-order level C), labelled as such. Whether live
-  simulation on a pasted Safe stays in scope remains the builder's end-of-Phase-1 decision.
-- Tick the subtasks on issue #5 and the Notion task; one `AI-USE.md` row; open a PR from
+- `docs/spikes/05-simulation-decoding.md`: what was reproduced, the records, the classification as
+  implemented, limits (one pair, demo fixture, local fork only), items passed to #6, #10 and the
+  front end, and the test vectors to reuse when the decoder is ported.
+- The document states which of two results was reached: **(a) read-only simulation reproduced** the
+  fork results, or **(b) it did not**, with the evidence and a fallback *recommendation* (recorded
+  fork-test results, cut-order level C, labelled as such). Claude Code does not reduce the product
+  scope; the builder decides.
+- Tick the subtasks on issue #5 and the Notion task; `AI-USE.md` rows; open a PR from
   `task/5-simulation-decoding` (the builder merges).
 - **Done when:** the result document exists, the checklists match the commits, and the PR is open.
-- **Verify:** `forge test --fork-url $BASE_RPC_URL` (all tests pass) and a clean re-run of
-  `script/simulate.sh` with identical outcomes.
+- **Verify:** `forge test` (all pass) and a clean re-run of `script/simulate.sh` with identical
+  outcomes.
+
+### 5.8 Review fixes (builder's implementation review, 4 Dec)
+
+Added after the review of PR #27; the earlier subtasks stay as completed. Narrow fixes only.
+
+1. A downstream rejection needs the same validated comparison as a Roles one (successful
+   baseline, same state, only the declared field changed). The per-hop error is evidence only for
+   a changed per-hop floor, and its decoded arguments must describe the call (hop index 0, the
+   reported minimum equals the supplied floor, the reported price is below it and not below the
+   baseline's floor). The minimum-output error is evidence only for a changed minimum output.
+2. `Error(string)` is validated and decoded. Malformed dynamic payloads are "cause not
+   established". `Error`, `Panic` and `ExecutionFailed` can never be an expected rejection.
+3. The changed field is one of the classifier's own fields (`Field`: recipient, amountOutMin,
+   minHopPriceX36[0]) with positions defined in `SwapLayout`; free byte ranges are gone, and both
+   calldatas must have the supported swap layout. A test shows a broader change cannot be
+   attributed to the recipient.
+4. JSON-RPC replies must answer request id 1 and contain exactly one of `result` and `error`;
+   anything else is inconclusive. Records carry `chainId` (the chain the simulation was meant
+   for) and `observedChainId` (what the responding node reported; 0 when none was observed).
+5. Permit2's error signatures are pinned to their upstream source.
+6. Sanitized clean-build test output, the tested commit, and the simulation and self-test output
+   are saved in `docs/spikes/05-testrun.txt`.
+
+- **Done when:** the fixes have tests, the whole suite and both simulator commands pass from
+  clean, and the evidence file names the tested commit.
+- **Verify:** `forge clean && forge test && script/simulate.sh && script/simulate.sh --selftest`.
+
+### 5.9 Cleanup pass (builder request, 4 Dec)
+
+Quality-only changes to the #4 and #5 code: one swap calldata builder with its layout, one
+parameters library, named Roles statuses, derived `expected` text, no local-fork state in forge's
+RPC cache. No behaviour change.
+
+- **Done when:** the same tests and simulator outcomes as 5.8, re-recorded for the new commit.
+- **Verify:** `forge clean && forge test && script/simulate.sh && script/simulate.sh --selftest`.
 
 ## Estimate
 
@@ -208,19 +334,21 @@ About 3 to 3.5 working hours: 5.1 to 5.3 about 1 h, 5.4 about 45 min, 5.5 and 5.
 - **The cause of a failing command may arrive wrapped** (`ExecutionFailed`) or re-encoded by the
   Safe. 5.4 confirms the actual shape; the classifier handles one level of wrapping, and anything
   deeper is inconclusive.
-- **`cast call` output for reverts** differs between versions; the script parses the revert data
-  only, and the forge version (1.5.1-stable) is recorded with the results.
+- **anvil's error shape** for a reverted `eth_call` (`error.data`) is read as structured JSON; the
+  anvil version (1.5.1-stable) is recorded with the results.
 - **anvil fork block versus fixture block:** the fixture is deployed after the pinned block, so the
   simulation block `B` is later than 65,890,000. The records state `B`, and every simulation uses it.
 - **Price-floor control** depends on the pool price at the pinned block; the test computes the
   bound from a quote at that block rather than hard-coding it.
 
-## Open questions for the builder
+## Builder decisions (4 Dec)
 
-1. **Push permission** for `task/5-simulation-decoding` (currently only `task/4-router-spike`).
-2. **Base branch:** wait for PR #26 to be merged, or start from `task/4-router-spike` now and rebase
-   after the merge? Recommendation: start from the task/4 head if #26 is not merged when work begins.
-3. **Decoder language:** Solidity classifier plus `cast` (no new dependency, testable in forge)
-   for this spike, ported to TypeScript when the front end framework is chosen. Recommendation:
-   Solidity now. The alternative, a viem/TypeScript decoder now, would mean choosing a front-end
-   stack early.
+1. Push permission: `task/5-simulation-decoding`.
+2. Base branch: main after PR #26 is merged; if that is delayed, the final #4 head, reconciled
+   after the merge.
+3. Decoder: Solidity and Foundry tooling for this spike. When it is ported later, the same test
+   vectors establish equivalent behaviour. No front-end framework is chosen here.
+4. If simulation fails, record the evidence and a fallback recommendation; no automatic scope
+   reduction.
+5. After #5: #6's security tests first; the Zodiac/UniClaw competitive validation before the
+   Phase 1 gate closes.

@@ -1,0 +1,123 @@
+Spike #5 test evidence (sanitized: the RPC URL is not printed)
+Date: Fri 4 Dec 2026 13:54 Europe/Amsterdam
+Tested commit: cdf5b5a5cbcdcc33430722d947c2f54c3c71019a (branch task/5-simulation-decoding)
+Working tree: 0 uncommitted changes in src, test, script, foundry.toml, lib
+forge: forge Version: 1.5.1-stable
+anvil: anvil Version: 1.5.1-stable
+solc: 0.8.28 (foundry.toml)
+Fork: Base mainnet, block 65890000
+
+$ forge clean && forge test
+Compiling 38 files with Solc 0.8.28
+Solc 0.8.28 finished in 4.68s
+Compiler run successful!
+
+Ran 5 tests for test/KnownErrors.t.sol:KnownErrorsTest
+[PASS] test_builtinsAndPermit2() (gas: 14672)
+[PASS] test_rolesSelectors() (gas: 12767)
+[PASS] test_routerSelectors() (gas: 19005)
+[PASS] test_statusOrderMatchesInterface() (gas: 35131)
+[PASS] test_unknownSelector() (gas: 6265)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 700.47µs (468.36µs CPU time)
+
+Ran 22 tests for test/Classifier.t.sol:ClassifierTest
+[PASS] testFuzz_neverReverts(bytes,bool,bytes4,uint8,bytes) (runs: 256, μ: 295110, ~: 291565)
+[PASS] testFuzz_randomBytesNeverPass(bytes,bool,uint8,uint8) (runs: 256, μ: 58894, ~: 58277)
+[PASS] test_differentError() (gas: 306214)
+[PASS] test_differential_broadRangeCannotEstablishRecipient() (gas: 1469530)
+[PASS] test_differential_calldataMustDifferOnlyInTheField() (gas: 711283)
+[PASS] test_differential_contextMustMatch() (gas: 599592)
+[PASS] test_differential_missingOrFailedBaseline() (gas: 129139)
+[PASS] test_differential_needsTheSupportedLayout() (gas: 122740)
+[PASS] test_differential_valid() (gas: 206346)
+[PASS] test_downstreamNeedsEvidence() (gas: 2030670)
+[PASS] test_errorStringAndPanic() (gas: 1557253)
+[PASS] test_executed() (gas: 170455)
+[PASS] test_expectedDownstreamError() (gas: 1027430)
+[PASS] test_expectedRolesError() (gas: 326459)
+[PASS] test_infrastructureFailure() (gas: 162954)
+[PASS] test_layersAreNotInterchangeable() (gas: 271647)
+[PASS] test_malformedDownstreamError() (gas: 583163)
+[PASS] test_malformedReturnData() (gas: 428339)
+[PASS] test_malformedRolesError() (gas: 344228)
+[PASS] test_membershipAndModuleAccess() (gas: 285598)
+[PASS] test_targetLevelStatusNeedsNoBaseline() (gas: 37315)
+[PASS] test_unknownAndEmptyReverts() (gas: 452565)
+Suite result: ok. 22 passed; 0 failed; 0 skipped; finished in 237.52ms (252.87ms CPU time)
+
+Ran 4 tests for test/DeployedContracts.t.sol:DeployedContractsTest
+[PASS] test_chainId() (gas: 3091)
+[PASS] test_codeExistsAtEveryAddress() (gas: 40073)
+[PASS] test_codehashesMatchRecorded() (gas: 22412)
+[PASS] test_poolIsWethUsdc500FromFactory() (gas: 15573)
+Suite result: ok. 4 passed; 0 failed; 0 skipped; finished in 1.08s (2.44ms CPU time)
+
+Ran 1 test for test/NegativeRecipient.t.sol:NegativeRecipientTest
+[PASS] test_negative_recipient() (gas: 144398)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 1.32s (1.20ms CPU time)
+
+Ran 7 tests for test/ApplyPreset.t.sol:ApplyPresetTest
+[PASS] test_allowanceStruct() (gas: 19357)
+[PASS] test_erc20ApprovalCappedAtBudget() (gas: 14452)
+[PASS] test_memberScopedToExecuteOnly() (gas: 28137)
+[PASS] test_memberScopedToRouterOnly() (gas: 25503)
+[PASS] test_nonMemberRejected() (gas: 20038)
+[PASS] test_permit2ApprovalCappedWithExpiry() (gas: 14657)
+[PASS] test_safeHoldsDemoWeth() (gas: 10601)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 1.33s (2.14ms CPU time)
+
+Ran 1 test for test/Scaffold.t.sol:ScaffoldTest
+[PASS] test_forkIsBaseAtPinnedBlock() (gas: 4069)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 994.29ms (138.18µs CPU time)
+
+Ran 5 tests for test/Fixture.t.sol:FixtureTest
+[PASS] test_ownerAndAgentDistinct() (gas: 10061)
+[PASS] test_rolesEnabledAsSafeModule() (gas: 17786)
+[PASS] test_rolesOwnerAvatarTargetAreSafe() (gas: 23794)
+[PASS] test_rolesProxyPointsAtMastercopy() (gas: 8486)
+[PASS] test_safeIsOneOfOneOwnedByOwner() (gas: 27242)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 1.01s (527.42µs CPU time)
+
+Ran 5 tests for test/PresetBuilder.t.sol:PresetBuilderTest
+[PASS] test_pathIsWeth500Usdc() (gas: 4689)
+[PASS] test_rejectsZeroFloor() (gas: 6185)
+[PASS] test_rolesAcceptsTree() (gas: 314700)
+[PASS] test_selectorIsExecuteWithDeadline() (gas: 3152)
+[PASS] test_shape() (gas: 50378)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 999.85ms (1.44ms CPU time)
+
+Ran 7 tests for test/Attribution.t.sol:AttributionTest
+[PASS] test_calldataLayout() (gas: 11541)
+[PASS] test_minimumOutput_isRouterRejection() (gas: 635126)
+[PASS] test_perHopFloor_isRouterRejection() (gas: 739301)
+[PASS] test_positive() (gas: 238325)
+[PASS] test_recipient_isRolesRejection() (gas: 585015)
+[PASS] test_shouldRevertTrue_hidesTheCause() (gas: 465736)
+[PASS] test_unrelatedFailure_isInconclusive() (gas: 365241)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 2.33s (18.27ms CPU time)
+
+Ran 1 test for test/PositiveControl.t.sol:PositiveControlTest
+[PASS] test_positiveControl() (gas: 305683)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 1.01s (1.78ms CPU time)
+
+Ran 10 test suites in 2.34s (10.32s CPU time): 58 tests passed, 0 failed, 0 skipped (58 total tests)
+
+$ script/simulate.sh
+positive: authorized action succeeded [layer none] Roles allowed the call and it executed
+recipient-agent: expected rejection [layer roles] rejected by Roles ConditionViolation(ParameterNotAllowed)
+per-hop-floor: expected rejection [layer downstream] Roles allowed the call; the target rejected it with V3TooLittleReceivedPerHop
+minimum-output: expected rejection [layer downstream] Roles allowed the call; the target rejected it with V3TooLittleReceived
+unrelated-failure: inconclusive [layer downstream] Roles allowed the call; downstream failure Error("TRANSFER_FROM_FAILED"), not the result this control tests
+simulation block 65890006 (0xd14509163d5ccda3d5b04c7271ed786edf475fe38071b5245af66c8b858d75c1) on a local fork of Base at 65890000; state unchanged by the calls
+records -> docs/spikes/05-simulation-records.json
+
+$ script/simulate.sh --selftest
+rpc-unreachable: inconclusive (simulation not run as stated: RPC unreachable)
+rpc-timeout: inconclusive (simulation not run as stated: RPC timeout)
+wrong-chain-id: inconclusive (simulation not run as stated: wrong chain ID: node reports 1, expected 8453)
+missing-block: inconclusive (simulation not run as stated: RPC error -32602: BlockOutOfRangeError: block height is 0 but requested was 68719476735)
+malformed-response: inconclusive (simulation not run as stated: malformed RPC response)
+mismatched-response-id: inconclusive (simulation not run as stated: malformed RPC response: response id does not match the request)
+result-and-error: inconclusive (simulation not run as stated: malformed RPC response: must contain exactly one of result and error)
+invalid-return-data: inconclusive (malformed return data: not a valid (bool, bytes) encoding)
+selftest passed: 8 failure modes, all inconclusive -> docs/spikes/05-selftest-records.json
