@@ -85,8 +85,14 @@ library ExperimentalWethUsdcPreset {
 library SwapLayout {
     bytes4 internal constant EXECUTE = ExperimentalWethUsdcPreset.EXECUTE_SELECTOR;
     uint256 internal constant LENGTH = 4 + 0x260;
+    /// commands data word: the one command byte, left-aligned
+    uint256 internal constant COMMANDS_AT = 4 + 0x80;
     uint256 internal constant RECIPIENT_AT = 4 + 0x100;
+    uint256 internal constant AMOUNT_IN_AT = 4 + 0x120;
     uint256 internal constant AMOUNT_OUT_MIN_AT = 4 + 0x140;
+    uint256 internal constant PAYER_IS_USER_AT = 4 + 0x180;
+    /// first path word: input token (20 bytes), fee (3 bytes), first 9 bytes of the output token
+    uint256 internal constant PATH_HEAD_AT = 4 + 0x1e0;
     uint256 internal constant HOP_FLOOR_AT = 4 + 0x240;
 }
 

@@ -1,0 +1,168 @@
+Spike #6 test evidence after the 6.7 review fixes (sanitized: the RPC URL is not printed)
+Date: Fri 4 Dec 2026 16:10 Europe/Amsterdam
+Tested tree: commit 91428e4 plus the legacy-pricing change to the two scripts in the following commit (no Solidity change)
+forge: forge Version: 1.5.1-stable
+Fork: Base mainnet, block 65890000
+Command: forge clean && forge test
+
+Compiling 42 files with Solc 0.8.28
+Solc 0.8.28 finished in 9.26s
+Compiler run successful!
+
+Ran 1 test for test/NegativeRecipient.t.sol:NegativeRecipientTest
+[PASS] test_negative_recipient() (gas: 144398)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 354.16ms (641.56µs CPU time)
+
+Ran 7 tests for test/ApplyPreset.t.sol:ApplyPresetTest
+[PASS] test_allowanceStruct() (gas: 19357)
+[PASS] test_erc20ApprovalCappedAtBudget() (gas: 14452)
+[PASS] test_memberScopedToExecuteOnly() (gas: 28137)
+[PASS] test_memberScopedToRouterOnly() (gas: 25503)
+[PASS] test_nonMemberRejected() (gas: 20038)
+[PASS] test_permit2ApprovalCappedWithExpiry() (gas: 14657)
+[PASS] test_safeHoldsDemoWeth() (gas: 10601)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 354.34ms (1.01ms CPU time)
+
+Ran 7 tests for test/Attribution.t.sol:AttributionTest
+[PASS] test_calldataLayout() (gas: 15438)
+[PASS] test_minimumOutput_isRouterRejection() (gas: 635231)
+[PASS] test_perHopFloor_isRouterRejection() (gas: 739506)
+[PASS] test_positive() (gas: 238325)
+[PASS] test_recipient_isRolesRejection() (gas: 585066)
+[PASS] test_shouldRevertTrue_hidesTheCause() (gas: 465753)
+[PASS] test_unrelatedFailure_isInconclusive() (gas: 365341)
+Suite result: ok. 7 passed; 0 failed; 0 skipped; finished in 370.41ms (18.35ms CPU time)
+
+Ran 23 tests for test/Classifier.t.sol:ClassifierTest
+[PASS] testFuzz_neverReverts(bytes,bool,bytes4,uint8,bytes) (runs: 256, μ: 294932, ~: 291678)
+[PASS] testFuzz_randomBytesNeverPass(bytes,bool,uint8,uint8) (runs: 256, μ: 58890, ~: 58343)
+[PASS] test_differentError() (gas: 306431)
+[PASS] test_differential_broadRangeCannotEstablishRecipient() (gas: 2737906)
+[PASS] test_differential_calldataMustDifferOnlyInTheField() (gas: 711603)
+[PASS] test_differential_contextMustMatch() (gas: 599695)
+[PASS] test_differential_fieldsAddedInSix() (gas: 3778808)
+[PASS] test_differential_missingOrFailedBaseline() (gas: 129212)
+[PASS] test_differential_needsTheSupportedLayout() (gas: 122774)
+[PASS] test_differential_valid() (gas: 206385)
+[PASS] test_downstreamNeedsEvidence() (gas: 2032245)
+[PASS] test_errorStringAndPanic() (gas: 1558208)
+[PASS] test_executed() (gas: 170455)
+[PASS] test_expectedDownstreamError() (gas: 1027995)
+[PASS] test_expectedRolesError() (gas: 326532)
+[PASS] test_infrastructureFailure() (gas: 162954)
+[PASS] test_layersAreNotInterchangeable() (gas: 271874)
+[PASS] test_malformedDownstreamError() (gas: 583463)
+[PASS] test_malformedReturnData() (gas: 428339)
+[PASS] test_malformedRolesError() (gas: 344279)
+[PASS] test_membershipAndModuleAccess() (gas: 285683)
+[PASS] test_targetLevelStatusNeedsNoBaseline() (gas: 37332)
+[PASS] test_unknownAndEmptyReverts() (gas: 452859)
+Suite result: ok. 23 passed; 0 failed; 0 skipped; finished in 375.14ms (412.42ms CPU time)
+
+Ran 5 tests for test/DeployedContracts.t.sol:DeployedContractsTest
+[PASS] test_chainId() (gas: 3091)
+[PASS] test_codeExistsAtEveryAddress() (gas: 40073)
+[PASS] test_codehashesMatchRecorded() (gas: 22412)
+[PASS] test_poolIsWethUsdc500FromFactory() (gas: 15682)
+[PASS] test_sixControlAddresses() (gas: 11641)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 85.66ms (1.75ms CPU time)
+
+Ran 1 test for test/PositiveControl.t.sol:PositiveControlTest
+[PASS] test_positiveControl() (gas: 305683)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 94.21ms (1.70ms CPU time)
+
+Ran 3 tests for test/ParameterControls.t.sol:AllowanceControlsTest
+[PASS] test_B4_overAllowance() (gas: 818712)
+[PASS] test_B5_contractBalanceSentinel() (gas: 734033)
+[PASS] test_exactBudgetSucceeds() (gas: 232270)
+Suite result: ok. 3 passed; 0 failed; 0 skipped; finished in 119.81ms (9.85ms CPU time)
+
+Ran 9 tests for test/CallLevelControls.t.sol:CallLevelControlsTest
+[PASS] test_A1_alternateRouter() (gas: 336947)
+[PASS] test_A2_transfer() (gas: 152434)
+[PASS] test_A3_erc20Approve() (gas: 152435)
+[PASS] test_A4_permit2Approve() (gas: 152611)
+[PASS] test_A5_ethTransfer() (gas: 153224)
+[PASS] test_A6_wrongSelector() (gas: 154856)
+[PASS] test_A7_valueOnAllowedFunction() (gas: 159973)
+[PASS] test_A8_delegatecall() (gas: 160101)
+[PASS] test_positiveStillSucceeds() (gas: 234526)
+Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 121.39ms (11.12ms CPU time)
+
+Ran 5 tests for test/KnownErrors.t.sol:KnownErrorsTest
+[PASS] test_builtinsAndPermit2() (gas: 14872)
+[PASS] test_rolesSelectors() (gas: 16163)
+[PASS] test_routerSelectors() (gas: 19305)
+[PASS] test_statusOrderMatchesInterface() (gas: 35131)
+[PASS] test_unknownSelector() (gas: 6442)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 322.05µs (235.26µs CPU time)
+
+Ran 1 test for test/Scaffold.t.sol:ScaffoldTest
+[PASS] test_forkIsBaseAtPinnedBlock() (gas: 4069)
+Suite result: ok. 1 passed; 0 failed; 0 skipped; finished in 359.54ms (184.36µs CPU time)
+
+Ran 5 tests for test/Fixture.t.sol:FixtureTest
+[PASS] test_ownerAndAgentDistinct() (gas: 10061)
+[PASS] test_rolesEnabledAsSafeModule() (gas: 17786)
+[PASS] test_rolesOwnerAvatarTargetAreSafe() (gas: 23794)
+[PASS] test_rolesProxyPointsAtMastercopy() (gas: 8486)
+[PASS] test_safeIsOneOfOneOwnedByOwner() (gas: 27242)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 376.58ms (2.04ms CPU time)
+
+Ran 5 tests for test/PresetBuilder.t.sol:PresetBuilderTest
+[PASS] test_pathIsWeth500Usdc() (gas: 4689)
+[PASS] test_rejectsZeroFloor() (gas: 6185)
+[PASS] test_rolesAcceptsTree() (gas: 314700)
+[PASS] test_selectorIsExecuteWithDeadline() (gas: 3152)
+[PASS] test_shape() (gas: 50378)
+Suite result: ok. 5 passed; 0 failed; 0 skipped; finished in 372.97ms (3.34ms CPU time)
+
+Ran 9 tests for test/ParameterControls.t.sol:ParameterControlsTest
+[PASS] test_B10_allowRevertFlag() (gas: 690876)
+[PASS] test_B11_floorBoundary() (gas: 1055976)
+[PASS] test_B2_recipientAliasMsgSender() (gas: 727005)
+[PASS] test_B3_recipientAliasRouter() (gas: 726958)
+[PASS] test_B6_minimumOutputOfOneIsAccepted() (gas: 228060)
+[PASS] test_B6_zeroMinimumOutput() (gas: 752234)
+[PASS] test_B7_unapprovedInputToken() (gas: 798132)
+[PASS] test_B8_otherFeeTier() (gas: 800651)
+[PASS] test_B9_payerIsNotTheSafe() (gas: 778928)
+Suite result: ok. 9 passed; 0 failed; 0 skipped; finished in 380.24ms (35.94ms CPU time)
+
+Ran 12 tests for test/StructuralControls.t.sol:StructuralControlsTest
+[PASS] test_C1_extraCommand() (gas: 481000)
+[PASS] test_C2_emptyInputs() (gas: 453653)
+[PASS] test_C3_oversizedInputs() (gas: 481958)
+[PASS] test_C4_emptyFloorArray() (gas: 477671)
+[PASS] test_C5_oversizedFloorArray() (gas: 480111)
+[PASS] test_C6_unapprovedOutputToken() (gas: 1313706)
+[PASS] test_C7_twoHopPath() (gas: 476262)
+[PASS] test_C8a_pathOffsetOutsideInput() (gas: 425668)
+[PASS] test_C8b_boundary() (gas: 1693767)
+[PASS] test_C8b_pathLengthBeyondData_reasonNotEstablished() (gas: 423346)
+[PASS] test_C8c_overlappingOffsets() (gas: 1260741)
+[PASS] test_C8d_inputOffsetOutsideCalldata() (gas: 425179)
+Suite result: ok. 12 passed; 0 failed; 0 skipped; finished in 122.96ms (54.06ms CPU time)
+
+Ran 14 test suites in 961.27ms (3.49s CPU time): 93 tests passed, 0 failed, 0 skipped (93 total tests)
+
+---- script/simulate.sh (fresh run; the committed #5 records were put back unchanged) ----
+positive: authorized action succeeded [layer none] Roles allowed the call and it executed
+recipient-agent: expected rejection [layer roles] rejected by Roles ConditionViolation(ParameterNotAllowed)
+per-hop-floor: expected rejection [layer downstream] Roles allowed the call; the target rejected it with V3TooLittleReceivedPerHop
+minimum-output: expected rejection [layer downstream] Roles allowed the call; the target rejected it with V3TooLittleReceived
+unrelated-failure: inconclusive [layer downstream] Roles allowed the call; downstream failure Error("TRANSFER_FROM_FAILED"), not the result this control tests
+simulation block 65890004 (0x8799dd661bdce7805f98541f493ca94a359d2aa0cb11722bd43db391be32171f) on a local fork of Base at 65890000; state unchanged by the calls
+
+---- script/simulate.sh --selftest ----
+selftest passed: 8 failure modes, all inconclusive
+
+---- script/signed-controls.sh ----
+positive: signed by agent true for chain 31337, receipt status 1, as expected true
+recipient-agent: signed by agent true for chain 31337, receipt status 0, as expected true
+alternate-router: signed by agent true for chain 31337, receipt status 0, as expected true
+transfer: signed by agent true for chain 31337, receipt status 0, as expected true
+erc20-approve: signed by agent true for chain 31337, receipt status 0, as expected true
+permit2-approve: signed by agent true for chain 31337, receipt status 0, as expected true
+unapproved-token: signed by agent true for chain 31337, receipt status 0, as expected true
+over-allowance: signed by agent true for chain 31337, receipt status 0, as expected true

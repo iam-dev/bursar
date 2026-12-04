@@ -23,3 +23,22 @@ Decisions taken by the builder, with date and reason. Claude Code records them; 
   allowance unchanged. See `docs/spikes/04-router-spike.md`.
 - **Still open for the Phase 1 gate:** malformed and nested-calldata encodings (#6), decoded and
   attributable rejections (#5), competitive validation against Zodiac and UniClaw.
+
+## 4 December 2026: C8b accepted for the Phase 1 gate with a documented limitation (#6)
+
+- **Decision (builder, final review of PR #32):** the malformed-encoding control C8b (declared
+  path length beyond the calldata) is accepted as sufficient fork-test evidence for the Phase 1
+  gate, with the limitation below stated wherever it is shown. No further investigation.
+- **What the fork test establishes:** the call is stopped inside Roles before it reaches the Safe
+  or the router, nothing executes and the monitored state is unchanged. A declared length of `0x80`
+  gets a decoded `ParameterNotAllowed`; `0x81`, the first whose slice ends beyond the calldata, gets
+  a revert with empty data. This matches the unchecked calldata slice in `Decoder.pluck` at the
+  pinned Roles commit.
+- **Limitation:** no reason is decoded. Bursar's classifier reports C8b as **inconclusive**, and it
+  must keep doing so; the control is never shown as an expected rejection or as verified.
+- **Also accepted in the same review:** `CalldataOutOfBounds()` stays inconclusive in the
+  classifier; `PathHead` attribution is word-level; the eight signed controls and the 93-test
+  result; legacy gas pricing for the local fixture deployment in both scripts, including the
+  change on `task/30-feedback-demo` outside that branch's original scope.
+- **Not decided here:** the Phase 1 gate itself. The builder approves it after the merges.
+- Evidence: `docs/spikes/06-fork-controls.md`, `test/StructuralControls.t.sol`.
