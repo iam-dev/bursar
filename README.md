@@ -20,7 +20,7 @@ Permission systems define what an agent should be allowed to do. Bursar examines
 
 <p align="center">
   <img src="docs/assets/where-bursar-fits.svg" width="46%" alt="Where Bursar fits" />
-  <img src="docs/assets/illustrative-prototype.svg" width="46%" alt="Illustrative Bursar prototype" />
+  <img src="docs/assets/illustrative-prototype-v2.svg" width="46%" alt="Illustrative Bursar prototype: fictional inspect, test and understand results ending in not verified" />
 </p>
 
 <p align="center">
