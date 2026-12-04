@@ -1,6 +1,6 @@
 # #9 Deploy the supported Safe and Roles configuration (spec)
 
-Drafted Fri 4 December 2026, about 23:59, by Claude Code. Amended Sat 5 December, about 00:30,
+Drafted Fri 4 December 2026, about 23:59, by Claude Code. Amended Sat 5 December, about 00:10,
 after the builder forwarded an independent ChatGPT review of the draft at `6d45522` (verdict:
 conditional approval, seven required amendments F1 to F7; section "Review amendments" maps each
 to its place here). **Status: conditionally approved. 9.1 may be implemented; 9.2 waits for the
@@ -125,8 +125,10 @@ argument and stops unless `src/`, `script/`, `lib/` and `foundry.toml` are uncha
 manifest's commit. The builder authorizes one hash. A changed parameter means a new plan, a new
 rehearsal and a new authorization.
 
-**Cost.** The gas limits are fixed per transaction in the manifest; maximum L2 spend = sum of
-limits x fee cap, enforced by the flags on each send. The L1 data fee on Base is charged
+**Cost.** The gas limits are fixed per transaction in the manifest (about two to three times the
+gas measured on the fork); maximum L2 spend = sum of limits x fee cap, enforced by the flags on
+each send. The fee cap is set once by `--plan`: three times the base fee at that moment, rounded
+up to 0.1 gwei (or `MAX_FEE_PER_GAS_WEI`). A base fee above the cap stops the pre-checks. The L1 data fee on Base is charged
 separately and is not capped by those flags: the plan reports an estimate from the chain's gas
 price oracle, labelled as an estimate. The pre-check requires the owner's balance to cover
 funding + maximum L2 spend + twice that estimate.
@@ -186,7 +188,8 @@ hash, timestamp recorded) and writes `deployments/base-mainnet.json`:
 | Funding | expected and observed Safe WETH balance |
 | Approval | manifest hash |
 
-Integers that can exceed 2^53 are written as decimal strings. No key, password, keystore path or
+Integers that can exceed 2^53 are written as decimal strings; receipt fields stay the
+hexadecimal strings the node returned. No key, password, keystore path or
 RPC URL is written to any file or printed; the scripts do not use `set -x`.
 
 The read-back is deployment acceptance for #9. It is **not** the inspector and gives no "matches
@@ -215,6 +218,23 @@ The owner needs ETH for 0.03 funding plus gas. The agent needs no ETH for #9.
 | 9.4 | Record and independent read-back | `deployments/base-mainnet.json` and `docs/deployments/base-mainnet.md` committed; `--verify` repeats the read-back from this session at a stated block | the command, block number shown |
 | 9.5 | `FEEDBACK.md` | the "no public-chain deployment yet" lines name the deployment and its record, and keep public-chain configuration evidence apart from fork execution evidence; no other change | `script/check-feedback.sh` |
 | 9.6 | Result and mirroring | `docs/deployments/base-mainnet.md` maps the "done when" and each criterion to its evidence; `.env.example`; `AI-USE.md`; checklists; full suite, simulator and signed controls unchanged; pull request | `forge fmt --check && forge clean && forge test` |
+
+## As built (9.1, 5 December)
+
+| Piece | File |
+| --- | --- |
+| Plan, predicted addresses, manifest hash, fingerprints, pre-checks, state checks, Roles event gate | `script/DeployPlan.sol` |
+| Read-only entry points (plan, manifest reload, checks, read-back writer) | `script/DeployBase.s.sol` |
+| Launcher: `--plan`, `--rehearse`, `--broadcast`, `--verify`, `--selftest` | `script/deploy-base.sh` |
+| 26 fork tests at the pinned block | `test/DeployBase.t.sol` |
+
+No Solidity function broadcasts: the launcher sends the manifest's calldata itself, one
+transaction at a time, so what is signed is exactly what the manifest lists. Exercised on a local
+fork with placeholder addresses (not the builder's, nothing recorded as evidence): the full run,
+the stop after an injected fault at step 5 with five receipts kept (`REHEARSAL_FAULT_STEP`,
+rehearsal mode only), a tampered manifest, a signing variable in a rehearsal, a loopback URL for a
+broadcast. **Not exercised:** `--broadcast` beyond its refusals (it needs a keystore and two
+providers, and no broadcast is authorized) and `--verify` (it needs a deployment).
 
 ## Review amendments
 

@@ -7,7 +7,7 @@ solc_version = "0.8.28"
 evm_version = "cancun"
 optimizer = true
 optimizer_runs = 200
-fs_permissions = [{ access = "read-write", path = "./sim-out" }, { access = "read-write", path = "./docs/spikes" }]
+fs_permissions = [{ access = "read-write", path = "./sim-out" }, { access = "read-write", path = "./docs/spikes" }, { access = "read-write", path = "./deployments" }]
 
 [rpc_endpoints]
 base = "${BASE_RPC_URL}"
