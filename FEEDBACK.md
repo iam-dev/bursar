@@ -88,6 +88,16 @@ command flags and entry points are protocol features, not defects.
    fails with `InsufficientAllowance` (`test_refillOnPresetStateNeedsTheApprovalsToo`). After the
    Permit2 expiry the swap fails with `AllowanceExpired`
    (`test_afterPermit2ExpiryTheSwapFailsDownstream`).
+7. **Approvals belong to the account and token, not to an external policy.** In a test
+   configuration with two Roles roles for one agent on the same Safe, input token and router,
+   applying the second permission preset overwrote the ERC-20 approval to Permit2 and the Permit2
+   allowance to the router with the second budget
+   (`test_secondPresetOverwritesTheSharedApprovals`,
+   [`CrossRoleIsolation.t.sol`](test/CrossRoleIsolation.t.sol)). Separate Roles allowances kept
+   the two roles' spending apart, but they do not create separate approval budgets: the approvals
+   are one cap that every external policy on that account shares. Two roles on one agent is a
+   test configuration here, not a supported one
+   ([`docs/presets/allowance-mechanics.md`](docs/presets/allowance-mechanics.md)).
 
 ## Suggestions
 
@@ -113,7 +123,8 @@ command flags and entry points are protocol features, not defects.
 | Router spike (authorized swap, changed recipient rejected) | [`docs/spikes/04-router-spike.md`](docs/spikes/04-router-spike.md) |
 | Revert decoding and attribution | [`src/sim/Classifier.sol`](src/sim/Classifier.sol), [`src/sim/KnownErrors.sol`](src/sim/KnownErrors.sol), [`docs/spikes/05-simulation-decoding.md`](docs/spikes/05-simulation-decoding.md) |
 | Preset result and tests | [`docs/spikes/07-uniswap-preset.md`](docs/spikes/07-uniswap-preset.md), [`test/UniswapPreset.t.sol`](test/UniswapPreset.t.sol), [`test/PresetNoOverlap.t.sol`](test/PresetNoOverlap.t.sol), [`test/PresetCalldataMutation.t.sol`](test/PresetCalldataMutation.t.sol) |
-| Test run | [`docs/spikes/18-testrun.txt`](docs/spikes/18-testrun.txt): 147 tests in 21 suites passed, commit `b2e5da3`, Base fork block 65,890,000 |
+| Allowance behaviour over time, two roles on one account | [`docs/presets/allowance-mechanics.md`](docs/presets/allowance-mechanics.md), [`docs/spikes/08-allowance-fuzz.md`](docs/spikes/08-allowance-fuzz.md), [`test/CrossRoleIsolation.t.sol`](test/CrossRoleIsolation.t.sol) |
+| Test run | [`docs/spikes/08-testrun.txt`](docs/spikes/08-testrun.txt): 206 tests in 25 suites passed, commit `166a250`, Base fork block 65,890,000 (fuzz seed `0x8a11`). The commits since then change documents and the link-check script only. Earlier run for this document: [`docs/spikes/18-testrun.txt`](docs/spikes/18-testrun.txt), 147 tests in 21 suites, commit `b2e5da3` |
 
 ## Limits
 
