@@ -170,7 +170,7 @@ The comparison with Zodiac's tooling and UniClaw is still open.
 
 ## 4 December 2026: item 15 (cross-role isolation) goes into #8
 
-- **Decision (builder, in the Claude Code session, about 23:00 Netherlands time, with the approval
+- **Decision (builder, in the Claude Code session, about 22:40 Netherlands time, with the approval
   of the amended #8 spec):** the cross-role isolation regression (item 15 of the Phase 1
   security-gate checklist) is done in #8, as subtask 8.5.
 - **Earlier record:** the requirement itself was recorded on 4 December on branch

@@ -1,6 +1,6 @@
 # #8 Fuzz test: cumulative allowance (spec and implementation plan)
 
-Fri 4 December 2026, drafted by Claude Code. **Status: approved by the builder on 4 December (about 23:00) with five
+Fri 4 December 2026, drafted by Claude Code. **Status: approved by the builder on 4 December (about 22:40) with five
 amendments (section "Review amendments") and five execution conditions (section "Execution
 conditions").** Where an earlier section and an amendment differ, the amendment holds. Issue: [#8](https://github.com/iam-dev/bursar/issues/8). Branch:
 `task/8-allowance-fuzz` (push allowed by the builder on 4 December).
