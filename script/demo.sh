@@ -104,6 +104,11 @@ scenario() { # number, heading, instruction, controlId, note
 }
 
 echo "${B}BURSAR${N}  Verify before you delegate"
+echo "Bursar inspects the permissions an agent's role holds on a Safe, tests whether the restrictions"
+echo "hold, and shows what is verified, inconclusive or unsupported. Safe holds the treasury, Zodiac"
+echo "Roles enforces the permissions, Bursar inspects and tests one deployed role."
+echo "${D}The agent is the demonstration. Permission verification is the product.${N}"
+echo
 echo "Base (chain $(f '.[0].chainId')) · ${B}LOCAL FORK evidence, not public-chain evidence${N}"
 echo "Upstream block $(group "$(f '.[0].forkBlock')") · every control simulated read-only at local block $(group "$(f '.[0].simulationBlock')")"
 echo "${D}Block hash $(f '.[0].blockHash')${N}"

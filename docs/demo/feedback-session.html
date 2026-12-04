@@ -11,7 +11,7 @@
   --navy: #102B46; --ink: #0B1929; --paper: #FFFFFF; --mist: #F4F7FA; --slate: #53657A;
   --line: #D9E1E9; --signal: #2563A6;
   --ok: #15704F; --inconclusive: #946200; --mismatch: #B42318;
-  --band: #102B46; --band-text: #FFFFFF; --band-sub: #C3D0DD;
+  --rule: #102B46; --band: #102B46; --band-text: #FFFFFF; --band-sub: #C3D0DD;
   --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
 }
@@ -19,13 +19,13 @@
   :root:not([data-theme="light"]) {
     --ink: #E8EEF4; --paper: #0B1929; --mist: #12263B; --slate: #9DB0C4; --line: #24405C;
     --signal: #7FB2EA; --ok: #4CC79A; --inconclusive: #E0B04A; --mismatch: #F08A7E;
-    --band: #0F2740; --band-sub: #9DB0C4; color-scheme: dark;
+    --rule: #7FB2EA; --band: #0F2740; --band-sub: #9DB0C4; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --ink: #E8EEF4; --paper: #0B1929; --mist: #12263B; --slate: #9DB0C4; --line: #24405C;
   --signal: #7FB2EA; --ok: #4CC79A; --inconclusive: #E0B04A; --mismatch: #F08A7E;
-  --band: #0F2740; --band-sub: #9DB0C4; color-scheme: dark;
+  --rule: #7FB2EA; --band: #0F2740; --band-sub: #9DB0C4; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -42,6 +42,16 @@ body { background: var(--paper); color: var(--ink); font: 400 16px/1.55 var(--sa
 .source { font: 400 12px/1.5 var(--mono); color: var(--band-sub); overflow-wrap: anywhere; }
 main.wrap { padding-top: 28px; padding-bottom: 40px; display: flex; flex-direction: column; gap: 28px; }
 h2 { font: 600 13px/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--slate); margin: 0 0 10px; }
+.about { display: flex; flex-direction: column; gap: 12px; }
+.about h2 { margin: 0; }
+.lede { margin: 0; font: 600 26px/1.2 var(--sans); letter-spacing: -0.01em; text-wrap: balance; }
+.body { margin: 0; max-width: 65ch; }
+.steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; counter-reset: step; }
+.steps li { counter-increment: step; border-top: 2px solid var(--rule); padding-top: 10px; display: flex; flex-direction: column; gap: 2px; }
+.steps b::before { content: "0" counter(step) " · "; color: var(--slate); font-weight: 500; font-variant-numeric: tabular-nums; }
+.steps span { color: var(--slate); font-size: 14px; }
+.stack { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--slate); }
+.stack b { color: var(--ink); }
 .policy { background: var(--mist); border-radius: 8px; padding: 18px 20px; display: flex; flex-wrap: wrap; gap: 14px 32px; align-items: flex-end; justify-content: space-between; }
 .policy > div:first-child { flex: 1 1 300px; min-width: 0; }
 .policy p { margin: 0; overflow-wrap: anywhere; }
@@ -79,6 +89,18 @@ dd { margin: 0; overflow-wrap: anywhere; }
   <div class="source" id="source"></div>
 </div></header>
 <main class="wrap">
+  <section class="about">
+    <h2>What is Bursar</h2>
+    <p class="lede">Know what your agent can do with your treasury.</p>
+    <p class="body">Giving an AI agent access to a treasury is easy. Knowing exactly what that agent is authorized to do is harder. Bursar inspects the permissions an agent's role holds on a Safe, tests whether the restrictions hold, and shows what is verified, inconclusive or unsupported.</p>
+    <ol class="steps">
+      <li><b>Inspect</b><span>What can the agent do, and how much can it spend?</span></li>
+      <li><b>Test</b><span>Do the restrictions hold, and for which reason was each attempt rejected?</span></li>
+      <li><b>Understand</b><span>What has been verified, and what has not?</span></li>
+    </ol>
+    <p class="stack"><span><b>Safe</b> holds the treasury</span><span><b>Zodiac Roles</b> defines and enforces the permissions</span><span><b>Bursar</b> inspects and tests one deployed role</span></p>
+    <p class="note">The agent is the demonstration. Permission verification is the product. Below: the testing step, on a local fork of Base.</p>
+  </section>
   <section>
     <h2>Experimental fixture policy</h2>
     <div class="policy" id="policy"></div>
