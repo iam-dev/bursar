@@ -9,8 +9,13 @@ ETHGlobal Agentic Markets, December 2026 · "Build with Uniswap" (Classic track)
 ## What we built with Uniswap
 
 Bursar checks what an autonomous agent's on-chain permissions actually allow. The agent holds a
-Zodiac Roles role on a Safe; the role lets it make exactly one kind of Uniswap swap. Bursar inspects
-that configuration and tests it with positive and negative controls.
+Zodiac Roles role on a Safe; the role lets it make exactly one kind of Uniswap swap.
+
+**Implemented so far:** the permission preset (the Roles configuration for that one swap) and
+execution-test evidence for it on a local Base fork: positive and negative controls with decoded,
+attributed outcomes. **Intended, not yet complete:** a live configuration inspector that reads a
+deployed role and compares it with the preset. This section will be updated when the inspector is
+done.
 
 - **Router:** Universal Router 2.1.2 on Base
   ([`0xd6145b2D…`](src/config/BaseAddresses.sol#L22)), `execute(bytes,bytes[],uint256)` only,
@@ -35,7 +40,8 @@ All evidence is from Foundry tests on a local Base fork at block 65,890,000
   `minHopPriceX36`, one value per hop. A permission system can require it to be at or above an
   owner-set floor with one comparison (node 11 of the
   [condition tree](docs/presets/uniswap-v3-single-hop.md#condition-tree)). A swap-level
-  `amountOutMin` cannot do that, because it depends on the amount.
+  `amountOutMin` depends on the input amount, whereas `minHopPriceX36` allows our supported
+  permission preset to express an owner-defined price floor using a single comparison.
 - **The floor revert explains itself.** `V3TooLittleReceivedPerHop(hop, price, minPrice)` returns
   the achieved and required price. We decoded it and matched both values against the control swap,
   which let us attribute the rejection to the router's floor check and not to something else
