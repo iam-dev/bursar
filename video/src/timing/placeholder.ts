@@ -3,6 +3,9 @@ import { fingerprint } from './fingerprint';
 import type { Timing, WordTime } from './types';
 import type { ScriptWord } from './words';
 
+/** How long the closing wordmark and tagline stay on screen after the last word (review: at least 3 s). */
+export const TAGLINE_HOLD_MS = 4000;
+
 /** Relative speaking weight of a word: longer words and pauses after punctuation take longer. */
 export const wordWeight = (text: string): number => {
   let w = 1.2 + text.length * 0.18;
@@ -37,7 +40,7 @@ export const placeholderTiming = (segments: Segment[], words: ScriptWord[]): Tim
   return {
     source: 'placeholder',
     audioFile: null,
-    durationMs: last.plannedEnd * 1000 + 1500,
+    durationMs: last.plannedEnd * 1000 + TAGLINE_HOLD_MS,
     words: out,
     scriptFingerprint: fingerprint(words),
   };

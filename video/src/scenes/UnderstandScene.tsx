@@ -128,7 +128,7 @@ export const UnderstandScene: React.FC = () => {
         }}
       >
         Verified within scope = matches preset · AND every required control has its expected outcome with an
-        established reason · AND the scope checks are done
+        established reason · AND the required scope checks are complete
       </div>
       <div
         style={{

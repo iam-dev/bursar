@@ -41,6 +41,17 @@ the agent is deterministic, no LLM; the live-* screenshots are local-fork reads 
 - Re-sync is one command and needs no re-transcription after a script edit (the transcript is kept in
   `video/sync/transcript.json`).
 
+## Review of the placeholder cut (6 Dec, builder's external review: approved with changes)
+
+Applied as #21.8, without new features: script wording (the supported role configuration compared
+exactly; a recognized difference is a permission mismatch, unsupported or unreadable is unknown;
+"in this recorded run, every expected rejection has a decoded reason"; scope checks named in the
+verification condition); Bursar named on screen within the first 10 seconds; the agent's key
+permission values large; the six control results and "6/6" as the main Test visual; a four-step
+agent decision panel beside the terminal; before-and-after cards for revocation and drift; the
+tagline held 4 seconds without fading. Timeline stretched to about 140 words per minute: narration
+ends at 3:45, video 3:49 with placeholder timing.
+
 ## Subtasks
 
 | # | Subtask | Done when | Verify |
@@ -51,6 +62,7 @@ the agent is deterministic, no LLM; the live-* screenshots are local-fork reads 
 | #21.4 | Word timing and karaoke subtitles | Placeholder timing for every script word; subtitle pages follow sentences; the spoken word has a background highlight | `npm test` (timing tests) and stills |
 | #21.5 | Scenes | Six scenes, each with the evidence label where recorded material is shown; screenshots only from `app/e2e/screenshots/` | stills at each scene |
 | #21.6 | Sync tool | `npm run sync` aligns a transcript (audio through whisper.cpp, or a word-timed JSON) to the script; the alignment test passes on a synthetic transcript with misheard, missing and extra words | `npm test` |
+| #21.8 | Review changes (above) | Stills reviewed for each changed scene; tests pass; re-rendered | `npm test`, `npm run stills`, `npm run render` |
 | #21.7 | Test render, README and AI-use log | A full placeholder render at 1080p exists and has been checked; `video/README.md` explains record → sync → render; AI-USE.md row | `npm run render` |
 
 No FEEDBACK.md subtask: this task does not change the Uniswap integration.

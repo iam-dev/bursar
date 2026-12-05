@@ -30,11 +30,11 @@ export const useCueSpring = (cue: string, offset = 0, damping = 200): number => 
 };
 
 /** 1 → 0 at the end of the scene, 0 → 1 at its start: a short cross-fade between scenes. */
-export const useSceneFade = (frames = 10): number => {
+export const useSceneFade = (frames = 10, fadeOut = true): number => {
   const frame = useCurrentFrame();
   const { startFrame, endFrame } = useScene();
   const len = endFrame - startFrame;
-  return interpolate(frame, [0, frames, len - frames, len], [0, 1, 1, 0], {
+  return interpolate(frame, [0, frames, len - frames, len], [0, 1, 1, fadeOut ? 0 : 1], {
     extrapolateLeft: 'clamp',
     extrapolateRight: 'clamp',
   });

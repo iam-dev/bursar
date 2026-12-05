@@ -56,6 +56,8 @@ export const ProblemScene: React.FC = () => {
     target: [0, title * 1.2, 0] as [number, number, number],
   };
   const intro = useCueSpring('vault', -40);
+  // The product is named on screen from the first seconds (review, 6 Dec), before the narration reaches it.
+  const brand = interpolate(frame, [40, 60], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
 
   return (
     <AbsoluteFill style={{ opacity: fade }}>
@@ -78,6 +80,21 @@ export const ProblemScene: React.FC = () => {
           </div>
         </div>
       </AbsoluteFill>
+      <div
+        style={{
+          position: 'absolute',
+          top: 64,
+          right: 80,
+          textAlign: 'right',
+          fontFamily: FONT.sans,
+          color: '#fff',
+          opacity: brand * (1 - title),
+          transform: `translateY(${(1 - brand) * -12}px)`,
+        }}
+      >
+        <div style={{ fontSize: 64, fontWeight: 700, letterSpacing: '-0.02em' }}>Bursar</div>
+        <div style={{ fontSize: 26, color: C.slateLight, marginTop: -2 }}>verifies what an agent's role authorizes</div>
+      </div>
       <AbsoluteFill
         style={{
           justifyContent: 'center',

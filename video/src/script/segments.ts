@@ -6,8 +6,10 @@
  *   spelling of names (Zodiac, WETH, Permit2) and the wording rules (CLAUDE.md) hold.
  * - `[[cue]]` marks the word that follows it. Scenes ask for a cue's time (`useCue('cue')`), so
  *   every visual change follows the recorded voice once `npm run sync` has run.
- * - `plannedStart`/`plannedEnd` (seconds) are the approved timeline (submission draft v0.3,
- *   section 5). They drive placeholder timing until the real recording is synced.
+ * - `plannedStart`/`plannedEnd` (seconds) follow the approved timeline (submission draft v0.3,
+ *   section 5), stretched to about 140 words per minute after the video review of 6 Dec: narration
+ *   ends at 3:45 and the tagline holds 4 s, so 3:49 in total. They drive placeholder timing until the
+ *   real recording is synced.
  * - `notes` are delivery and on-screen notes for the builder; they are not subtitled.
  *
  * `npm run script:md` regenerates SPEAKER-SCRIPT.md from this file.
@@ -45,15 +47,15 @@ export const SEGMENTS: Segment[] = [
     scene: 'inspect',
     title: '2. Inspect: the role, its permitted actions and the authorized input',
     plannedStart: 25,
-    plannedEnd: 65,
+    plannedEnd: 67,
     text:
       'Bursar reads a Safe\'s Zodiac Roles configuration at one block, and answers in plain words: ' +
       '[[what]]what can this agent do? [[policy]]Here, the agent may swap WETH for USDC through the Uniswap ' +
-      'Universal Router, in one pool, with the Safe as the only recipient. [[budget]]Its authorized input is ' +
-      '0.05 WETH in total, with no refill. [[preset]]Behind that sentence, Bursar compares the configuration ' +
-      'with a documented preset, byte for byte: target, function, operation type, token pair, recipient and ' +
-      'allowance. [[matches]]If they match: matches preset. [[mismatch]]If anything differs: permission mismatch. ' +
-      '[[unknown]]And if Bursar cannot read or does not support the configuration, the answer is unknown.',
+      'Universal Router, in one pool, [[recipient]]with the Safe as the only recipient. [[budget]]Its authorized input is ' +
+      '0.05 WETH in total, with no refill. [[preset]]Behind that sentence, Bursar compares the supported role ' +
+      'configuration exactly against a documented preset: target, function, operation type, token pair, recipient ' +
+      'and allowance. [[matches]]A matching configuration is reported as matches preset. [[mismatch]]A recognized ' +
+      'difference produces a permission mismatch. [[unknown]]Unsupported or unreadable configurations remain unknown.',
     notes:
       'Say "zero point zero five WETH". On screen: recorded demo screenshot (Level C, local fork), then the ' +
       'preset fields and the three possible configuration outcomes.',
@@ -62,13 +64,14 @@ export const SEGMENTS: Segment[] = [
     id: 'test',
     scene: 'test',
     title: '3. Test: authorized and prohibited controls, and the agent',
-    plannedStart: 65,
-    plannedEnd: 130,
+    plannedStart: 67,
+    plannedEnd: 133,
     text:
       'A matching configuration is not enough on its own, so Bursar tests it. [[controls]]It runs six controls ' +
       'from the agent\'s address at the same block. [[positive]]One authorized swap, which should succeed. ' +
       '[[negatives]]And five that should fail: a token transfer, a changed recipient, a swap over the allowance, ' +
-      'a token approval, and an unapproved token. [[decoded]]Every rejection is decoded. Over the allowance? ' +
+      'a token approval, and an unapproved token. [[decoded]]In this recorded run, every expected rejection has a ' +
+      'decoded reason. Over the allowance? ' +
       'Rejected by Roles: AllowanceExceeded. [[inconclusive]]A failure Bursar cannot explain is shown as ' +
       'inconclusive, never as a pass. [[simulated]]These controls were simulated from the agent\'s address on a ' +
       'local fork of Base, not signed by the agent\'s key. ' +
@@ -84,13 +87,13 @@ export const SEGMENTS: Segment[] = [
     id: 'understand',
     scene: 'understand',
     title: '4. Understand: three separate findings and the evidence boundaries',
-    plannedStart: 130,
-    plannedEnd: 165,
+    plannedStart: 133,
+    plannedEnd: 168,
     text:
       'Bursar keeps three findings separate. [[one]]One: does the configuration match the preset? ' +
       '[[two]]Two: what did each execution test show? [[three]]Three: is this a verified bounded role? ' +
-      '[[and]]Only when the configuration matches, and every required test has the expected outcome with an ' +
-      'established reason, is the role verified within scope. [[scope]]And the scope is narrow on purpose: one ' +
+      '[[and]]Only when the configuration matches, every required test has the expected outcome with an ' +
+      'established reason, and the required scope checks are complete, is the role verified within scope. [[scope]]And the scope is narrow on purpose: one ' +
       'role, at one block. It is not wallet-wide assurance. [[outside]]Paths Bursar does not check are listed as ' +
       'outside the verified scope.',
     notes: 'On screen: three 3D panels that combine into "verified within scope", then the scope boundary.',
@@ -99,8 +102,8 @@ export const SEGMENTS: Segment[] = [
     id: 'change',
     scene: 'change',
     title: '5. Revocation and drift (recorded evidence)',
-    plannedStart: 165,
-    plannedEnd: 190,
+    plannedStart: 168,
+    plannedEnd: 193,
     text:
       'A verification is only current for the block it was read at. [[recorded]]These are recorded runs on a ' +
       'local fork. [[revoke]]When the owner revokes the agent\'s membership, the same swap that succeeded before ' +
@@ -113,8 +116,8 @@ export const SEGMENTS: Segment[] = [
     id: 'close',
     scene: 'close',
     title: '6. Architecture, limits and closing',
-    plannedStart: 190,
-    plannedEnd: 222,
+    plannedStart: 193,
+    plannedEnd: 225,
     text:
       '[[limits]]Bursar does not certify wallet security or protect against trading losses, and unsupported ' +
       'configurations remain unverified. ' +

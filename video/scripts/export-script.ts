@@ -11,9 +11,11 @@ const total = SEGMENTS.reduce((n, s) => n + words(s.text), 0);
 let md = `# Bursar demo video: speaker script
 
 Generated from \`src/script/segments.ts\` by \`npm run script:md\`; edit that file, not this one, so the
-subtitles match what you say. Read it in your own voice, at a natural pace (about 150 words per
-minute). Total: ${total} words, about ${mmss(Math.round((total / 150) * 60))} at that pace; the
-timeline targets 3:30 and the maximum is 4:00. Never speed the recording up: trim words instead.
+subtitles match what you say. Read it in your own voice at about 140 to 150 words per minute.
+Total: ${total} words: ${mmss(Math.round((total / 150) * 60))} at 150 wpm, ${mmss(Math.round((total / 140) * 60))} at
+140 wpm, ${mmss(Math.round((total / 130) * 60))} at 130 wpm. The rendered video adds a 4 second tagline
+hold, so aim for 3:40 to 3:50 in total; the maximum is 4:00. The planned timeline below ends at
+${mmss(SEGMENTS[SEGMENTS.length - 1].plannedEnd)}. Never speed the recording up: trim words instead.
 
 Recording tips: one take per segment is fine (pause two seconds between segments and cut later, or
 record them in one file). A quiet room, the microphone a hand's width away, 48 kHz WAV.

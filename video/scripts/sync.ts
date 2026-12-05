@@ -18,6 +18,7 @@ import { SEGMENTS } from '../src/script/segments';
 import { alignTranscript } from '../src/timing/align';
 import { fingerprint } from '../src/timing/fingerprint';
 import { readTranscript } from '../src/timing/importers';
+import { TAGLINE_HOLD_MS } from '../src/timing/placeholder';
 import type { Timing, TranscriptToken } from '../src/timing/types';
 import { SCRIPT_WORDS } from '../src/timing/words';
 
@@ -101,7 +102,7 @@ const main = async () => {
   const shifted = tokens.map((t) => ({ ...t, startMs: t.startMs + offset, endMs: t.endMs + offset }));
   const result = alignTranscript(SCRIPT_WORDS, shifted, mergeOnLeadingSpace);
   const lastWordEnd = result.words[result.words.length - 1].endMs;
-  const total = Math.max(durationMs ?? 0, lastWordEnd + 1500);
+  const total = Math.max(durationMs ?? 0, lastWordEnd + TAGLINE_HOLD_MS);
 
   const timing: Timing = {
     source: 'synced',
@@ -114,7 +115,7 @@ const main = async () => {
 
   // Report
   const pct = ((100 * result.matched) / SCRIPT_WORDS.length).toFixed(1);
-  console.log(`\nAligned ${result.matched}/${SCRIPT_WORDS.length} script words (${pct}%); the rest are interpolated.`);
+  console.log(`\nAligned ${result.matched}/${SCRIPT_WORDS.length} script words (${pct}%)${result.matched < SCRIPT_WORDS.length ? '; the rest are interpolated' : ''}.`);
   if (result.unmatchedScript.length) {
     console.log(`Script words not heard as written (${result.unmatchedScript.length}):`);
     console.log('  ' + result.unmatchedScript.slice(0, 60).map((w) => w.text).join(' · '));

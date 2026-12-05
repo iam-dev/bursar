@@ -38,7 +38,8 @@ const Slab: React.FC<{ y: number; color: string; on: number; drift: number; isRo
 export const CloseScene: React.FC = () => {
   const frame = useCurrentFrame();
   const { width, height } = useVideoConfig();
-  const fade = useSceneFade(12);
+  // No fade at the end: the wordmark and tagline stay fully visible to the last frame (at least 3 s).
+  const fade = useSceneFade(12, false);
   const { endFrame, startFrame } = useScene();
   const limits = useCueSpring('limits', -6);
   const safeAt = useCue('safe');

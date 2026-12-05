@@ -64,7 +64,7 @@ npm run render:720    # 1280×720 if a smaller file is needed
 ```
 
 Until a recording is synced, the video uses placeholder timing from the planned timeline
-(about 3:44 with no voice), so the visuals and subtitles can be reviewed before recording.
+(3:49 with no voice, including a 4 second tagline hold), so the visuals and subtitles can be reviewed before recording.
 
 If Remotion cannot download its headless browser, point it to a local Chrome or Chromium:
 `npm run render -- --browser-executable=/path/to/chrome`.
