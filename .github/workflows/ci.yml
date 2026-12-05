@@ -17,7 +17,7 @@ concurrency:
 jobs:
   ci:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - name: Check out (pinned submodules, no stored credentials)
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -66,3 +66,16 @@ jobs:
         env:
           BASE_RPC_URL: ${{ secrets.BASE_RPC_URL }}
         run: script/simulate.sh --selftest
+
+      # #10 inspector: type check, unit tests and the regression cases on its own local anvil
+      # fork (loopback only; anvil's unlocked development accounts; nothing broadcast elsewhere).
+      # Uses the Node.js preinstalled on the runner image.
+      - name: inspector (npm ci, type check, tests on a local fork)
+        working-directory: inspector
+        env:
+          BASE_RPC_URL: ${{ secrets.BASE_RPC_URL }}
+        run: |
+          node --version
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npx vitest run

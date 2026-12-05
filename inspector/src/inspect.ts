@@ -139,6 +139,7 @@ function scopeOfClaim(reg: Registration | undefined) {
       "A lower remaining allowance is not evidence of how much was spent: the owner may have reset it.",
       "Storage reads cannot reveal mapping keys that no event names.",
       "Other roles' condition trees are read from their events; their stored form is checked for node count and options only.",
+      "ERC-20 approvals, Permit2 allowances and the Safe's funds belong to the Safe and are shared by every role and the owner; they are not held per role.",
     ],
   };
 }

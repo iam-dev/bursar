@@ -3,7 +3,7 @@
 Drafted Sat 5 December 2026, about 01:10, by Claude Code. Amended about 01:15 after the builder
 forwarded an independent ChatGPT review of the draft at `1504416` (conditional approval, eight
 required amendments F1 to F8; "Review amendments" maps each). **Status: approved with these
-amendments; implementation may start without a further approval round.** Issue:
+amendments; implemented on the local fork (see "Result"); awaiting the builder's review.** Issue:
 [#10](https://github.com/iam-dev/bursar/issues/10). Branch: `task/10-inspector`, started from
 `main`.
 
@@ -220,6 +220,54 @@ reason codes are asserted, not only the result.
 | Wrong creation block (history not from creation) | unknown |
 | Block hash changes during the inspection; storage at the block unavailable; malformed response; a log dropped or duplicated; an unknown event; event and storage disagree | unknown |
 | A mismatch together with missing evidence | unknown, the mismatch kept in `reasons` |
+
+## Result (10.6, Sat 5 December 2026)
+
+**Evidence type: local fork only.** Everything below ran on a local anvil fork of Base at block
+65,890,000 with fixtures deployed by `script/InspectorFixtures.s.sol`. No public deployment exists
+(#9 deferred); the public registry in `inspector/src/registry.ts` is empty until #9 is deployed
+and its read-back recorded. No transaction was sent to any public network.
+
+Test runs: `forge test` 215 passed in 26 suites (9 of them `InspectorLiteralsTest`); `npm test`
+in `inspector/` 40 passed in 3 files on a fresh fork (commit `f857dca` plus the scope wording of
+the 10.6 commit, which no test asserts), about 106 seconds, most of it fixture deployment.
+
+| Done when (Notion, issue #10) | Evidence |
+| --- | --- |
+| "matches preset" on the demo Safe | `regression.test.ts` "demo Safe"; CLI test; **local-fork demo only** until #9 |
+| "unknown" on a modified one | periodic refill, contract agent, EIP-7702 agent, unwrapper, changed USDC implementation, wrong creation block, unregistered copy; other modifications give "permission mismatch" (below) |
+| shows the block read | `block {number, hash, timestamp}` in every result; reads name the block by hash; hash read again at the end ("block hash changes" case) |
+| names the inspected role | `inspected.roleKey`, `inspected.agent`, registration name |
+| checks owner and module paths | Safe check (owners exactly the registered owner, threshold 1, modules exactly Roles, no guard, fallback handler); agent not an owner or Safe module |
+| lists additional roles and unsupported authority paths as outside the verified scope | `otherRoles`, `scopeOfClaim.excluded` and `limitations` |
+
+| Issue #10 criterion | Evidence |
+| --- | --- |
+| Fails closed | every fault case, unsupported configuration and unregistered Safe gives "unknown"; no test produces "matches preset" with any reason |
+| Regression: missing data, changed allowance, extra authority path, inconsistent block reads | storage unavailable, log dropped; allowance above budget, periodic; extra owner, extra module, guard, other role; block hash changes |
+| Unexpected permissions prevent a match | extra target, extra function, execute as wildcard, shared allowance key, agent in another role, default role, second member |
+| A matching condition tree alone is never a match | wrong role key with the identical tree; wrong agent; stored bytes and role key checked separately |
+| Reports, never revokes | the inspector issues reads only (`eth_call`, `eth_getStorageAt`, `eth_getCode`, `eth_getLogs`, block and chain reads); no sending or signing method in `inspector/src` |
+| Contract agent is unknown | "contract agent"; also EIP-7702 delegation |
+| Allowance record and block timestamp at the same block | both read at the pinned block hash; `operationalState.allowanceTimestamp` |
+| Periodic refill unsupported | "periodic refill": unknown |
+| Arithmetic panic never an expected rejection | execution evidence is #12; any periodic configuration is unknown here, so it stays unverified |
+| More than one role fails closed; shared resources named | "agent holds another role"; scope limitation on approvals and funds shared by the Safe |
+
+**Findings while building:**
+
+- anvil's public development accounts 0, 1 and 2 carry an EIP-7702 delegation on Base at the
+  pinned block (code `0xef0100` + `0x8a67b502…408a`). Used as an agent they are not plain
+  externally owned accounts; the inspector reports "agent-7702-delegation" (unknown). The
+  fixtures use fresh, code-free addresses unlocked on the local anvil only.
+- The mastercopy also emits `HashExecuted` and `HashInvalidated` (signature relay); added to the
+  replay table with no effect on grants.
+- `RevokeTarget` leaves the function scope in storage, as the pinned source says: the
+  "target revoked" fixture shows the scope stored but not in effect (mismatch, with a
+  dormant-scope warning), and "re-scoped" matches again.
+
+**Not done here:** execution evidence (#12), the interface (#11), the mainnet registration and a
+second-provider run (#9), FEEDBACK.md (no Uniswap-specific finding; Roles and Safe only).
 
 ## Review amendments
 
