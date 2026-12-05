@@ -25,6 +25,7 @@ export const SCOPE_CHECKS = ["safe", "agent", "membership", "other-roles"] as co
 
 export interface EvidenceContext {
   source: EvidenceSource;
+  chainId: number;
   safe: Address;
   roles: Address;
   roleKey: Hex;
@@ -55,6 +56,7 @@ export type OverallVerification = { result: "verified within scope"; missing: []
 function sameContext(a: EvidenceContext, b: EvidenceContext): string[] {
   const diff: string[] = [];
   if (a.source !== b.source) diff.push("source");
+  if (a.chainId !== b.chainId) diff.push("chainId");
   for (const k of ["safe", "roles", "roleKey", "agent", "blockHash"] as const) if (a[k].toLowerCase() !== b[k].toLowerCase()) diff.push(k);
   return diff;
 }

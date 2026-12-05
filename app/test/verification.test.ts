@@ -58,6 +58,31 @@ describe("overall verification (spec rule table)", () => {
       expect(overallVerification(config, exec(allExpected, other)).missing).toEqual([`execution evidence is about a different ${k}`]);
     }
   });
+  it("R1: each identity mismatch alone prevents verification (chain, block, role, agent, Safe, module, source)", () => {
+    const others: Partial<typeof ctx>[] = [
+      { chainId: 1 },
+      { blockHash: `0x${"1".repeat(64)}` },
+      { roleKey: `0x${"1".repeat(64)}` },
+      { agent: `0x${"2".repeat(40)}` },
+      { safe: `0x${"2".repeat(40)}` },
+      { roles: `0x${"2".repeat(40)}` },
+      { source: "public-chain" },
+    ];
+    for (const o of others) {
+      const v = overallVerification(config, exec(allExpected, { ...ctx, ...o }));
+      expect(v.result).toBe("not verified");
+      expect(v.missing).toEqual([`execution evidence is about a different ${Object.keys(o)[0]}`]);
+    }
+  });
+  it("R1: addresses compared without regard to case only (same identity, checksummed): still verified", () => {
+    const upper = { ...ctx, safe: ctx.safe.toLowerCase() as typeof ctx.safe };
+    expect(overallVerification(config, exec(allExpected, upper)).result).toBe("verified within scope");
+  });
+  it("R1: a configuration without a passed chain check has no context: not verified", () => {
+    const noChain = configurationEvidence({ ...demo.result, checks: demo.result.checks.map((c) => (c.id === "source" ? { ...c, status: "unknown" as const } : c)) }, "local-fork");
+    expect(noChain.context).toBeNull();
+    expect(overallVerification({ ...noChain, result: "matches preset" }, exec(allExpected)).result).toBe("not verified");
+  });
   it("recorded configuration with live execution evidence: not verified (F2)", () => {
     const recorded = configurationEvidence(demo.result, "recorded-local-fork");
     const v = overallVerification(recorded, exec(allExpected, { ...recorded.context!, source: "public-chain" }));

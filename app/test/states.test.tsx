@@ -102,6 +102,51 @@ describe("screen states", () => {
     expect(screen.getByTestId("card-configuration-label").textContent).toBe("Permission mismatch");
   });
 
+  it("R4: after a positive result, a failed, timed-out or wrong-network request leaves no result visible", async () => {
+    const outs: RunOutcome[] = [{ kind: "timeout", host: "rpc.example" }, { kind: "error", code: "rpc-error", message: "refused" }, { kind: "wrong-network", chainId: "1" }];
+    for (const out of outs) {
+      render(<App runner={async () => out} />);
+      fireEvent.click(screen.getByRole("button", { name: "Load example" })); // a positive recorded result first
+      expect(screen.getByTestId("card-configuration-label").textContent).toBe("Matches preset");
+      submit(); // re-inspect the same (example) address live
+      await waitFor(() => expect(screen.getByTestId("problem")).toBeTruthy());
+      expect(screen.queryByTestId("card-configuration")).toBeNull();
+      expect(screen.queryByTestId("summary")).toBeNull();
+      cleanup();
+    }
+  });
+  it("R4: while a new request runs, the earlier positive result is not shown", () => {
+    render(<App runner={() => never()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Load example" }));
+    submit();
+    expect(screen.getByTestId("loading")).toBeTruthy();
+    expect(screen.queryByTestId("card-configuration")).toBeNull();
+  });
+  it("R4: a late positive answer after a timeout of a newer request is ignored", async () => {
+    const pending: ((o: RunOutcome) => void)[] = [];
+    let n = 0;
+    render(<App runner={() => (n++ === 0 ? new Promise((r) => pending.push(r)) : Promise.resolve({ kind: "timeout", host: "rpc.example" } as RunOutcome))} />);
+    type(SAFE);
+    submit(); // request 1 hangs
+    await waitFor(() => expect(screen.getByTestId("loading")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "Inspect role" }).closest("form")!.querySelector("button")!); // disabled while loading: no second request
+    expect(n).toBe(1);
+    type("0x000000000000000000000000000000000000beef"); // new address supersedes request 1
+    submit(); // request 2 times out
+    await waitFor(() => expect(screen.getByTestId("problem")).toBeTruthy());
+    pending[0]!({ kind: "result", result: RECORDED.find((r) => r.id === "demo")!.result }); // request 1 answers late
+    await new Promise((r) => setTimeout(r, 20));
+    expect(screen.queryByTestId("card-configuration")).toBeNull();
+    expect(screen.getByTestId("problem").textContent).toMatch(/did not answer in time/);
+  });
+  it("R4: an invalid address after a result clears the result", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Load example" }));
+    type("0x12");
+    submit();
+    expect(screen.queryByTestId("card-configuration")).toBeNull();
+    expect(screen.getByRole("alert").textContent).toMatch(/40 hexadecimal/);
+  });
   it("changing the address clears the previous result (F4)", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Load example" }));

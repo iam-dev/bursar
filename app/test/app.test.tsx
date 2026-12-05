@@ -33,6 +33,12 @@ describe("screen with recorded evidence (no RPC)", () => {
     expect(ev.textContent).toContain("Scope of the claim");
     expect(ev.textContent).toContain("Raw inspector output (schema v1)");
   });
+  it("R3: the recorded designation is visible without opening the evidence", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Load example" }));
+    for (const el of [screen.getByTestId("recorded-banner"), screen.getByTestId("source"), screen.getByTestId("card-configuration")]) expect(el.closest("details")).toBeNull();
+    expect(screen.getByTestId("card-configuration").textContent).toContain("Recorded on a local fork: not the current permissions of any public Safe.");
+  });
   it("the page avoids assurance wording", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Load example" }));

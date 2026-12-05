@@ -360,3 +360,17 @@ while #9 is deferred, clearly labelled; Vercel static hosting deployed by the bu
 Order of work: recorded demo and static build first, then the interface, live reads, error states
 and hosting. An RPC failure is escalated without blocking the recorded demo. #9 stays outstanding;
 no mainnet broadcast is authorized. Competitive validation remains outstanding.
+
+## 5 December 2026: PR #43 (#11 interface) provisionally accepted; acceptance open
+
+The builder reviewed the implementation report of PR #43 (a review of the report, not a source
+audit). Implementation provisionally accepted; final acceptance open, #11 stays in Doing, and
+PR #43 is not merged yet. Review points: R1 identity mismatches (chain, block, role, agent,
+source) never verify, with a negative test each; R2 public RPC compatibility stays unverified
+until tested from the deployed browser origin; R3 the recorded designation is visible without the
+expand; R4 no earlier positive result survives a failed, timed-out or superseded request; R5 11.7
+stays open until the builder's Vercel deployment and incognito test, with URL, commit and results
+recorded; R6 after #42 is merged, `main` is merged into #43 without rebasing, CI rerun and the diff
+checked; R7 the timestamp correction is acceptable and the 62-minute commit interval is recorded as
+a minor deviation, with no history change. R1, R3 and R4 were done as #11.8. No scope expansion, no
+mainnet transaction.

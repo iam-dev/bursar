@@ -250,10 +250,13 @@ In the builder's order of work. Each subtask ends with its own commit.
 | 11.5 | Error states and stale results | bad address, slow RPC, timeout, wrong network, RPC error and the example button, each tested with a fake EIP-1193; a new request clears the old result and late answers are ignored (F4) | `npm test` |
 | 11.6 | End-to-end check | Playwright: the recorded demo with the network blocked (F5); on the local fork the demo matches, and a mismatch and an unknown fixture show their states; screenshots at device scale 2 | `npx playwright test` |
 | 11.7 | Public build, CI and deployment | CI runs app typecheck, tests and build; the bundle contains no loopback URL, fixture registry or key; deployment notes for Vercel; result section; `AI-USE.md`; checklists; pull request. Accepted only after the builder tests the published URL in a fresh incognito browser (F6) | CI; the builder's incognito check |
+| 11.8 | Points from the review of PR #43 (5 December) | R1: the chain is part of the evidence context (taken from the inspector's passed `source` check, else no context); a negative test for each identity mismatch (chain, block, role, agent, Safe, module, source). R3: the recorded designation is on the configuration card itself and never inside the expand. R4: after a positive result, a failed, timed-out, wrong-network, invalid or superseded request leaves no result visible. R2, R5, R6, R7 are recorded below | `npx vitest run` in `app/`; e2e |
 
 ## RPC probe (11.4), 5 December, about 13:20
 
-**Escalated, not resolved.** The probe could not run from the build session: its network policy
+**Escalated, not resolved; public RPC compatibility stays unverified (R2)** until the endpoints
+are tested from the actual deployed browser origin. A successful Node.js probe alone would not
+establish browser compatibility (CORS is enforced by the browser). The probe could not run from the build session: its network policy
 refuses both hosts (`403 Forbidden (agent proxy: no rule or network setting allows this host)` for
 `mainnet.base.org` and `base-rpc.publicnode.com`). That is a property of the session, not evidence
 about the endpoints. Their CORS answers, history reads and rate limits are therefore **untested**.
@@ -302,6 +305,20 @@ to see how the live endpoints answer (a refusal shows the "could not run" state)
 
 Counts: 37 unit and component tests (`npx vitest run` in `app/`); 5 end-to-end tests on a fresh
 local fork (`npm run e2e`, needs anvil, forge and `BASE_RPC_URL`). No `FEEDBACK.md` change.
+
+## Review of PR #43 (builder, 5 December): acceptance record
+
+Provisionally accepted as an implementation; final acceptance open. #11 stays in Doing.
+
+| | Point | State |
+| --- | --- | --- |
+| R1 | Evidence from a different chain, block, role, agent or source never verifies | done in 11.8 (tests in `test/verification.test.ts`) |
+| R2 | Public RPC compatibility unverified until tested from the deployed origin | open (the builder) |
+| R3 | Recorded designation visible without the expand | done in 11.8 (`test/app.test.tsx`) |
+| R4 | No earlier positive result survives a failed, timed-out or superseded request | done in 11.8 (`test/states.test.tsx`) |
+| R5 | 11.7 open until the builder's Vercel deployment and incognito test | open. To record: deployed URL, commit SHA, Load example result, live-read result per endpoint |
+| R6 | After #42 is merged: merge `main` into this branch (no rebase), rerun CI, check that the PR diff holds only #11 changes | open (waits for #42) |
+| R7 | Process | the 62-minute interval between `8ac7e82` (12:13) and `92ef4cf` (13:15) is a minor deviation from the hourly-commit rule; history is not changed |
 
 ## Questions for the builder
 

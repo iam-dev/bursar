@@ -30,8 +30,13 @@ const blockText = (r: InspectionResult) => (r.block ? `block ${Number(r.block.nu
 
 export function configurationEvidence(r: InspectionResult, source: EvidenceSource): ConfigurationEvidence {
   const i = r.inspected;
+  // The chain is established only by the inspector's passed "source" check (chain ID equals the
+  // literal); without it there is no context to compare execution evidence with.
+  const chainChecked = r.checks.some((c) => c.id === "source" && c.status === "pass");
   const context =
-    r.block && i.roles && i.roleKey && i.agent ? { source, safe: i.safe, roles: i.roles, roleKey: i.roleKey, agent: i.agent as Address, blockHash: r.block.hash } : null;
+    chainChecked && r.block && i.roles && i.roleKey && i.agent
+      ? { source, chainId: L.chainId, safe: i.safe, roles: i.roles, roleKey: i.roleKey, agent: i.agent as Address, blockHash: r.block.hash }
+      : null;
   return { context, result: r.result, checks: r.checks };
 }
 
@@ -72,11 +77,14 @@ function configurationCard(r: InspectionResult): Card {
 
 export function buildModel(r: InspectionResult, recorded: RecordedInspection | null, execution: ExecutionEvidence | null = null): ScreenModel {
   const source = sourceOf(r, recorded);
+  const configuration = configurationCard(r);
+  // R3: the recorded designation is on the result itself, not only in the banner or the expand.
+  if (recorded) configuration.lines.unshift("Recorded on a local fork: not the current permissions of any public Safe.");
   const verification = overallVerification(configurationEvidence(r, source.kind), execution);
   return {
     source,
     summary: summary(r),
-    configuration: configurationCard(r),
+    configuration,
     execution: execution
       ? { tone: "neutral", label: "Supplied", lines: [] }
       : { tone: "neutral", label: "Not evaluated", lines: ["Execution tests from the agent address are not part of this view yet (#12)."] },
