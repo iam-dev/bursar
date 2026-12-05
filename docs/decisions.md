@@ -523,3 +523,20 @@ Demonstrated Bursar capabilities, not claims that no other product offers them:
 Claude Code read the Zodiac pages and the UniClaw source, drafted the comparison and recorded this
 entry. The review and the decisions are the builder's, made with ChatGPT. Session recorded in
 `AI-USE.md`.
+
+## 6 December 2026: Prize selection, Uniswap Foundation only (#18)
+
+- **Decision (builder):** apply for one partner prize, the Uniswap Foundation. ENS is not entered and
+  its integration is cut from the hackathon scope; the other optional #19 features (result export,
+  multiple roles) are deferred.
+- **Why not ENS:** Bursar has no ENS integration. #19 is P2, first on the cut order, and may start
+  only after every P0 gate passes; #9 (deployment) has not. An ENS entry could not explain an
+  integration that exists.
+- **Intended form selections (builder):** "Building from Scratch" and "Top 10 Finalist & Partner
+  Prizes". These are the builder's intended submission choices, not confirmed eligibility.
+- **Still open:** disclosure of the pre-kickoff planning and branding work to ETHGlobal, and
+  ETHGlobal's answer on Classic track eligibility (`AI-USE.md`, "Disclosure status"). Choosing
+  "Building from Scratch" is not evidence that the organizers approved eligibility.
+- **Uniswap prize work:** `FEEDBACK.md` refreshed (18.8), applicability paragraph in
+  `docs/submission/uniswap-prize.md` (18.9). The builder reviews `FEEDBACK.md` (18.5) and submits the
+  Uniswap Developer Feedback Form (18.6). Spec: [`docs/specs/18-prize-selection.md`](specs/18-prize-selection.md).
