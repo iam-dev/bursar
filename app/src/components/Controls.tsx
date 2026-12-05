@@ -9,7 +9,7 @@ function infoWord(r: ControlRecord): string | null {
   return a === undefined ? null : `0x${BigInt(a).toString(16).padStart(64, "0")}`;
 }
 
-function Record({ r }: { r: ControlRecord }) {
+export function Record({ r }: { r: ControlRecord }) {
   return (
     <Rows
       omitEmpty

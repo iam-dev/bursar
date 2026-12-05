@@ -6,6 +6,7 @@ import { L } from "../../inspector/src/literals.js";
 import type { InspectionResult } from "../../inspector/src/types.js";
 import { type ControlRecord, type MappedRecord, type RecordedExecution, mapRecords } from "./execution.js";
 import type { RecordedInspection } from "./recorded.js";
+import type { RevocationTransaction } from "./revocation.js";
 import { type ConfigurationEvidence, type EvidenceSource, type ExecutionEvidence, type ExecutionOutcome, NAMED_CONTROLS, type OverallVerification, controlStatus, overallVerification } from "./verification.js";
 
 export type Tone = "match" | "mismatch" | "unknown" | "neutral";
@@ -37,6 +38,17 @@ export interface Level {
   detail: string;
 }
 
+/** #13: the recorded before-and-after transition; the screen's current verdict is the AFTER one. */
+export interface RevocationView {
+  statement: string;
+  before: { block: string; hash: string; overall: Card; swap: ControlView | null };
+  transaction: RevocationTransaction;
+  after: { block: string; hash: string; overall: Card; swap: MappedRecord | null; asExpected: boolean };
+  /** F5: why the BEFORE evidence does not count for the AFTER state, in the existing rule's own words. */
+  invalidated: string[];
+  unchanged: string[];
+}
+
 export interface ScreenModel {
   source: { kind: EvidenceSource; label: string; detail: string };
   summary: { established: boolean; lines: string[] };
@@ -45,6 +57,7 @@ export interface ScreenModel {
   level: Level | null;
   controls: ControlView[] | null;
   overall: Card & { verification: OverallVerification };
+  revocation: RevocationView | null;
   result: InspectionResult;
 }
 
@@ -157,22 +170,66 @@ function overallCard(verification: OverallVerification, recorded: boolean, r: In
   };
 }
 
+export const REVOCATION_STATEMENT = "Agent membership revoked. The underlying permission configuration remains stored.";
+
+/** The AFTER execution card: the one control after revocation, never the six named controls. */
+function revokedSwapCard(m: MappedRecord | null): Card {
+  const ok = m !== null && m.result.outcome === "expected rejection" && m.result.reasonEstablished;
+  return {
+    tone: ok ? "match" : m?.result.outcome === "unexpected success" ? "mismatch" : "unknown",
+    label: ok ? "Previously authorized swap rejected" : "Revocation not established by test",
+    lines: [
+      m ? `The same swap as before the revocation, byte for byte: ${m.result.outcome} (${m.cause}).` : "The swap after revocation was not run.",
+      m ? `Simulated from the agent address at block ${m.record.simulationBlock.toLocaleString("en-US")}; read-only, not signed by the agent's key.` : "",
+      "This shows that the revocation took effect. It is not evidence for a verified role: the named controls were not run on the revoked role.",
+    ].filter((l) => l !== ""),
+  };
+}
+
+function revocationModel(rec: RecordedInspection, after: InspectionResult, afterEvidence: ExecutionEvidence | null, afterMapped: MappedRecord[], overall: Card): RevocationView {
+  const rv = rec.revocation!;
+  const before = buildModel(rv.before.result, { ...rec, revocation: undefined }, rv.before.execution);
+  const beforeEvidence = mapRecords(rv.before.execution).evidence;
+  // F5: the existing rule, applied to the AFTER configuration with the BEFORE controls.
+  const carried = overallVerification(configurationEvidence(after, "recorded-local-fork"), beforeEvidence);
+  const swap = afterMapped.find((m) => m.record.controlId === "revoked-swap") ?? null;
+  const n = (x: string) => Number(x).toLocaleString("en-US");
+  return {
+    statement: REVOCATION_STATEMENT,
+    before: { block: n(rv.before.result.block?.number ?? "0"), hash: rv.before.result.block?.hash ?? "", overall: before.overall, swap: before.controls?.find((c) => c.id === "authorized-swap") ?? null },
+    transaction: rv.transaction,
+    after: {
+      block: n(after.block?.number ?? "0"),
+      hash: after.block?.hash ?? "",
+      overall,
+      swap,
+      asExpected: !!afterEvidence && swap !== null && swap.result.outcome === "expected rejection" && swap.result.reasonEstablished,
+    },
+    invalidated: carried.result === "verified within scope" ? [] : carried.missing,
+    unchanged: [...rv.unchanged.reads.map(([label]) => label), ...rv.unchanged.checks.map((c) => `inspector check "${c}"`)],
+  };
+}
+
 export function buildModel(r: InspectionResult, recorded: RecordedInspection | null, execution: RecordedExecution | null = null): ScreenModel {
+  if (recorded?.revocation && execution === null) execution = recorded.revocation.after;
   const source = sourceOf(r, recorded);
   const configuration = configurationCard(r);
   // R3: the recorded designation is on the result itself, not only in the banner or the expand.
   if (recorded) configuration.lines.unshift("Recorded on a local fork: not the current permissions of any public Safe.");
   const { evidence, mapped } = execution ? mapRecords(execution) : { evidence: null, mapped: [] };
   const verification = overallVerification(configurationEvidence(r, source.kind), evidence);
-  const controls = evidence ? controlViews(evidence, mapped) : null;
+  const revoked = !!recorded?.revocation;
+  const controls = evidence && !revoked ? controlViews(evidence, mapped) : null;
+  const overall = overallCard(verification, !!recorded, r);
   return {
     source,
     summary: summary(r),
     configuration,
-    execution: executionCard(controls, mapped[0]?.record.simulationBlock ?? null, !!recorded),
+    execution: revoked ? revokedSwapCard(mapped.find((m) => m.record.controlId === "revoked-swap") ?? null) : executionCard(controls, mapped[0]?.record.simulationBlock ?? null, !!recorded),
     level: recorded ? LEVEL_C : null,
     controls,
-    overall: overallCard(verification, !!recorded, r),
+    overall,
+    revocation: revoked ? revocationModel(recorded!, r, evidence, mapped, overall) : null,
     result: r,
   };
 }

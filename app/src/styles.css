@@ -92,3 +92,11 @@ footer { margin-top: 36px; padding-top: 14px; border-top: 1px solid #dde4ec; col
 .control.tone-unknown .control-outcome { color: var(--amber); }
 .control .help { margin: 4px 0; }
 .kv dd { overflow-wrap: anywhere; }
+
+/* #13 revocation transition */
+.revocation { margin-top: 20px; }
+.revocation-steps { list-style: none; padding: 0; display: grid; gap: 8px; }
+.revocation-steps > li { padding: 10px 14px; border-radius: 8px; border: 1px solid #dde4ec; border-left: 5px solid var(--slate); background: var(--paper); }
+.revocation-steps > li.tone-match { border-left-color: var(--green); }
+.revocation-steps > li.tone-neutral, .revocation-steps > li.tone-unknown { border-left-color: var(--amber); }
+.revocation-steps p { margin: 4px 0; }

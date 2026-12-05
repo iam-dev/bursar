@@ -70,3 +70,40 @@ describe.each(["demo", "after-swap"])("recorded execution evidence: %s", (id) =>
     expect(v).toEqual({ result: "verified within scope", missing: [] });
   });
 });
+
+// #13: the recorded transition is about one fixture, one mined local-fork transaction and one swap.
+describe("recorded revocation (spec 13, F1 to F4)", () => {
+  const x = RECORDED.find((r) => r.id === "revocation")!;
+  const rv = x.revocation!;
+  it("before and after inspect the same Safe, Roles module, role and agent, at later blocks", () => {
+    const b = rv.before.result.inspected;
+    const a = x.result.inspected;
+    expect([a.safe, a.roles, a.roleKey, a.agent]).toEqual([b.safe, b.roles, b.roleKey, b.agent]);
+    expect(rv.before.result.result).toBe("matches preset");
+    expect(BigInt(x.result.block!.number)).toBeGreaterThan(BigInt(rv.before.result.block!.number));
+    expect(rv.transaction.blockHash).toBe(x.result.block!.hash);
+  });
+  it("the transaction is a local-fork owner transaction that removed exactly this membership (F3)", () => {
+    const t = rv.transaction;
+    expect(t.network).toBe("local-fork");
+    expect(t.from.toLowerCase()).toBe(x.identities.owner.toLowerCase());
+    expect(t.to.toLowerCase()).toBe(x.identities.safe.toLowerCase());
+    expect(t.safeExecution).toBe("ExecutionSuccess");
+    expect(t.assignRoles).toEqual({ module: x.identities.agent, roleKeys: [x.identities.roleKey], memberOf: [false] });
+    expect([BigInt(t.membershipWord.before), BigInt(t.membershipWord.after)]).toEqual([1n, 0n]);
+    expect(t.agentModuleEnabledAfter).toBe(true);
+  });
+  it("the swap after revocation is the authorized swap byte for byte, at the AFTER block", () => {
+    const before = rv.before.execution.records.find((r) => r.controlId === "authorized-swap")!;
+    const after = rv.after.records[0]!;
+    expect(rv.after.records).toHaveLength(1);
+    expect(after.calldata).toBe(before.calldata);
+    expect(after.blockHash).toBe(x.result.block!.hash);
+    expect(after.source).toBe("local-fork");
+    expect(after.expected).toBe("RolesRejection(NoMembership)");
+  });
+  it("names what stayed equal (F4)", () => {
+    expect(rv.unchanged.reads.map(([l]) => l)).toEqual(expect.arrayContaining(["safe WETH", "safe USDC", "roles allowance", "permit2 allowance", "erc20 allowance to Permit2"]));
+    expect(rv.unchanged.checks).toEqual(expect.arrayContaining(["grants", "allowance", "approvals"]));
+  });
+});
