@@ -15,9 +15,9 @@ import type { RecordedRevocation } from "../src/revocation.js";
 import { type Fixture, forge, simulateControls, state } from "./execution.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const METHOD = "Read-only eth_call from the agent address through the Roles module, at the block the configuration was read at. Simulated from the agent address; not signed by the agent's key.";
-const EXECUTION_SUCCESS = toEventSelector("ExecutionSuccess(bytes32,uint256)");
-const EXECUTION_FAILURE = toEventSelector("ExecutionFailure(bytes32,uint256)");
+export const METHOD = "Read-only eth_call from the agent address through the Roles module, at the block the configuration was read at. Simulated from the agent address; not signed by the agent's key.";
+export const EXECUTION_SUCCESS = toEventSelector("ExecutionSuccess(bytes32,uint256)");
+export const EXECUTION_FAILURE = toEventSelector("ExecutionFailure(bytes32,uint256)");
 const moduleAbi = parseAbi(["function isModuleEnabled(address module) view returns (bool)"]);
 /** Reads that a transaction necessarily changes; everything else read by state() must be equal. */
 const MOVES = new Set(["block", "safe nonce", "owner nonce"]);
@@ -25,12 +25,12 @@ const MOVES = new Set(["block", "safe nonce", "owner nonce"]);
 const KEPT_CHECKS = ["roles-wiring", "agent", "grants", "allowance", "approvals", "other-roles"];
 
 /** Roles storage: roles mapping at L.roles.rolesMappingSlot, Role.members at its offset. */
-function memberSlot(roleKey: Hex, agent: Address): Hex {
+export function memberSlot(roleKey: Hex, agent: Address): Hex {
   const base = hexToBigInt(keccak256(encodeAbiParameters([{ type: "bytes32" }, { type: "uint256" }], [roleKey, BigInt(L.roles.rolesMappingSlot)])));
   return keccak256(encodeAbiParameters([{ type: "address" }, { type: "uint256" }], [agent, base + BigInt(L.roles.roleStructOffsets.members)]));
 }
 
-const block = (r: InspectionResult) => {
+export const block = (r: InspectionResult) => {
   if (!r.block) throw new Error("no block read");
   return r.block;
 };
