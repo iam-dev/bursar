@@ -4,10 +4,10 @@
   "title": "Modified: periodic refill (unsupported)",
   "fixture": "periodic-refill",
   "registered": true,
-  "commit": "8ac7e8237c16075262984c500bbb843f38fbf276",
+  "commit": "ae508c3b574fda445fdf6ec0eb3cfceda617fbae",
   "inspectorSourceModified": false,
   "upstreamForkBlock": "65890000",
-  "recordedAt": "2026-12-05T12:14:43.802Z",
+  "recordedAt": "2026-12-05T15:19:56.939Z",
   "identities": {
     "safe": "0x6EA02897a980a041b9Dd3Ea8119fF91a2eA4A6B3",
     "roles": "0x33A001b34208f1b4A3AF2372F8234F52905Ca048",
@@ -22,8 +22,8 @@
     "result": "unknown",
     "block": {
       "number": "65890303",
-      "hash": "0xdd1de7a4dc8c1871ea12ddff108be259b978e50b6e5293bb015bc057560c517c",
-      "timestamp": "1796368480"
+      "hash": "0x97f386dcb18f2ae439284e19c9deaa272f51c8ff2739fe205385b87645a6e03b",
+      "timestamp": "1796368477"
     },
     "inspected": {
       "safe": "0x6EA02897a980a041b9Dd3Ea8119fF91a2eA4A6B3",
@@ -116,7 +116,7 @@
         "id": "block-consistency",
         "label": "Inspected block unchanged during the inspection",
         "status": "pass",
-        "detail": "block 65890303 0xdd1de7a4dc8c1871ea12ddff108be259b978e50b6e5293bb015bc057560c517c"
+        "detail": "block 65890303 0x97f386dcb18f2ae439284e19c9deaa272f51c8ff2739fe205385b87645a6e03b"
       }
     ],
     "reasons": [
@@ -145,7 +145,7 @@
         "refillWei": "10000000000000000",
         "maxRefillWei": "50000000000000000",
         "period": "86400",
-        "timestamp": "1796368470"
+        "timestamp": "1796368467"
       },
       "effectiveAllowanceWei": null,
       "erc20ApprovalWei": "50000000000000000",

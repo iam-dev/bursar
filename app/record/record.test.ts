@@ -9,11 +9,15 @@ import { L } from "../../inspector/src/literals.js";
 import type { Registration } from "../../inspector/src/registry.js";
 import { httpRpc } from "../../inspector/src/rpc.js";
 import { buildRegistry, readFixtures } from "../../inspector/test/fixtures.js";
+import type { Address } from "viem";
 import type { RecordedInspection } from "../src/recorded.js";
+import { simulateControls } from "./execution.js";
 
-const CASES: { id: string; fixture: string; title: string; registered: boolean; expected: string }[] = [
-  { id: "demo", fixture: "demo", title: "Demo Safe as configured", registered: true, expected: "matches preset" },
-  { id: "after-swap", fixture: "after-swap", title: "Demo Safe after one 0.01 WETH swap by the agent", registered: true, expected: "matches preset" },
+// `controls`: #12 (spec 12, F2): the six named controls are simulated in this same run, at the block
+// the inspector read, and written next to the configuration result.
+const CASES: { id: string; fixture: string; title: string; registered: boolean; expected: string; controls?: true }[] = [
+  { id: "demo", fixture: "demo", title: "Demo Safe as configured", registered: true, expected: "matches preset", controls: true },
+  { id: "after-swap", fixture: "after-swap", title: "Demo Safe after one 0.01 WETH swap by the agent", registered: true, expected: "matches preset", controls: true },
   { id: "above-budget", fixture: "allowance-above-budget", title: "Modified: allowance above the budget", registered: true, expected: "permission mismatch" },
   { id: "periodic", fixture: "periodic-refill", title: "Modified: periodic refill (unsupported)", registered: true, expected: "unknown" },
   { id: "unregistered", fixture: "demo", title: "A Safe outside the supported demonstration", registered: false, expected: "unknown" },
@@ -43,6 +47,17 @@ it("records the demonstration results from the local fork", async () => {
       identities: { safe: entry.safe, roles: entry.roles, roleKey: entry.roleKey, agent: entry.agent, owner: entry.owner },
       result,
     };
+    if (c.controls) {
+      const i = result.inspected;
+      if (!result.block || !i.roleKey || !i.roles || !i.agent) throw new Error(`${c.id}: no role or block to simulate at`);
+      const sim = await simulateControls(inject("rpcUrl"), rpc, c.id, { safe: i.safe, roles: i.roles, roleKey: i.roleKey, agent: i.agent as Address, owner: entry.owner }, result.block);
+      for (const r of sim.records) expect(r.blockHash.toLowerCase(), `${c.id} ${r.controlId}: same block as the configuration`).toBe(result.block.hash.toLowerCase());
+      out.execution = {
+        method: "Read-only eth_call from the agent address through the Roles module, every control at the block the configuration was read at. Simulated from the agent address; not signed by the agent's key.",
+        stateChecked: sim.stateChecked,
+        records: sim.records,
+      };
+    }
     writeFileSync(new URL(`../src/recorded/${c.id}.json`, import.meta.url), `${JSON.stringify(out, null, 2)}\n`);
   }
 });

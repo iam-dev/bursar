@@ -4,15 +4,37 @@
 import { type Address, formatEther } from "viem";
 import { L } from "../../inspector/src/literals.js";
 import type { InspectionResult } from "../../inspector/src/types.js";
+import { type ControlRecord, type MappedRecord, type RecordedExecution, mapRecords } from "./execution.js";
 import type { RecordedInspection } from "./recorded.js";
-import { type ConfigurationEvidence, type EvidenceSource, type ExecutionEvidence, type OverallVerification, overallVerification } from "./verification.js";
+import { type ConfigurationEvidence, type EvidenceSource, type ExecutionEvidence, type ExecutionOutcome, NAMED_CONTROLS, type OverallVerification, controlStatus, overallVerification } from "./verification.js";
 
 export type Tone = "match" | "mismatch" | "unknown" | "neutral";
 
 export interface Card {
   tone: Tone;
   label: string;
+  /** Shown prominently under the label, on the card itself (spec 12, decision 3). */
+  qualifier?: string;
   lines: string[];
+}
+
+/** One named control as the screen shows it: the record's own verdict, never one derived here. */
+export interface ControlView {
+  id: string;
+  label: string;
+  expected: ExecutionOutcome;
+  outcome: ExecutionOutcome | "not run";
+  asExpected: boolean;
+  tone: Tone;
+  cause: string;
+  record: ControlRecord | null;
+}
+
+/** Which simulation level the screen shows (issue #12): only C exists until #9. */
+export interface Level {
+  id: "C";
+  label: string;
+  detail: string;
 }
 
 export interface ScreenModel {
@@ -20,6 +42,8 @@ export interface ScreenModel {
   summary: { established: boolean; lines: string[] };
   configuration: Card;
   execution: Card;
+  level: Level | null;
+  controls: ControlView[] | null;
   overall: Card & { verification: OverallVerification };
   result: InspectionResult;
 }
@@ -75,23 +99,80 @@ function configurationCard(r: InspectionResult): Card {
   return { tone: "unknown", label: "Unknown", lines: [where, ...r.reasons.map((x) => x.message)] };
 }
 
-export function buildModel(r: InspectionResult, recorded: RecordedInspection | null, execution: ExecutionEvidence | null = null): ScreenModel {
+const LEVEL_C: Level = {
+  id: "C",
+  label: "Level C · Recorded local-fork evidence",
+  detail: "Historical demonstration recorded on a local fork of Base. Not a live inspection of a public Safe.",
+};
+
+function controlViews(evidence: ExecutionEvidence, mapped: MappedRecord[]): ControlView[] {
+  return NAMED_CONTROLS.map((named) => {
+    const { result, problem } = controlStatus(named, evidence.controls);
+    const own = mapped.filter((m) => m.record.controlId === named.id);
+    const one = own.length === 1 ? own[0]! : null;
+    const outcome = result ? result.outcome : "not run";
+    return {
+      id: named.id,
+      label: named.label,
+      expected: named.expected,
+      outcome,
+      asExpected: problem === null,
+      tone: problem === null ? "match" : outcome === "unexpected success" ? "mismatch" : "unknown",
+      cause: one ? one.cause : `${problem}.`,
+      record: one ? one.record : null,
+    };
+  });
+}
+
+function executionCard(controls: ControlView[] | null, block: number | null, recorded: boolean): Card {
+  if (!controls) {
+    return recorded
+      ? { tone: "neutral", label: "Not run", lines: ["No execution tests were recorded for this case."] }
+      : { tone: "neutral", label: "Not run", lines: ["Execution tests are not run on live reads yet. They are shown for the recorded demonstration (level C); live tests on the demo Safe (level B) wait for its public deployment."] };
+  }
+  const passed = controls.filter((c) => c.asExpected).length;
+  const lines = [
+    `${passed}/${controls.length} controls with the expected outcome and an established reason.`,
+    block === null ? "No control records." : `Simulated from the agent address at block ${block.toLocaleString("en-US")}; read-only, not signed by the agent's key.`,
+  ];
+  if (passed === controls.length) return { tone: "match", label: "All required outcomes established", lines };
+  return { tone: controls.some((c) => c.tone === "mismatch") ? "mismatch" : "unknown", label: "Required outcomes not established", lines };
+}
+
+function overallCard(verification: OverallVerification, recorded: boolean, r: InspectionResult): ScreenModel["overall"] {
+  if (verification.result !== "verified within scope") return { tone: "neutral", label: "Not verified", lines: verification.missing, verification };
+  return {
+    tone: "match",
+    label: "Verified within scope",
+    verification,
+    ...(recorded
+      ? {
+          qualifier: "At the recorded local-fork block only",
+          lines: [
+            "Configuration and all required controls agree for the inspected role and state.",
+            "This role only; not wallet-wide. Does not establish the current permissions of a public Safe, certify wallet security or protect against trading losses.",
+          ],
+        }
+      : { qualifier: `At ${blockText(r)} only`, lines: ["This role only; not wallet-wide."] }),
+  };
+}
+
+export function buildModel(r: InspectionResult, recorded: RecordedInspection | null, execution: RecordedExecution | null = null): ScreenModel {
   const source = sourceOf(r, recorded);
   const configuration = configurationCard(r);
   // R3: the recorded designation is on the result itself, not only in the banner or the expand.
   if (recorded) configuration.lines.unshift("Recorded on a local fork: not the current permissions of any public Safe.");
-  const verification = overallVerification(configurationEvidence(r, source.kind), execution);
+  const { evidence, mapped } = execution ? mapRecords(execution) : { evidence: null, mapped: [] };
+  const verification = overallVerification(configurationEvidence(r, source.kind), evidence);
+  const controls = evidence ? controlViews(evidence, mapped) : null;
   return {
     source,
     summary: summary(r),
     configuration,
-    execution: execution
-      ? { tone: "neutral", label: "Supplied", lines: [] }
-      : { tone: "neutral", label: "Not evaluated", lines: ["Execution tests from the agent address are not part of this view yet (#12)."] },
-    overall:
-      verification.result === "verified within scope"
-        ? { tone: "match", label: "Verified within scope", lines: ["This role only; not wallet-wide."], verification }
-        : { tone: "neutral", label: "Not verified", lines: verification.missing, verification },
+    execution: executionCard(controls, mapped[0]?.record.simulationBlock ?? null, !!recorded),
+    level: recorded ? LEVEL_C : null,
+    controls,
+    overall: overallCard(verification, !!recorded, r),
     result: r,
   };
 }

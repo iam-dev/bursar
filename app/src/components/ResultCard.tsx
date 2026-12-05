@@ -11,6 +11,11 @@ export function ResultCard({ index, title, card, testId }: { index: string; titl
         <ToneIcon tone={card.tone} />
         <span data-testid={`${testId}-label`}>{card.label}</span>
       </p>
+      {card.qualifier && (
+        <p className="card-qualifier" data-testid={`${testId}-qualifier`}>
+          {card.qualifier}
+        </p>
+      )}
       {card.lines.length > 0 && (
         <ul className="card-lines">
           {card.lines.map((l, i) => (

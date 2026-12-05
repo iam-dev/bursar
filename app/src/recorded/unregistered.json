@@ -4,10 +4,10 @@
   "title": "A Safe outside the supported demonstration",
   "fixture": "demo",
   "registered": false,
-  "commit": "8ac7e8237c16075262984c500bbb843f38fbf276",
+  "commit": "ae508c3b574fda445fdf6ec0eb3cfceda617fbae",
   "inspectorSourceModified": false,
   "upstreamForkBlock": "65890000",
-  "recordedAt": "2026-12-05T12:14:43.802Z",
+  "recordedAt": "2026-12-05T15:19:56.940Z",
   "identities": {
     "safe": "0xca1F727E2bF8db4A2C5e7364407003905673b0Db",
     "roles": "0xf24ffa35f5F0e71E47601e3fEDd24019f055dB09",

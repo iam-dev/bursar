@@ -285,6 +285,25 @@ library Classifier {
         return status == uint8(Status.Ok) || status > uint8(Status.SendNotAllowed);
     }
 
+    // ----- #12, amendment F4 -----
+
+    /// @notice An expected rejection by ConditionViolation stays expected only when its `info`
+    /// argument (the second word) equals `expected`. Used for AllowanceExceeded, whose info names
+    /// the allowance key that was exhausted: the status alone does not say which allowance it was.
+    /// Every other verdict is returned unchanged. A mismatch becomes Inconclusive, never a fifth outcome.
+    function requireInfo(Verdict memory v, bytes32 expected) internal pure returns (Verdict memory) {
+        if (v.outcome != Outcome.ExpectedRejection) return v;
+        if (
+            v.decoded.selector == K.CONDITION_VIOLATION && v.decoded.argCount == 2
+                && bytes32(v.decoded.args[1]) == expected
+        ) {
+            return v;
+        }
+        v.outcome = Outcome.Inconclusive;
+        v.cause = string.concat(v.cause, ", but its info argument is not the expected allowance key");
+        return v;
+    }
+
     // ----- differential evidence (spec, amendment A3) -----
 
     /// @notice Checks, from the data itself, that `control` differs from a successful baseline
