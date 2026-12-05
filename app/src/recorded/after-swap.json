@@ -4,10 +4,10 @@
   "title": "Demo Safe after one 0.01 WETH swap by the agent",
   "fixture": "after-swap",
   "registered": true,
-  "commit": "8ac7e8237c16075262984c500bbb843f38fbf276",
+  "commit": "8fbe3d7752921d0441b5719ff9efbf9d0d41f2fd",
   "inspectorSourceModified": false,
   "upstreamForkBlock": "65890000",
-  "recordedAt": "2026-12-05T12:14:43.376Z",
+  "recordedAt": "2026-12-05T15:04:13.760Z",
   "identities": {
     "safe": "0x4da01FBfe26D6972F9065638C924269F719BD2A0",
     "roles": "0x414E4DEa0d00A647363bcAAD83d6cF88E2a20551",
@@ -22,8 +22,8 @@
     "result": "matches preset",
     "block": {
       "number": "65890303",
-      "hash": "0xdd1de7a4dc8c1871ea12ddff108be259b978e50b6e5293bb015bc057560c517c",
-      "timestamp": "1796368480"
+      "hash": "0xc8e7e8fe251a216e9123d02bc58d51c128b4753aa473e8b359eef0225c54f273",
+      "timestamp": "1796368477"
     },
     "inspected": {
       "safe": "0x4da01FBfe26D6972F9065638C924269F719BD2A0",
@@ -116,7 +116,7 @@
         "id": "block-consistency",
         "label": "Inspected block unchanged during the inspection",
         "status": "pass",
-        "detail": "block 65890303 0xdd1de7a4dc8c1871ea12ddff108be259b978e50b6e5293bb015bc057560c517c"
+        "detail": "block 65890303 0xc8e7e8fe251a216e9123d02bc58d51c128b4753aa473e8b359eef0225c54f273"
       }
     ],
     "reasons": [],
@@ -127,7 +127,7 @@
         "refillWei": "0",
         "maxRefillWei": "340282366920938463463374607431768211455",
         "period": "0",
-        "timestamp": "1796368459"
+        "timestamp": "1796368455"
       },
       "effectiveAllowanceWei": "40000000000000000",
       "erc20ApprovalWei": "40000000000000000",

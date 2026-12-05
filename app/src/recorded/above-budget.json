@@ -4,10 +4,10 @@
   "title": "Modified: allowance above the budget",
   "fixture": "allowance-above-budget",
   "registered": true,
-  "commit": "8ac7e8237c16075262984c500bbb843f38fbf276",
+  "commit": "8fbe3d7752921d0441b5719ff9efbf9d0d41f2fd",
   "inspectorSourceModified": false,
   "upstreamForkBlock": "65890000",
-  "recordedAt": "2026-12-05T12:14:43.575Z",
+  "recordedAt": "2026-12-05T15:04:20.115Z",
   "identities": {
     "safe": "0xd3b081335F130417b48bB47Bb436BAbca247B347",
     "roles": "0xF51d0389A51f178fa892355C76c2553d4b303B80",
@@ -22,8 +22,8 @@
     "result": "permission mismatch",
     "block": {
       "number": "65890303",
-      "hash": "0xdd1de7a4dc8c1871ea12ddff108be259b978e50b6e5293bb015bc057560c517c",
-      "timestamp": "1796368480"
+      "hash": "0xc8e7e8fe251a216e9123d02bc58d51c128b4753aa473e8b359eef0225c54f273",
+      "timestamp": "1796368477"
     },
     "inspected": {
       "safe": "0xd3b081335F130417b48bB47Bb436BAbca247B347",
@@ -116,7 +116,7 @@
         "id": "block-consistency",
         "label": "Inspected block unchanged during the inspection",
         "status": "pass",
-        "detail": "block 65890303 0xdd1de7a4dc8c1871ea12ddff108be259b978e50b6e5293bb015bc057560c517c"
+        "detail": "block 65890303 0xc8e7e8fe251a216e9123d02bc58d51c128b4753aa473e8b359eef0225c54f273"
       }
     ],
     "reasons": [
@@ -134,7 +134,7 @@
         "refillWei": "0",
         "maxRefillWei": "340282366920938463463374607431768211455",
         "period": "0",
-        "timestamp": "1796368470"
+        "timestamp": "1796368465"
       },
       "effectiveAllowanceWei": "60000000000000000",
       "erc20ApprovalWei": "50000000000000000",

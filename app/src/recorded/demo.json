@@ -4,10 +4,10 @@
   "title": "Demo Safe as configured",
   "fixture": "demo",
   "registered": true,
-  "commit": "8ac7e8237c16075262984c500bbb843f38fbf276",
+  "commit": "8fbe3d7752921d0441b5719ff9efbf9d0d41f2fd",
   "inspectorSourceModified": false,
   "upstreamForkBlock": "65890000",
-  "recordedAt": "2026-12-05T12:14:43.273Z",
+  "recordedAt": "2026-12-05T15:04:07.778Z",
   "identities": {
     "safe": "0xca1F727E2bF8db4A2C5e7364407003905673b0Db",
     "roles": "0xf24ffa35f5F0e71E47601e3fEDd24019f055dB09",
@@ -22,8 +22,8 @@
     "result": "matches preset",
     "block": {
       "number": "65890303",
-      "hash": "0xdd1de7a4dc8c1871ea12ddff108be259b978e50b6e5293bb015bc057560c517c",
-      "timestamp": "1796368480"
+      "hash": "0xc8e7e8fe251a216e9123d02bc58d51c128b4753aa473e8b359eef0225c54f273",
+      "timestamp": "1796368477"
     },
     "inspected": {
       "safe": "0xca1F727E2bF8db4A2C5e7364407003905673b0Db",
@@ -116,7 +116,7 @@
         "id": "block-consistency",
         "label": "Inspected block unchanged during the inspection",
         "status": "pass",
-        "detail": "block 65890303 0xdd1de7a4dc8c1871ea12ddff108be259b978e50b6e5293bb015bc057560c517c"
+        "detail": "block 65890303 0xc8e7e8fe251a216e9123d02bc58d51c128b4753aa473e8b359eef0225c54f273"
       }
     ],
     "reasons": [],
@@ -127,7 +127,7 @@
         "refillWei": "0",
         "maxRefillWei": "340282366920938463463374607431768211455",
         "period": "0",
-        "timestamp": "1796368457"
+        "timestamp": "1796368453"
       },
       "effectiveAllowanceWei": "50000000000000000",
       "erc20ApprovalWei": "50000000000000000",
