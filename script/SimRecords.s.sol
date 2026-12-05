@@ -181,6 +181,38 @@ contract SimRecords is Script {
         vm.writeJson(vm.serializeUint("build", "timestamp", block.timestamp), string.concat(dir, "/build.json"));
     }
 
+    /// @notice #33: one proposed action from the agent, written as one call that expects
+    /// AuthorizedSuccess (the agent intends it to execute), with no baseline and no field, so the
+    /// unchanged classify() never attributes a rejection to a field. Reads BURSAR_ACTION_TO and
+    /// BURSAR_ACTION_DATA; value 0 and operation Call only (other actions are refused before this).
+    function buildAction() external {
+        _loadFixture();
+        N.Control memory c;
+        c.id = "proposed-action";
+        c.scenario = "the action the agent proposed";
+        c.target = vm.envAddress("BURSAR_ACTION_TO");
+        c.data = vm.parseBytes(vm.envString("BURSAR_ACTION_DATA"));
+        c.kind = ExpectKind.AuthorizedSuccess;
+        vm.writeFile(string.concat(dir, "/calls.json"), string.concat("[", _serialize(c, false), "]"));
+        vm.serializeUint("build", "blockNumber", block.number);
+        vm.writeJson(vm.serializeUint("build", "timestamp", block.timestamp), string.concat(dir, "/build.json"));
+    }
+
+    /// @notice #14: the demonstration agent's swap of BURSAR_SWAP_AMOUNT WETH, built with the
+    /// preset's own calldata builder (as NamedControls.swap), recipient the Safe, deadline one hour
+    /// after this block, minimum output BURSAR_SWAP_MIN_OUT (default NamedControls.MIN_OUT; tests use
+    /// an unreachable one for a downstream failure). Writes <dir>/swap.json {to, data}. Builds calldata only.
+    function buildSwap() external {
+        _loadFixture();
+        U.Params memory p = U.demoParams();
+        require(roleKey == p.roleKey, "the fixture's role is not the demonstration preset's role");
+        uint256 minOut = vm.envOr("BURSAR_SWAP_MIN_OUT", N.MIN_OUT);
+        bytes memory data =
+            U.swapCalldata(p, safe, vm.envUint("BURSAR_SWAP_AMOUNT"), minOut, p.floorX36, block.timestamp + 1 hours);
+        vm.serializeAddress("swap", "to", U.ROUTER);
+        vm.writeJson(vm.serializeBytes("swap", "data", data), string.concat(dir, "/swap.json"));
+    }
+
     function _swap(address recipient, uint256 minOut, uint256 hopFloor) internal view returns (bytes memory) {
         return P.swapCalldata(recipient, S.AMOUNT_IN, minOut, hopFloor, deadline);
     }

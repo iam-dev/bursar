@@ -3,6 +3,7 @@
 // recorded evidence.
 import { unsupported } from "./common.js";
 import { checkFork } from "./fork.js";
+import { testActionLive, testActionRecorded } from "./action-tool.js";
 import { inspectLive, inspectRecorded } from "./inspect-tool.js";
 import type { Handlers } from "./server.js";
 
@@ -14,11 +15,11 @@ export async function handlersFromEnvironment(env: NodeJS.ProcessEnv): Promise<H
     const fork = c.fork;
     return {
       inspect: (a) => inspectLive(fork, a.safe),
-      testAction: async () => unsupported("not available in this build"),
+      testAction: (a) => testActionLive(fork, a),
     };
   }
   return {
     inspect: async (a) => inspectRecorded(a.safe),
-    testAction: async () => unsupported("not available in this build"),
+    testAction: async (a) => testActionRecorded(a),
   };
 }
