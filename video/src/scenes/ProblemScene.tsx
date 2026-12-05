@@ -78,7 +78,14 @@ export const ProblemScene: React.FC = () => {
           </div>
         </div>
       </AbsoluteFill>
-      <AbsoluteFill style={{ justifyContent: 'center', alignItems: 'center', paddingBottom: 140 }}>
+      <AbsoluteFill
+        style={{
+          justifyContent: 'center',
+          alignItems: 'center',
+          paddingBottom: 140,
+          background: `radial-gradient(ellipse 55% 45% at 50% 42%, rgba(7,19,33,${0.92 * title}) 0%, rgba(7,19,33,${0.6 * title}) 60%, rgba(7,19,33,0) 100%)`,
+        }}
+      >
         <div style={{ textAlign: 'center', opacity: title, transform: `translateY(${(1 - title) * 30}px)` }}>
           <div style={{ fontFamily: FONT.sans, fontSize: 168, fontWeight: 700, color: '#fff', letterSpacing: '-0.03em' }}>Bursar</div>
           <div style={{ fontFamily: FONT.sans, fontSize: 40, color: C.slateLight, marginTop: -6 }}>

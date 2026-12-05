@@ -7,9 +7,9 @@ import { project, Stage3D, type CameraPose } from '../components/Stage3D';
 import { useCue, useCueSpring, useScene, useSceneFade } from '../scene-context';
 
 const LAYERS = [
-  { key: 'safe', name: 'Safe', role: 'holds the funds', y: -1.6, color: C.navy },
-  { key: 'roles', name: 'Zodiac Roles', role: 'enforces the permissions', y: 0, color: '#1B4A73' },
-  { key: 'uniswap', name: 'Uniswap', role: 'provides the financial action', y: 1.6, color: '#2A5F92' },
+  { key: 'safe', name: 'Safe', role: 'holds the funds', y: -1.6, color: '#1E5A8C' },
+  { key: 'roles', name: 'Zodiac Roles', role: 'enforces the permissions', y: 0, color: '#2A6FA8' },
+  { key: 'uniswap', name: 'Uniswap', role: 'provides the financial action', y: 1.6, color: '#3B82C4' },
 ] as const;
 
 const Slab: React.FC<{ y: number; color: string; on: number; drift: number; isRoles: boolean }> = ({
@@ -25,7 +25,7 @@ const Slab: React.FC<{ y: number; color: string; on: number; drift: number; isRo
     <group position={[0, y - (1 - on) * 2, 0]}>
       <mesh>
         <boxGeometry args={[5.4, 0.5, 3.2]} />
-        <meshStandardMaterial color={c} metalness={0.45} roughness={0.3} transparent opacity={on} />
+        <meshStandardMaterial color={c} emissive={c} emissiveIntensity={0.35} metalness={0.2} roughness={0.45} transparent opacity={on} />
       </mesh>
       <mesh>
         <boxGeometry args={[5.44, 0.54, 3.24]} />
@@ -72,8 +72,8 @@ export const CloseScene: React.FC = () => {
           </mesh>
           {/* MCP: operator and agent nodes connected to Bursar */}
           {[
-            [-5.2, 2.6, 1],
-            [5.6, 2.6, -1],
+            [5.8, -0.9, 1.2],
+            [5.8, -2.7, 1.2],
           ].map((p, i) => (
             <group key={i} visible={mcp > 0.01}>
               <mesh position={p as [number, number, number]} scale={Math.max(0.001, mcp)}>
@@ -163,6 +163,21 @@ export const CloseScene: React.FC = () => {
             </div>
           );
         })()}
+      </AbsoluteFill>
+
+      {/* MCP node labels */}
+      <AbsoluteFill style={{ opacity: mcp * (1 - tagline) }}>
+        {[
+          { p: [5.8, -0.9, 1.2] as [number, number, number], t: 'treasury operator' },
+          { p: [5.8, -2.7, 1.2] as [number, number, number], t: 'autonomous agent (MCP)' },
+        ].map(({ p, t }) => {
+          const q = project(p, pose, width, height);
+          return (
+            <div key={t} style={{ position: 'absolute', left: q.x + 34, top: q.y - 18, fontFamily: FONT.sans, fontSize: 26, color: '#fff' }}>
+              {t}
+            </div>
+          );
+        })}
       </AbsoluteFill>
 
       {/* Tagline */}

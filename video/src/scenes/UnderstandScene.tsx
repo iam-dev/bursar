@@ -59,10 +59,6 @@ const Pillars: React.FC<{ heights: number[]; joined: number; frame: number }> = 
       <boxGeometry args={[9.4, 0.12, 0.12]} />
       <meshBasicMaterial color={C.okLight} />
     </mesh>
-    <mesh position={[0, 4.6, 0]} rotation={[Math.PI / 2, 0, frame * 0.01]} scale={Math.max(0.001, joined)}>
-      <torusGeometry args={[1.2, 0.05, 12, 80]} />
-      <meshBasicMaterial color={C.okLight} />
-    </mesh>
   </group>
 );
 

@@ -21,10 +21,11 @@ export const ChangeScene: React.FC = () => {
   const fade = useSceneFade();
   const revoke = useCue('revoke');
   const driftAt = useCue('drift');
-  const revOn = useCueSpring('revoke', -8);
-  const driftOn = useCueSpring('drift', -8);
-  const stamp = useCueSpring('noLonger', 0, 14);
   const recOn = useCueSpring('recorded', -10);
+  // Both panels show faintly while the recorded runs are introduced, then come forward in turn.
+  const revOn = Math.max(0.35 * recOn, useCueSpring('revoke', -8));
+  const driftOn = Math.max(0.35 * recOn, useCueSpring('drift', -8));
+  const stamp = useCueSpring('noLonger', 0, 14);
 
   return (
     <AbsoluteFill style={{ opacity: fade }}>

@@ -22,6 +22,7 @@ type Line = { cue: string; delay?: number; kind: 'in' | 'out' | 'note' | 'ok' | 
 
 /** From mcp/evidence/agent-transcript-d65a7e4.json (recorded local-fork run, commit d65a7e4). */
 const AGENT_LINES: Line[] = [
+  { cue: 'agent', delay: 10, kind: 'note', text: "# Roles enforces; Bursar's answers are evidence, not an authorization" },
   { cue: 'plan', kind: 'note', text: 'tick 1 · Safe holds 0 USDC · target 10 USDC' },
   { cue: 'plan', delay: 14, kind: 'in', text: '→ bursar_inspect(Safe 0xca1F…b0Db)' },
   { cue: 'plan', delay: 28, kind: 'ok', text: '← verified within scope · local fork, block 65,890,314' },
@@ -46,6 +47,7 @@ const LINE_COLOR: Record<Line['kind'], string> = {
 const AgentTerminal: React.FC<{ opacity: number }> = ({ opacity }) => {
   const frame = useCurrentFrame();
   const cues: Record<string, number> = {
+    agent: useCue('agent'),
     plan: useCue('plan'),
     rejected: useCue('rejected'),
     revised: useCue('revised'),
@@ -142,9 +144,10 @@ export const TestScene: React.FC = () => {
           style={{ left: 70, top: 120, opacity: toExpanded }}
           keys={[
             { frame: decoded, y: 0, zoom: 1 },
-            { frame: decoded + 50, y: 1060, zoom: 1.05 },
+            { frame: decoded + 35, y: 0, zoom: 1 },
+            { frame: decoded + 85, y: 1060, zoom: 1.05 },
           ]}
-          highlights={[{ from: decoded + 40, x: 8, y: 1590, w: 1984, h: 230, color: C.okLight }]}
+          highlights={[{ from: decoded + 85, x: 8, y: 1590, w: 1984, h: 230, color: C.okLight }]}
         />
         {/* Right column: the six controls */}
         <div style={{ position: 'absolute', left: 1120, top: 130, width: 740, fontFamily: FONT.sans, color: '#fff', opacity: list }}>
