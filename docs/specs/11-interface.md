@@ -251,7 +251,7 @@ In the builder's order of work. Each subtask ends with its own commit.
 | 11.6 | End-to-end check | Playwright: the recorded demo with the network blocked (F5); on the local fork the demo matches, and a mismatch and an unknown fixture show their states; screenshots at device scale 2 | `npx playwright test` |
 | 11.7 | Public build, CI and deployment | CI runs app typecheck, tests and build; the bundle contains no loopback URL, fixture registry or key; deployment notes for Vercel; result section; `AI-USE.md`; checklists; pull request. Accepted only after the builder tests the published URL in a fresh incognito browser (F6) | CI; the builder's incognito check |
 
-## RPC probe (11.4), 5 December, about 12:20
+## RPC probe (11.4), 5 December, about 13:20
 
 **Escalated, not resolved.** The probe could not run from the build session: its network policy
 refuses both hosts (`403 Forbidden (agent proxy: no rule or network setting allows this host)` for
@@ -283,7 +283,7 @@ Acceptance (F6): open the published URL in a fresh incognito window without deve
 **Load example** shows "Matches preset" with the recorded-evidence label; then inspect any address
 to see how the live endpoints answer (a refusal shows the "could not run" state).
 
-## Result (5 December, about 12:30)
+## Result (5 December, about 13:25)
 
 | Done-when or amendment | Evidence |
 | --- | --- |
