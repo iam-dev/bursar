@@ -93,7 +93,9 @@ the recording, not only stated.
 ## Reset procedure (A6)
 
 1. Stop any anvil from an earlier run (the launcher kills its own on exit).
-2. `cd app && BURSAR_RECORD_ONLY=drift BURSAR_RECORD_OUT=<scratch dir> npm run record`.
+2. `cd app && record/replay-drift.sh [<scratch dir>]` runs two replays, each
+   `BURSAR_RECORD_ONLY=drift BURSAR_RECORD_OUT=<scratch dir>/runN npm run record`, then
+   `node record/replay-drift.mjs` on the two results.
    The launcher starts a fresh loopback anvil at 65,890,000, deploys all fixtures (the `drift`
    fixture last), and runs the transition with its checks. Nothing is reused from an earlier run.
 3. Requires `BASE_RPC_URL` (upstream, given to anvil only) and Foundry on `PATH`.
@@ -135,4 +137,30 @@ changes to #12 or #13 records, FEEDBACK.md.
 
 ## Result
 
-_To be filled in after implementation._
+Implemented 5 December 2026 on `task/15-permission-drift`, level C (local fork). No public transaction.
+
+| Subtask | Commit | Evidence |
+| --- | --- | --- |
+| 15.0 | `ef3ecff`, `d2df934` | spec drafted, approved with F1 to F3; issue #15 and Notion mirrored; video line and "done when" reworded |
+| 15.1 | `cfb88e0` | `src/presets/RaiseAllowance.sol`; `test/PermissionDrift.t.sol` 2/2 (ExecutionSuccess, one SetAllowance, record read back one-off with `maxRefill` = uint128 max, membership/conditions/approvals/Safe WETH unchanged, approvals still 0.05 WETH) |
+| 15.2 | `12a4f03` | `drift` fixture appended last; `buildDrift()`; inspector suite 42/42 |
+| 15.3 | `46309e4`, `96b7a7c` | `app/record/drift.ts`; `app/src/recorded/drift.json` recorded at commit `46309e4`: before matches preset at 65,890,325 with 6/6 controls as expected; owner transaction at 65,890,326 (ExecutionSuccess, SetAllowance 0.10 WETH, refill 0, period 0); after **permission mismatch** (`allowance-above-budget`) at 65,890,326; funding, ERC-20 and Permit2 approvals 0.05 WETH |
+| 15.4 | `bf4a415`, screenshots | `Drift` card; app unit 88/88, e2e 8/8; `app/e2e/screenshots/recorded-drift.png` |
+| 15.5 | `41fc36c` | `app/record/replay-drift.sh` from commit `41fc36c`: two fresh-fork replays, each passed its own checks (A1 to A5) and the independent validation in `replay-drift.mjs`; normalized results equal; 4 min 3 s in total, no manual step |
+
+Replay provenance (commit `41fc36c`, source unmodified):
+
+| Run | Before block hash | Owner transaction | After block hash |
+| --- | --- | --- | --- |
+| 1 | `0x13a083dd22…` (65,890,325) | `0xe43e9999cc…` (65,890,326) | `0x2c4e1a8286…` (65,890,326) |
+| 2 | `0xd49755a2e1…` (65,890,325) | `0xe43e9999cc…` (65,890,326) | `0x128db3ce64…` (65,890,326) |
+
+The transaction hash is the same in both runs (same sender, nonce and data on the same fork); block
+hashes differ because anvil stamps blocks with wall-clock time. The only fields that differ between
+runs after dropping hash, timestamp and recording-time fields are the swap deadline (head word 2 of
+the Universal Router `execute` calldata, block timestamp + 1 hour) and block hashes quoted in check
+details; the comparison blanks exactly those.
+
+Full Foundry suite on the fork: 233/233 (`forge test --fork-url $BASE_RPC_URL`).
+
+Not done here: live drift on public Base (needs #9), drift on a pasted Safe, any watcher or expiry.
