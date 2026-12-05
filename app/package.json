@@ -1,0 +1,39 @@
+{
+  "name": "bursar-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bursar #11: one screen showing what an agent's role authorizes and what was verified.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "check-bundle": "node scripts/check-bundle.mjs",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "record": "vitest run --config record/vitest.config.ts",
+    "e2e": "vitest run --config e2e/vitest.config.ts"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "viem": "2.58.10"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "jsdom": "31.0.1",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

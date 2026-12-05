@@ -1,0 +1,83 @@
+import { mkdirSync } from "node:fs";
+import { type Browser, type Page, chromium } from "@playwright/test";
+import { type ViteDevServer, createServer } from "vite";
+import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
+import { httpRpc } from "../../inspector/src/rpc.js";
+import { buildRegistry, readFixtures } from "../../inspector/test/fixtures.js";
+
+const SHOTS = new URL("./screenshots/", import.meta.url);
+let server: ViteDevServer;
+let browser: Browser;
+let base: string;
+let devInit: { rpcUrl: string; registry: unknown };
+
+beforeAll(async () => {
+  const rpcUrl = inject("rpcUrl");
+  const registry = await buildRegistry(httpRpc(rpcUrl));
+  devInit = { rpcUrl, registry: registry.map((r) => ({ ...r, rolesCreationBlock: r.rolesCreationBlock.toString() })) };
+  server = await createServer({ root: new URL("..", import.meta.url).pathname, server: { host: "127.0.0.1", port: 0, strictPort: false }, logLevel: "error" });
+  await server.listen();
+  base = server.resolvedUrls!.local[0]!;
+  browser = await chromium.launch();
+  mkdirSync(SHOTS, { recursive: true });
+});
+
+afterAll(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+async function page(opts: { dev: boolean; offline?: boolean }): Promise<Page> {
+  const p = await browser.newPage({ viewport: { width: 1100, height: 1000 }, deviceScaleFactor: 2 });
+  if (opts.dev) await p.addInitScript((d) => ((window as unknown as { __BURSAR_DEV__: unknown }).__BURSAR_DEV__ = d), devInit);
+  if (opts.offline) await p.route(/^(?!http:\/\/(127\.0\.0\.1|localhost)[:/])/, (r) => r.abort());
+  await p.goto(base);
+  return p;
+}
+
+const label = (p: Page, id: string) => p.getByTestId(`${id}-label`).textContent();
+
+describe("recorded demonstration", () => {
+  it("works with every non-local request blocked (F5)", async () => {
+    const p = await page({ dev: false, offline: true });
+    const external: string[] = [];
+    p.on("request", (r) => !/^http:\/\/(127\.0\.0\.1|localhost)/.test(r.url()) && external.push(r.url()));
+    await p.getByRole("button", { name: "Load example" }).click();
+    expect(await label(p, "card-configuration")).toBe("Matches preset");
+    expect(await p.getByTestId("source").textContent()).toBe("Recorded local-fork evidence · not a live read");
+    expect(external).toEqual([]);
+    await p.screenshot({ path: new URL("recorded-demo.png", SHOTS).pathname, fullPage: true });
+    await p.close();
+  });
+});
+
+describe("live reads in the browser on the local fork (development mode)", () => {
+  const cases = [
+    { fixture: "demo", config: "Matches preset", shot: "live-demo.png" },
+    { fixture: "allowance-above-budget", config: "Permission mismatch", shot: "live-mismatch.png" },
+    { fixture: "periodic-refill", config: "Unknown", shot: "live-unknown.png" },
+  ];
+  for (const c of cases) {
+    it(`${c.fixture}: ${c.config}`, async () => {
+      const p = await page({ dev: true });
+      await p.getByLabel("Safe address on Base").fill(readFixtures()[c.fixture]!.safe);
+      await p.getByRole("button", { name: "Inspect role" }).click();
+      await p.getByTestId("card-configuration").waitFor({ timeout: 120_000 });
+      expect(await label(p, "card-configuration")).toBe(c.config);
+      expect(await p.getByTestId("source").textContent()).toMatch(/^Local fork of Base · block [\d,]+ \(development\)$/);
+      expect(await label(p, "card-overall")).toBe("Not verified");
+      await p.screenshot({ path: new URL(c.shot, SHOTS).pathname, fullPage: true });
+      await p.close();
+    });
+  }
+
+  it("typing a new address clears the previous result (F4)", async () => {
+    const p = await page({ dev: true });
+    await p.getByLabel("Safe address on Base").fill(readFixtures().demo!.safe);
+    await p.getByRole("button", { name: "Inspect role" }).click();
+    await p.getByTestId("card-configuration").waitFor({ timeout: 120_000 });
+    await p.getByLabel("Safe address on Base").fill("0x1234");
+    expect(await p.getByTestId("card-configuration").count()).toBe(0);
+    await p.close();
+  });
+});

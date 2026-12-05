@@ -331,3 +331,61 @@ Carried forward:
 - Non-blocking, not done now: the Permit2 nonce in the operational state; the interface must take
   each check's status and the reasons as authoritative, not its detail text.
 
+
+## 5 December 2026: #10 simplification approved and #10 frozen; #11 stack chosen
+
+The builder reviewed the `/simplify` commit `34b8b4e` on PR #42 and approved it without further
+amendments. CI is green and GitHub reports the PR mergeable. The builder handles the merge and
+acceptance. Accepted: the shared helpers, the pinned literals, the dead-code removal and the
+consolidation of the duplicate test (43 to 42 tests, with the substantive assertions kept). The
+skipped optimisations (parallel or cached reads) are appropriate. **#10 is frozen:** no further
+simplification, refactoring or test expansion.
+
+For #11 the builder prefers **Vite + React + TypeScript + viem**, unless a concrete server-side
+requirement justifies Next.js. The spec comes before any scaffolding. The interface reuses the
+existing inspector and schema, and the priority is a polished, understandable demonstration of the
+three evidence results. Spec: `docs/specs/11-interface.md` (draft, with four open questions).
+Competitive validation remains outstanding.
+
+## 5 December 2026: #11 interface spec conditionally approved
+
+The builder reviewed the reported #11 draft and approved it with amendments F1 to F7 (recorded
+evidence from actual runs with its provenance; no combination of recorded and unrelated live
+evidence; every named control required; stale results cleared and late answers ignored; the
+recorded demo works without Base RPC; acceptance only after an incognito test of the published URL;
+the brand guide within the kickoff rule). Answers: recorded local-fork results on the public URL
+while #9 is deferred, clearly labelled; Vercel static hosting deployed by the builder; RPC candidates
+`https://mainnet.base.org` and `https://base-rpc.publicnode.com`, to be tested, not assumed;
+`task/11-interface` may be pushed; the overall verification rule is implemented and tested in #11.
+Order of work: recorded demo and static build first, then the interface, live reads, error states
+and hosting. An RPC failure is escalated without blocking the recorded demo. #9 stays outstanding;
+no mainnet broadcast is authorized. Competitive validation remains outstanding.
+
+## 5 December 2026: PR #43 (#11 interface) provisionally accepted; acceptance open
+
+The builder reviewed the implementation report of PR #43 (a review of the report, not a source
+audit). Implementation provisionally accepted; final acceptance open, #11 stays in Doing, and
+PR #43 is not merged yet. Review points: R1 identity mismatches (chain, block, role, agent,
+source) never verify, with a negative test each; R2 public RPC compatibility stays unverified
+until tested from the deployed browser origin; R3 the recorded designation is visible without the
+expand; R4 no earlier positive result survives a failed, timed-out or superseded request; R5 11.7
+stays open until the builder's Vercel deployment and incognito test, with URL, commit and results
+recorded; R6 after #42 is merged, `main` is merged into #43 without rebasing, CI rerun and the diff
+checked; R7 the timestamp correction is acceptable and the 62-minute commit interval is recorded as
+a minor deviation, with no history change. R1, R3 and R4 were done as #11.8. No scope expansion, no
+mainnet transaction.
+
+## 5 December 2026: PR #43 corrections accepted; #11 frozen; hosting on the builder's VPS
+
+The builder reviewed commit `248a2c1` (#11.8) with green CI: R1, R3 and R4 accepted without
+amendments, R7 accepted as documented, no history change. The #11 implementation is frozen except
+for deployment or integration blockers. The builder merges PR #42, deploys, and runs the incognito
+acceptance test; R2, R5 and R6 stay open until their evidence is recorded. After #42 is merged,
+`main` is merged into `task/11-interface` without rebasing, the PR diff is checked and CI rerun.
+**Hosting:** the builder uses a VPS instead of Vercel. Deployment notes for a static VPS host
+(build, nginx or Caddy over HTTPS, a Content-Security-Policy limited to the two RPC candidates,
+checked against the built page) are in `docs/specs/11-interface.md`. An unregistered live read
+establishes basic connectivity only; historical RPC compatibility stays outstanding until the
+public demonstration is registered and inspected (#9). Next: the #12 spec, built on the typed
+verification rule and evidence schema. #9 and competitive validation remain outstanding; no mainnet
+broadcast is authorized.

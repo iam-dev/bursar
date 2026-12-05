@@ -79,3 +79,15 @@ jobs:
           npm ci --no-audit --no-fund
           npm run typecheck
           npx vitest run
+
+      # #11 interface: type check, unit and component tests (recorded evidence and a fake RPC
+      # provider; no network), the static build and the public-bundle check. The browser
+      # end-to-end tests (app/e2e) run locally; their screenshots are kept in app/e2e/screenshots.
+      - name: app (npm ci, type check, tests, build, bundle check)
+        working-directory: app
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npx vitest run
+          npm run build
+          npm run check-bundle
