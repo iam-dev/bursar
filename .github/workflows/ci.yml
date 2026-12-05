@@ -91,3 +91,17 @@ jobs:
           npx vitest run
           npm run build
           npm run check-bundle
+
+      # #33 MCP server and #14 agent: type check, unit tests (stdio client, recorded and
+      # unsupported paths, decision rule), the live-fork tool tests and one agent run, each on the
+      # inspector's local anvil fork (loopback only; nothing broadcast elsewhere).
+      - name: mcp (npm ci, type check, tests, agent run on a local fork)
+        working-directory: mcp
+        env:
+          BASE_RPC_URL: ${{ secrets.BASE_RPC_URL }}
+          BURSAR_AGENT_OUT: ${{ runner.temp }}/agent-transcript.json
+        run: |
+          npm ci --no-audit --no-fund
+          npm run typecheck
+          npx vitest run
+          npm run agent

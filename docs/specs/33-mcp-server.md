@@ -247,4 +247,51 @@ rule, public Base reads or transactions, changes to the inspector, classifier or
 
 ## Result
 
-_To be filled in after implementation._
+Implemented on `task/33-mcp-server` (commits `3445a98` 33.1, `5478457` 33.2, `266c6fe` 33.3,
+`f0eabcf` 33.4, `bfc4687` 14.1, `f2a9744` 14.2). Everything below is local-fork evidence; nothing
+was sent to public Base.
+
+**Tests, from commit `f2a9744` (CI step added in 33.5, no code change):**
+- `cd mcp && npx vitest run`: 50/50, on a fresh local anvil fork at the pinned block 65,890,000.
+  This covers the stdio client and the two tools (M1); recorded, unsupported and wording (M4 to
+  M6); the three-results separation (M7); the verdict mapping and action hash; the decision rule
+  (G6); live `bursar_inspect` (M2); and live `bursar_test_action` (M3).
+- `forge test`: 231/231. `src/` and `test/` are unchanged, and so are the classifier and the named
+  controls (F2).
+- `npm run agent`: passed twice from `bfc4687`, each on its own fresh fork. The normalized decisions,
+  tool answers and execution checks of the two runs are identical; hashes are excluded.
+
+**Agent run (G1 to G5):** [`mcp/evidence/agent-transcript.json`](../../mcp/evidence/agent-transcript.json).
+1. `bursar_inspect`: live-fork, verified within scope, at block 65,890,314.
+2. 0.08 WETH: `rejected`, `ConditionViolation(AllowanceExceeded)`.
+3. Revised to 0.01 WETH: `authorized-in-simulation` at the same block.
+4. Executed that exact action (transaction `0x787ee579…` in local-fork block 65,890,315). Every check
+   held:
+   - receipt status success, sent from the agent to Roles;
+   - Safe WETH 0.05 → 0.04;
+   - Safe USDC 0 → 15.485792;
+   - role allowance 0.05 → 0.04.
+5. Next tick: target reached (start + 10 USDC), so no trade and no transaction.
+
+**Deviations from the text above, for the builder's review:**
+- `classifyAction()` was not needed. `SimRecords.buildAction()` writes the proposed action as one
+  call expecting `AuthorizedSuccess` (no baseline, `Field.None`). The unchanged `classify()` judges
+  it, through the unchanged `simulateControls` path (block check, `eth_call` pinned to the block
+  hash, state check). This means less new code than planned.
+- `SimRecords.buildSwap()` builds the agent's swap with the preset's own `U.swapCalldata`. It takes an
+  optional minimum output, which only the downstream-failure test uses (an unreachable minimum
+  gives `V3TooLittleReceived` after Roles allowed the call).
+- Recorded `bursar_test_action` reports a recorded named control under its own historical
+  expectation: an expected rejection with layer roles is `rejected`, the authorized swap is
+  `authorized-in-simulation`, and both are labelled historical.
+- Live mode reads the fixture registry that the launcher writes (`inspector/.fixtures`), as the
+  recorder does.
+- The wording test checks Bursar's own string values. It excludes the inspector's configuration
+  details and the classifier fields that are passed through. The state labels of the existing
+  `state()` read ("safe WETH") name the Safe; they make no claim.
+- `npm audit`: one low-severity advisory in esbuild, a dev-only dependency through `tsx`.
+
+Not claimed:
+- public deployment (#9);
+- an LLM agent (builder decision: deterministic);
+- any wallet-wide assurance.
