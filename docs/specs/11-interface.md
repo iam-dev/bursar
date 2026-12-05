@@ -2,7 +2,7 @@
 
 Drafted Sat 5 December 2026, about 10:50, by Claude Code. Amended about 12:15 after the builder's
 review of the reported draft (conditional approval; amendments F1 to F7 and the answers to the four
-questions, below). **Status: approved with these amendments; implementation may start.** Issue:
+questions, below). **Status: approved with these amendments; implemented (see "Result"); awaiting the builder's deployment and incognito check (F6).** Issue:
 [#11](https://github.com/iam-dev/bursar/issues/11). Branch: `task/11-interface`, started from
 `task/10-inspector` at `34b8b4e` so that the inspector is available before PR #42 is merged; once
 #42 is on `main`, the branch is brought up to date with `main` by a merge (no rebase).
@@ -265,6 +265,43 @@ about the endpoints. Their CORS answers, history reads and rate limits are there
   blocks, plus a CORS preflight). The other way is to open the deployed page and inspect any
   address: a refused endpoint shows the "could not run" state, never a result.
 - The recorded demonstration does not depend on either endpoint (F5).
+
+## Deployment on Vercel (11.7, builder-managed)
+
+`app/vercel.json` sets the framework (Vite), `npm ci`, the build plus the bundle check, and the
+output `dist`. In the Vercel project:
+
+| Setting | Value |
+| --- | --- |
+| Repository | `iam-dev/bursar`, branch `task/11-interface` for a preview, `main` after merge |
+| Root Directory | `app` |
+| Include files outside the Root Directory | **on** (the app imports `../inspector/src`; `viem` resolves from `app/node_modules`, so `inspector/` needs no install) |
+| Environment variables | none needed. Optional `VITE_BURSAR_RPC_PRIMARY` / `VITE_BURSAR_RPC_SECONDARY` may only hold **public** endpoints: anything `VITE_` is in the browser bundle |
+| Access | public, no deployment protection |
+
+Acceptance (F6): open the published URL in a fresh incognito window without developer credentials;
+**Load example** shows "Matches preset" with the recorded-evidence label; then inspect any address
+to see how the live endpoints answer (a refusal shows the "could not run" state).
+
+## Result (5 December, about 12:30)
+
+| Done-when or amendment | Evidence |
+| --- | --- |
+| One screen: what the agent can do, how much, what was verified | `app/src/App.tsx`, `app/src/model.ts`; `test/model.test.ts`, `test/app.test.tsx`; `e2e/screenshots/recorded-demo.png` |
+| Example-address button works | "Load example" shows the recorded demo; `test/app.test.tsx`, `test/states.test.tsx`; the e2e test with the network blocked |
+| Wrong network, bad address, RPC timeout, inconclusive (unknown) states | `test/states.test.tsx` (fake EIP-1193: chain 1, never-answering, refused, unregistered); `e2e/screenshots/live-unknown.png` |
+| Three separate results; result 3 rule (decision 8, F2, F3) | `app/src/verification.ts`; `test/verification.test.ts`, one test per row of the rule table plus duplicates and the reason-not-established case |
+| F1 recorded provenance | `app/record/record.test.ts` writes `app/src/recorded/*.json` from runs at `8ac7e82` (inspector unchanged), read at block 65,890,303 on a fork of 65,890,000; checked in `test/model.test.ts` |
+| F4 stale results | `test/states.test.tsx` (late answer ignored, new address clears); e2e |
+| F5 no RPC for the recorded demo | e2e with every non-local request aborted: zero external requests |
+| F6 published URL in incognito | **open**: the builder deploys and checks (deployment notes above) |
+| F7 brand within the kickoff rule | `app/src/styles.css`, `app/src/components/Icon.tsx`: written for #11, colour values and type families from the guide, no imported asset or font file |
+| Live reads in a browser | `e2e/screen.e2e.ts` on the local fork: demo, mismatch and unknown, 5 of 5 passed |
+| No secrets in the bundle | `npm run check-bundle` in CI and in the Vercel build |
+| Public RPC candidates | **untested** from the build session (network policy); escalated, see "RPC probe" |
+
+Counts: 37 unit and component tests (`npx vitest run` in `app/`); 5 end-to-end tests on a fresh
+local fork (`npm run e2e`, needs anvil, forge and `BASE_RPC_URL`). No `FEEDBACK.md` change.
 
 ## Questions for the builder
 
