@@ -74,6 +74,27 @@ describe("recorded demonstration", () => {
   });
 });
 
+describe("#13 recorded revocation", () => {
+  it("shows the transition on one fixture: before verified, owner transaction, after not verified with the swap rejected", async () => {
+    const p = await page({ dev: false, offline: true });
+    await p.getByTestId("example-revocation").click();
+    expect(await p.getByTestId("level").textContent()).toContain("Level C · Recorded local-fork evidence");
+    expect(await label(p, "card-configuration")).toBe("Permission mismatch");
+    expect(await label(p, "card-execution")).toBe("Previously authorized swap rejected");
+    expect(await label(p, "card-overall")).toBe("Not verified");
+    expect(await p.getByTestId("revocation-statement").textContent()).toBe("Agent membership revoked. The underlying permission configuration remains stored.");
+    expect(await p.getByTestId("revocation-before").textContent()).toContain("Verified within scope");
+    expect(await p.getByTestId("revocation-transaction").textContent()).toContain("not on public Base");
+    expect(await p.getByTestId("revocation-after").textContent()).toContain("rejected by Roles NoMembership");
+    expect(await p.getByTestId("revocation-invalidated").textContent()).toContain("different blockHash");
+    expect(await p.getByTestId("controls").count()).toBe(0);
+    await p.getByTestId("revocation-transaction").locator("summary").click();
+    expect(await p.getByTestId("revocation-transaction").textContent()).toContain("ExecutionSuccess");
+    await p.screenshot({ path: new URL("recorded-revocation.png", SHOTS).pathname, fullPage: true });
+    await p.close();
+  });
+});
+
 describe("live reads in the browser on the local fork (development mode)", () => {
   const cases = [
     { fixture: "demo", config: "Matches preset", shot: "live-demo.png" },

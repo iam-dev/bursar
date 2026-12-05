@@ -50,7 +50,7 @@ async function rawCall(url: string, params: unknown[]): Promise<unknown> {
   return r.json();
 }
 
-function forge(args: string[], env: Record<string, string>) {
+export function forge(args: string[], env: Record<string, string>) {
   const p = spawnSync("forge", ["script", "script/SimRecords.s.sol", "--tc", "SimRecords", ...args], {
     cwd: ROOT,
     env: { ...process.env, ...env, BASE_RPC_URL: "" },
@@ -65,7 +65,7 @@ export interface Fixture extends FixtureEntry {
 }
 
 /** Everything a read-only call must leave alone (simulate.sh state()), as [label, value] pairs. */
-async function state(rpc: Eip1193, f: Fixture): Promise<[string, string][]> {
+export async function state(rpc: Eip1193, f: Fixture): Promise<[string, string][]> {
   const C = L.contracts;
   const call = (to: Address, data: Hex) => rpcRequest(rpc, "eth_call", [{ to, data }, "latest"]);
   const balance = (token: Address, owner: Address) => call(token, encodeFunctionData({ abi: tokenReadAbi, functionName: "balanceOf", args: [owner] }));
@@ -89,9 +89,19 @@ async function state(rpc: Eip1193, f: Fixture): Promise<[string, string][]> {
 export interface Simulation {
   records: ControlRecord[];
   stateChecked: string[];
+  /** The block timestamp the controls were built at (their deadline is one hour later). */
+  buildTimestamp: number;
 }
 
-export async function simulateControls(url: string, rpc: Eip1193, id: string, f: Fixture, block: { number: string | bigint; hash: Hex }): Promise<Simulation> {
+/** `build`: the SimRecords step that writes the calls (#12: the six named controls; #13: the revoked swap). */
+export async function simulateControls(
+  url: string,
+  rpc: Eip1193,
+  id: string,
+  f: Fixture,
+  block: { number: string | bigint; hash: Hex },
+  build: { sig: string; env?: Record<string, string> } = { sig: "buildNamed()" },
+): Promise<Simulation> {
   const dir = `${ROOT}sim-out/execution-${id}`;
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(`${dir}/responses`, { recursive: true });
@@ -99,9 +109,9 @@ export async function simulateControls(url: string, rpc: Eip1193, id: string, f:
   if (latest.number !== BigInt(block.number) || latest.hash.toLowerCase() !== block.hash.toLowerCase()) throw new Error(`the node is not at the inspected block ${block.number} ${block.hash}`);
   writeFileSync(`${dir}/fixture.json`, JSON.stringify(f));
 
-  forge(["--sig", "buildNamed()", "--rpc-url", url, "--no-storage-caching"], { BURSAR_SIM_DIR: dir });
-  const build = JSON.parse(readFileSync(`${dir}/build.json`, "utf8")) as { blockNumber: number };
-  if (BigInt(build.blockNumber) !== latest.number) throw new Error(`controls were built at block ${build.blockNumber}, not ${latest.number}`);
+  forge(["--sig", build.sig, "--rpc-url", url, "--no-storage-caching"], { ...build.env, BURSAR_SIM_DIR: dir });
+  const built = JSON.parse(readFileSync(`${dir}/build.json`, "utf8")) as { blockNumber: number; timestamp: number };
+  if (BigInt(built.blockNumber) !== latest.number) throw new Error(`controls were built at block ${built.blockNumber}, not ${latest.number}`);
   const calls = JSON.parse(readFileSync(`${dir}/calls.json`, "utf8")) as { controlId: string; rolesCalldata: Hex }[];
 
   const before = await state(rpc, f);
@@ -123,5 +133,5 @@ export async function simulateControls(url: string, rpc: Eip1193, id: string, f:
     JSON.stringify({ source: "local-fork", chainId: L.chainId, forkBlock: L.pinnedBlock, simulationBlock: Number(latest.number), blockHash: latest.hash, controlCount: calls.length }),
   );
   forge(["--sig", "classify()"], { BURSAR_SIM_DIR: dir, BURSAR_RECORDS_OUT: `${dir}/records.json` });
-  return { records: JSON.parse(readFileSync(`${dir}/records.json`, "utf8")) as ControlRecord[], stateChecked: before.map(([label]) => label) };
+  return { records: JSON.parse(readFileSync(`${dir}/records.json`, "utf8")) as ControlRecord[], stateChecked: before.map(([label]) => label), buildTimestamp: built.timestamp };
 }

@@ -3,10 +3,12 @@
 import type { Address, Hex } from "viem";
 import type { InspectionResult } from "../../inspector/src/types.js";
 import type { RecordedExecution } from "./execution.js";
+import type { RecordedRevocation } from "./revocation.js";
 import aboveBudget from "./recorded/above-budget.json";
 import afterSwap from "./recorded/after-swap.json";
 import demo from "./recorded/demo.json";
 import periodic from "./recorded/periodic.json";
+import revocation from "./recorded/revocation.json";
 import unregistered from "./recorded/unregistered.json";
 
 export interface RecordedInspection {
@@ -24,9 +26,11 @@ export interface RecordedInspection {
   result: InspectionResult;
   /** #12: the named controls, simulated in the same recording run at the same block; absent for cases without them. */
   execution?: RecordedExecution;
+  /** #13: the BEFORE state, the owner's revocation and what stayed; `result` is the AFTER inspection. */
+  revocation?: RecordedRevocation;
 }
 
-export const RECORDED: readonly RecordedInspection[] = [demo, afterSwap, aboveBudget, periodic, unregistered] as unknown as RecordedInspection[];
+export const RECORDED: readonly RecordedInspection[] = [demo, afterSwap, revocation, aboveBudget, periodic, unregistered] as unknown as RecordedInspection[];
 
 export const EXAMPLE = RECORDED[0]!;
 

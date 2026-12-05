@@ -115,4 +115,18 @@ contract NamedControlsTest is Test {
         assertEq(uint24(w >> 72), uint24(base >> 72), "fee unchanged");
         assertEq(bytes9(bytes32(w << 184)), bytes9(bytes32(base << 184)), "output token unchanged");
     }
+
+    /// #13: the revoked-swap control repeats the authorized swap byte for byte and expects only
+    /// Roles' NoMembership.
+    function test_revokedSwapRepeatsTheAuthorizedSwap() public pure {
+        N.Control memory r = N.revoked(U.demoParams(), SAFE, DEADLINE);
+        N.Control memory a = _controls()[0];
+        assertEq(r.id, "revoked-swap");
+        assertEq(r.target, a.target);
+        assertEq(r.data, a.data, "byte-identical calldata");
+        assertEq(uint8(r.kind), uint8(ExpectKind.RolesRejection));
+        assertEq(r.selector, K.NO_MEMBERSHIP);
+        assertEq(r.baselineId, "");
+        assertEq(uint8(r.field), uint8(Field.None));
+    }
 }
