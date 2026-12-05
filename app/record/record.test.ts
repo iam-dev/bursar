@@ -12,6 +12,7 @@ import { buildRegistry, readFixtures } from "../../inspector/test/fixtures.js";
 import type { Address } from "viem";
 import type { RecordedInspection } from "../src/recorded.js";
 import { simulateControls } from "./execution.js";
+import { recordDrift } from "./drift.js";
 import { recordRevocation } from "./revocation.js";
 
 // `controls`: #12 (spec 12, F2): the six named controls are simulated in this same run, at the block
@@ -25,6 +26,12 @@ const CASES: { id: string; fixture: string; title: string; registered: boolean; 
 ];
 
 const REVOCATION = { id: "revocation", fixture: "revocation", title: "Demo Safe before and after the owner revoked the agent's membership" };
+const DRIFT = { id: "drift", fixture: "drift", title: "Demo Safe before and after the owner raised the role's allowance to 0.10 WETH" };
+
+// #15 (spec 15, D6): BURSAR_RECORD_OUT=<dir> writes the records there instead of over the committed
+// ones (the replays); default: src/recorded/.
+const OUT = process.env.BURSAR_RECORD_OUT;
+const write = (id: string, out: unknown) => writeFileSync(OUT ? `${OUT}/${id}.json` : new URL(`../src/recorded/${id}.json`, import.meta.url), `${JSON.stringify(out, null, 2)}\n`);
 
 it("records the demonstration results from the local fork", async () => {
   const rpc = httpRpc(inject("rpcUrl"));
@@ -64,10 +71,13 @@ it("records the demonstration results from the local fork", async () => {
         records: sim.records,
       };
     }
-    writeFileSync(new URL(`../src/recorded/${c.id}.json`, import.meta.url), `${JSON.stringify(out, null, 2)}\n`);
+    write(c.id, out);
   }
 
-  if (only && only !== REVOCATION.id) return;
+  if (!only || only === REVOCATION.id) await revocationCase();
+  if (!only || only === DRIFT.id) await driftCase();
+
+  async function revocationCase() {
   // #13: one fixture, before and after the owner's revocation (spec 13, F1). Recorded last: the
   // revocation is mined on this anvil and moves its block on.
   const entry = registry.find((r) => r.name === REVOCATION.fixture)!;
@@ -87,5 +97,29 @@ it("records the demonstration results from the local fork", async () => {
     result: after,
     revocation,
   };
-  writeFileSync(new URL(`../src/recorded/${REVOCATION.id}.json`, import.meta.url), `${JSON.stringify(out, null, 2)}\n`);
+  write(REVOCATION.id, out);
+  }
+
+  // #15: one fixture, before and after the owner's allowance raise (spec 15, A1). Recorded after the
+  // revocation case: it mines a transaction and moves the block on.
+  async function driftCase() {
+    const entry = registry.find((r) => r.name === DRIFT.fixture)!;
+    const f = { ...fx[DRIFT.fixture]!, roleKey: entry.roleKey };
+    const { after, drift } = await recordDrift(inject("rpcUrl"), rpc, f, registry);
+    expect(after.result).toBe("permission mismatch");
+    expect(after.reasons.map((x) => x.code)).toContain("allowance-above-budget");
+    const out: RecordedInspection = {
+      kind: "recorded-local-fork",
+      ...DRIFT,
+      registered: true,
+      commit,
+      inspectorSourceModified: dirty,
+      upstreamForkBlock: String(L.pinnedBlock),
+      recordedAt: new Date().toISOString(),
+      identities: { safe: entry.safe, roles: entry.roles, roleKey: entry.roleKey, agent: entry.agent, owner: entry.owner },
+      result: after,
+      drift,
+    };
+    write(DRIFT.id, out);
+  }
 });

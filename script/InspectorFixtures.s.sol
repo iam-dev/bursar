@@ -114,6 +114,8 @@ contract InspectorFixtures is Script {
         // #13, last so that every earlier fixture keeps its address: recorded before and after the
         // owner revokes the agent's membership.
         _demo("revocation");
+        // #15, last for the same reason: recorded before and after the owner raises the allowance.
+        _demo("drift");
 
         vm.writeJson(json, "inspector/.fixtures/fixtures.json");
     }

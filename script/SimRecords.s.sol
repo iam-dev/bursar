@@ -10,6 +10,7 @@ import {KnownErrors as K} from "../src/sim/KnownErrors.sol";
 import {NamedControls as N} from "../src/sim/NamedControls.sol";
 import {UniswapV3SingleHopPreset as U} from "../src/presets/UniswapV3SingleHopPreset.sol";
 import {RevokeMembership} from "../src/presets/RevokeMembership.sol";
+import {RaiseAllowance} from "../src/presets/RaiseAllowance.sol";
 import {ISafe} from "../src/interfaces/ISafe.sol";
 import {
     Classifier,
@@ -167,6 +168,23 @@ contract SimRecords is Script {
             abi.encodeCall(ISafe.execTransaction, (c.to, 0, c.data, 0, 0, 0, 0, address(0), payable(address(0)), sig));
         vm.serializeAddress("revocation", "to", safe);
         vm.writeJson(vm.serializeBytes("revocation", "data", data), string.concat(dir, "/revocation.json"));
+    }
+
+    /// @notice #15: the owner's allowance raise to 0.10 WETH on the fixture's preset allowance key
+    /// (RaiseAllowance, the one encoder), as the Safe transaction the fixture owner sends, with the
+    /// same pre-approved signature as buildRevocation(). Writes <dir>/drift.json {to, data}. Builds
+    /// calldata only; the recording sends it on the loopback anvil.
+    function buildDrift() external {
+        _loadFixture();
+        address owner = vm.parseJsonAddress(vm.readFile(string.concat(dir, "/fixture.json")), ".owner");
+        U.Params memory p = U.demoParams();
+        require(roleKey == p.roleKey, "the fixture's role is not the demonstration preset's role");
+        U.OwnerCall memory c = RaiseAllowance.call(roles, p.allowanceKey, 0.1 ether);
+        bytes memory sig = abi.encodePacked(uint256(uint160(owner)), uint256(0), uint8(1));
+        bytes memory data =
+            abi.encodeCall(ISafe.execTransaction, (c.to, 0, c.data, 0, 0, 0, 0, address(0), payable(address(0)), sig));
+        vm.serializeAddress("drift", "to", safe);
+        vm.writeJson(vm.serializeBytes("drift", "data", data), string.concat(dir, "/drift.json"));
     }
 
     /// @notice #13: the one control after revocation, with the deadline of the BEFORE build
