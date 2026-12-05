@@ -346,3 +346,17 @@ requirement justifies Next.js. The spec comes before any scaffolding. The interf
 existing inspector and schema, and the priority is a polished, understandable demonstration of the
 three evidence results. Spec: `docs/specs/11-interface.md` (draft, with four open questions).
 Competitive validation remains outstanding.
+
+## 5 December 2026: #11 interface spec conditionally approved
+
+The builder reviewed the reported #11 draft and approved it with amendments F1 to F7 (recorded
+evidence from actual runs with its provenance; no combination of recorded and unrelated live
+evidence; every named control required; stale results cleared and late answers ignored; the
+recorded demo works without Base RPC; acceptance only after an incognito test of the published URL;
+the brand guide within the kickoff rule). Answers: recorded local-fork results on the public URL
+while #9 is deferred, clearly labelled; Vercel static hosting deployed by the builder; RPC candidates
+`https://mainnet.base.org` and `https://base-rpc.publicnode.com`, to be tested, not assumed;
+`task/11-interface` may be pushed; the overall verification rule is implemented and tested in #11.
+Order of work: recorded demo and static build first, then the interface, live reads, error states
+and hosting. An RPC failure is escalated without blocking the recorded demo. #9 stays outstanding;
+no mainnet broadcast is authorized. Competitive validation remains outstanding.

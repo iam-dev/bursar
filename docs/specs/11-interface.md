@@ -1,7 +1,8 @@
 # #11 Single-screen interface with loading and error states (spec)
 
-Drafted Sat 5 December 2026, about 10:50, by Claude Code. **Status: draft, awaiting the builder's
-approval. Nothing is scaffolded until it is approved.** Issue:
+Drafted Sat 5 December 2026, about 10:50, by Claude Code. Amended about 12:15 after the builder's
+review of the reported draft (conditional approval; amendments F1 to F7 and the answers to the four
+questions, below). **Status: approved with these amendments; implementation may start.** Issue:
 [#11](https://github.com/iam-dev/bursar/issues/11). Branch: `task/11-interface`, started from
 `task/10-inspector` at `34b8b4e` so that the inspector is available before PR #42 is merged; once
 #42 is on `main`, the branch is brought up to date with `main` by a merge (no rebase).
@@ -27,6 +28,71 @@ incognito browser without developer credentials.
    interface adds no inspection logic and changes neither the inspector nor the schema (#10 is
    frozen).
 3. **Priority:** a polished, understandable demonstration of the three evidence results.
+4. **Recorded results on the public URL while #9 is deferred: yes,** generated from actual
+   successful local-fork runs and labelled prominently as recorded local-fork evidence, not a live
+   public-chain inspection. Recording does not complete #9.
+5. **Hosting: Vercel, static, deployed by the builder** (repository `iam-dev/bursar`, framework
+   Vite, build `npm run build`, output `dist`, public, public RPC configuration only). The build
+   must reach the inspector source outside `app/`.
+6. **RPC candidates:** `https://mainnet.base.org` and `https://base-rpc.publicnode.com`. Their
+   suitability is not assumed: 11.4 tests CORS, history reads and rate limits. Base documents its
+   public endpoint as rate-limited and not for production traffic.
+7. **Branch:** `task/11-interface` may be pushed.
+8. **The overall verification rule is implemented and unit-tested in #11** as a pure typed function;
+   #12 supplies execution evidence later.
+9. **Order of work:** (1) static build and recorded example, with no RPC dependency; (2) main
+   interface and evidence cards; (3) live inspector integration; (4) error states and focused tests;
+   (5) public hosting and the incognito test. A failing RPC endpoint is escalated but does not block
+   the recorded demonstration, and must not consume hours.
+10. **Not built:** animations, wallet connection, routing, authentication, dashboards, settings,
+    trading functionality. One screen.
+
+## Review amendments (builder, 5 December)
+
+| | Amendment | Where |
+| --- | --- | --- |
+| F1 | Recorded evidence comes from an actual successful inspector run and carries the source commit, the block number and hash the inspector read, and the inspected identities (fixture, Safe, Roles, role key, agent). Nothing is fabricated; the pinned upstream fork block is never given as the block of later fixture transactions (the inspector reports the block it actually read) | 11.1 |
+| F2 | Recorded configuration evidence is never combined with unrelated live execution evidence to produce a verified result: the rule requires the same source, identities and block snapshot | 11.2 |
+| F3 | The rule requires every **named** control (below), not every control the caller supplies. A missing control means not verified | 11.2 |
+| F4 | A new address or inspection clears any earlier result at once; late answers from superseded or timed-out requests are ignored | 11.5 |
+| F5 | The recorded demonstration works with no network access to Base RPC providers (bundled JSON, no fetch) | 11.1, 11.6 |
+| F6 | #11 is accepted only after the actual published URL is tested in a fresh incognito browser without developer credentials | 11.7 |
+| F7 | The Visual Brand Guide is followed (colour values, type families, wording), within the kickoff rule: no pre-kickoff asset is imported. The wordmark is plain text in CSS written after kickoff; the guide's artwork and retired concepts are not used; fonts fall back to system fonts and no font file is bundled | 11.3 |
+
+## Overall verification rule (result 3)
+
+`overallVerification(configuration, execution, scope)` in `app/src/verification.ts`, pure and typed.
+
+- **Named controls** (CLAUDE.md, "Definition of done"):
+  - `authorized-swap` must end as "authorized action succeeded";
+  - `transfer`, `changed-recipient`, `over-allowance`, `approve` and `unapproved-token` must each end
+    as "expected rejection", with the reason established.
+- **Compatibility:** the execution evidence must name the same source, Safe, Roles module, role key,
+  agent and block hash as the configuration result.
+
+It returns "verified within scope" only when all of these hold:
+
+- result 1 is "matches preset";
+- every named control is present, with its expected outcome and an established reason;
+- the evidence is compatible;
+- the scope checks (`safe`, `agent`, `membership`, `other-roles`) have passed.
+
+Anything else is "not verified", with the list of what is missing. Required unit tests, one per row:
+
+| Configuration | Execution evidence | Scope checks | Result |
+| --- | --- | --- | --- |
+| matches | missing | complete | not verified |
+| matches | all named controls as expected | complete | verified within scope |
+| matches | one control inconclusive | complete | not verified |
+| matches | unexpected success | complete | not verified |
+| matches | one named control missing | complete | not verified |
+| mismatch | all as expected | complete | not verified |
+| unknown | all as expected | complete | not verified |
+| matches | all as expected | incomplete | not verified |
+| matches | evidence from another role, agent or block | complete | not verified |
+| recorded configuration | live execution evidence | complete | not verified |
+
+In #11 no execution evidence exists, so the screen always shows "not verified" for result 3.
 
 ## Not in scope
 
@@ -64,7 +130,7 @@ There are three sources, and each is always labelled on screen next to the resul
 | --- | --- | --- |
 | **Live, Base** | the public build; inspects a Safe in `PUBLIC_REGISTRY` through public Base RPC endpoints | "Live read of Base at block N" |
 | **Live, local fork** | development build only (`vite dev`); a loopback anvil with the #10 fixtures, registry from `inspector/.fixtures/fixtures.json` | "Local fork of Base at block N (development)" |
-| **Recorded** | the public build while #9 is deferred, **if the builder agrees (question 1)** | "Recorded on a local fork of Base at block N, commit X; not a live read" |
+| **Recorded** | the public build while #9 is deferred (decision 4); bundled JSON, no RPC needed | "Recorded on a local fork of Base at block N, commit X; not a live read" |
 
 `PUBLIC_REGISTRY` is empty until #9 is deployed. So today a live read of any address on Base gives
 "unknown (outside the supported demonstration)". The example-address button can only show
@@ -156,10 +222,11 @@ timeout. Only a failure with no `InspectionResult` at all gives the timeout or e
 
 ```
 app/                      Vite + React + TypeScript
-  src/model.ts            pure: InspectionResult (+ registration, source) -> ScreenModel; result 3 rule
+  src/verification.ts     pure: the result 3 rule
+  src/model.ts            pure: InspectionResult -> ScreenModel
   src/run.ts              chain-ID check, timeout and slow-RPC timers around inspect()
   src/components/…        Header, AddressForm, Summary, ResultCard, Evidence
-  src/recorded/*.json     recorded inspections (only if question 1 is yes)
+  src/recorded/*.json     recorded inspections from real local-fork runs (11.1)
   test/                   Vitest + Testing Library on recorded JSON and a fake EIP-1193
   e2e/                    Playwright against the local fork (development mode)
 ```
@@ -171,33 +238,22 @@ app/                      Vite + React + TypeScript
 
 ## Subtasks
 
+In the builder's order of work. Each subtask ends with its own commit.
+
 | # | Subtask | Done when | Verify |
 | --- | --- | --- | --- |
-| 11.0 | Spec and decisions | this file approved; the decision in `docs/decisions.md`; the checklist on issue #11 and Notion | builder approval |
-| 11.1 | Scaffold and browser feasibility | `app/` scaffolded. In a headless browser (Playwright), `inspect()` runs on the local fork's demo fixture and returns "matches preset". Read-only probe of the Base RPC endpoints chosen (question 2): CORS, `eth_chainId`, and `eth_getLogs` over a 2,000-block range. Outcome recorded in the spec; if it fails, stop and ask | `npm run build`; `npx playwright test e2e/feasibility` |
-| 11.2 | Screen model | `model.ts` maps each `InspectionResult` to the summary sentence, three cards and the evidence. Result 3 is "verified within scope" only when result 1 is "matches preset", execution evidence is complete and expected, and the scope checks are done; otherwise "not verified" with what is missing. Tests on recorded JSON for match, mismatch, unknown, outside the demonstration, periodic allowance and after-swap | `npm test` (unit) |
-| 11.3 | Components and styling | the screen above, with brand colours, Inter and IBM Plex Mono (system fallbacks), keyboard focus and labelled icons. Testing Library tests: each card's text and label, and the evidence expand | `npm test` |
-| 11.4 | Input and network states | bad address, slow RPC, timeout, wrong network, RPC error, and the example-address button, each with a test against a fake EIP-1193 provider (delayed, wrong chain, failing) | `npm test` |
-| 11.5 | Recorded results (only if question 1 is yes) | a script runs the inspector CLI on the local fork and writes the demo, one mismatch and one unknown result with block, commit and source; the screen labels them "recorded, not a live read" | `npm run record` on the fork; `npm test` |
-| 11.6 | End-to-end on the local fork | Playwright: the demo matches, a mismatch fixture and an unknown fixture each show their state; screenshots at device scale 2 kept as evidence | `npx playwright test` |
-| 11.7 | Public build, CI and deployment | CI runs app typecheck, tests and build; the bundle contains no loopback URL, fixture registry or key. Deployed to a public URL (question 2); a fresh incognito browser loads it and the example button works; a result section in this spec; `AI-USE.md`; checklists; pull request | CI; incognito check by the builder |
+| 11.0 | Spec, amendments and decisions | this file amended; decisions in `docs/decisions.md`; the checklist on issue #11 and Notion | builder approval (given with amendments) |
+| 11.1 | Scaffold, static build, recorded example | `app/` builds statically. A recorder runs the inspector on the local fork (the #10 global setup and fixtures, unchanged) and writes the demo, after-swap, one mismatch and one unknown result, each with commit, block, hash and identities (F1). The built page shows the recorded demo with no network access (F5) | `npm run build`; `npm run record` on the fork |
+| 11.2 | Verification rule and screen model | `verification.ts` with the table's tests; `model.ts` maps an `InspectionResult` to the summary, the three cards and the evidence, by status and reason codes only | `npm test` |
+| 11.3 | Main interface and evidence cards | the screen above with brand colours and type (F7), labelled icons and keyboard focus; component tests for each card state and the evidence expand | `npm test` |
+| 11.4 | Live inspector integration | the browser runs `inspect()` against an RPC endpoint; a read-only probe of the two candidates (CORS, `eth_chainId`, `eth_getLogs` over 2,000 blocks) recorded in this spec. A failure is escalated, not chased | Playwright on the local fork; probe output |
+| 11.5 | Error states and stale results | bad address, slow RPC, timeout, wrong network, RPC error and the example button, each tested with a fake EIP-1193; a new request clears the old result and late answers are ignored (F4) | `npm test` |
+| 11.6 | End-to-end check | Playwright: the recorded demo with the network blocked (F5); on the local fork the demo matches, and a mismatch and an unknown fixture show their states; screenshots at device scale 2 | `npx playwright test` |
+| 11.7 | Public build, CI and deployment | CI runs app typecheck, tests and build; the bundle contains no loopback URL, fixture registry or key; deployment notes for Vercel; result section; `AI-USE.md`; checklists; pull request. Accepted only after the builder tests the published URL in a fresh incognito browser (F6) | CI; the builder's incognito check |
 
 ## Questions for the builder
 
-1. **Recorded results on the public URL while #9 is deferred?** Without them, the public URL can
-   only show "unknown (outside the supported demonstration)" until the mainnet demo Safe is
-   deployed and registered. My recommendation is yes, clearly labelled "recorded on a local fork,
-   not a live read", and replaced by live reads once #9 is done. This is level C of the cut order,
-   applied to configuration evidence.
-2. **Hosting and RPC endpoints.** Where should the public build go (for example Vercel, Netlify or
-   GitHub Pages)? I can't deploy from this session without credentials, so you either deploy it or
-   give a deploy route. Which two public Base endpoints should be used for live reads? 11.1 probes
-   them read-only.
-3. **Branch.** May `task/11-interface` be pushed? The spec is committed there locally and not
-   pushed yet.
-4. **Result-3 rule in #11.** I propose putting the pure "overall verification" function in
-   `model.ts` now, tested, so that #12 only supplies execution evidence. The alternative is leaving
-   it to #12 and showing a fixed "not verified" here.
+Answered on 5 December; see decisions 4 to 8.
 
 ## Time
 
