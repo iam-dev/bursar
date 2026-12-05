@@ -21,7 +21,7 @@ export function Evidence({ r }: { r: InspectionResult }) {
   return (
     <details className="evidence" data-testid="evidence">
       <summary>
-        Evidence and scope: {r.checks.length} checks, {r.reasons.length} reasons, {r.warnings.length} warnings
+        Evidence and scope: {r.checks.length} checks, {r.reasons.length} {r.reasons.length === 1 ? "reason" : "reasons"}, {r.warnings.length} {r.warnings.length === 1 ? "warning" : "warnings"}
       </summary>
       <h4>Inspected</h4>
       <Rows

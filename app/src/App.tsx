@@ -16,7 +16,9 @@ type View =
 export function validateAddress(v: string): string | null {
   const s = v.trim();
   if (!/^0x[0-9a-fA-F]{40}$/.test(s)) return "Enter a Safe address: 0x followed by 40 hexadecimal characters.";
-  if (!isAddress(s)) return "This address has mixed case but its checksum is wrong. Check it for a typing error.";
+  const body = s.slice(2);
+  const singleCase = body === body.toLowerCase() || body === body.toUpperCase(); // no checksum to check
+  if (!singleCase && !isAddress(s)) return "This address has mixed case but its checksum is wrong. Check it for a typing error.";
   return null;
 }
 
