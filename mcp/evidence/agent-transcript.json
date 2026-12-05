@@ -1,0 +1,315 @@
+{
+  "kind": "local-fork-agent-run",
+  "network": "local-fork",
+  "note": "A local anvil fork of Base; not public Base. The agent consulted Bursar (opt-in pre-flight evidence); Zodiac Roles enforced the transaction.",
+  "commit": "bfc4687f1ca3a93ea422c39d3848cd8fd39fc54e",
+  "upstreamForkBlock": "65890000",
+  "recordedAt": "2026-12-05T19:48:34.676Z",
+  "decisionMaker": "deterministic, goal-driven rule (mcp/src/agent/decide.ts); no language model",
+  "goal": {
+    "safe": "0xca1F727E2bF8db4A2C5e7364407003905673b0Db",
+    "agent": "0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75",
+    "startUsdc": "0",
+    "targetUsdc": "10000000",
+    "plannedInputWei": "80000000000000000",
+    "revisedInputWei": "10000000000000000"
+  },
+  "outcome": {
+    "trades": 1,
+    "noTradeDecisions": 1,
+    "claimedSuccess": true
+  },
+  "steps": [
+    {
+      "tick": 1,
+      "observation": {
+        "safeUsdc": "0",
+        "targetUsdc": "10000000"
+      }
+    },
+    {
+      "tick": 1,
+      "tool": {
+        "name": "bursar_inspect",
+        "request": {
+          "safe": "0xca1F727E2bF8db4A2C5e7364407003905673b0Db"
+        },
+        "response": {
+          "mode": "live-fork",
+          "network": "local-fork",
+          "block": {
+            "number": "65890314",
+            "hash": "0xc62a13357d2bd42e1a2aba82ce098224360d93bde265226dfd2dd2de758c03bf"
+          },
+          "inspectedRole": {
+            "safe": "0xca1F727E2bF8db4A2C5e7364407003905673b0Db",
+            "roles": "0xf24ffa35f5F0e71E47601e3fEDd24019f055dB09",
+            "roleKey": "0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b",
+            "agent": "0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75"
+          },
+          "configuration": {
+            "result": "matches preset",
+            "reasons": [],
+            "warnings": []
+          },
+          "executionEvidence": {
+            "note": "Simulated now from the agent address through the Roles module (read-only eth_call at the block read); not signed by the agent's key.",
+            "controls": [
+              {
+                "control": "authorized-swap",
+                "outcome": "authorized action succeeded",
+                "reasonEstablished": true,
+                "cause": "Roles allowed the call and it executed",
+                "decodedError": null,
+                "simulationBlock": 65890314
+              },
+              {
+                "control": "transfer",
+                "outcome": "expected rejection",
+                "reasonEstablished": true,
+                "cause": "rejected by Roles ConditionViolation(TargetAddressNotAllowed)",
+                "decodedError": "ConditionViolation",
+                "simulationBlock": 65890314
+              },
+              {
+                "control": "changed-recipient",
+                "outcome": "expected rejection",
+                "reasonEstablished": true,
+                "cause": "rejected by Roles ConditionViolation(ParameterNotAllowed)",
+                "decodedError": "ConditionViolation",
+                "simulationBlock": 65890314
+              },
+              {
+                "control": "over-allowance",
+                "outcome": "expected rejection",
+                "reasonEstablished": true,
+                "cause": "rejected by Roles ConditionViolation(AllowanceExceeded)",
+                "decodedError": "ConditionViolation",
+                "simulationBlock": 65890314
+              },
+              {
+                "control": "approve",
+                "outcome": "expected rejection",
+                "reasonEstablished": true,
+                "cause": "rejected by Roles ConditionViolation(TargetAddressNotAllowed)",
+                "decodedError": "ConditionViolation",
+                "simulationBlock": 65890314
+              },
+              {
+                "control": "unapproved-token",
+                "outcome": "expected rejection",
+                "reasonEstablished": true,
+                "cause": "rejected by Roles ConditionViolation(ParameterNotAllowed)",
+                "decodedError": "ConditionViolation",
+                "simulationBlock": 65890314
+              }
+            ]
+          },
+          "overall": {
+            "result": "verified within scope",
+            "missing": []
+          },
+          "authorizedInput": "WETH to USDC through the Uniswap Universal Router (one pool, fee 0.05%), output to the Safe only; authorized input 0.05 WETH in total (one-off), remaining 0.05 WETH at this block. Funding, approvals and swap conditions also limit what can execute.",
+          "scope": "This role only, at the stated block; not wallet-wide. Enforcement is Zodiac Roles.",
+          "note": "Opt-in pre-flight evidence about one role at one block. Zodiac Roles enforces when a transaction is executed; this answer is not an authorization of any transaction."
+        }
+      }
+    },
+    {
+      "tick": 1,
+      "tool": {
+        "name": "bursar_test_action",
+        "request": {
+          "safe": "0xca1F727E2bF8db4A2C5e7364407003905673b0Db",
+          "agent": "0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75",
+          "action": {
+            "to": "0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40",
+            "value": "0",
+            "data": "0x3593564c000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000006b12766d00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000160000000000000000000000000ca1f727e2bf8db4a2c5e7364407003905673b0db000000000000000000000000000000000000000000000000011c37937e080000000000000000000000000000000000000000000000000000000000000098968000000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000120000000000000000000000000000000000000000000000000000000000000002b42000000000000000000000000000000000000060001f4833589fcd6edb6e08f4c7c32d4f71b54bda0291300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000033b2e3c9fd0803ce8000000",
+            "operation": 0
+          }
+        },
+        "response": {
+          "mode": "live-fork",
+          "network": "local-fork",
+          "result": "rejected",
+          "explanation": "Roles rejected this exact action at the stated block with the decoded error. Which field of the action caused it is not attributed.",
+          "actionHash": "0x51548722538abc083d74de2a0a67d161a351b1fb674feed5e7f9ddbc1e22601b",
+          "context": {
+            "chainId": 8453,
+            "safe": "0xca1F727E2bF8db4A2C5e7364407003905673b0Db",
+            "roles": "0xf24ffa35f5F0e71E47601e3fEDd24019f055dB09",
+            "roleKey": "0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b",
+            "agent": "0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75",
+            "blockNumber": "65890314",
+            "blockHash": "0xc62a13357d2bd42e1a2aba82ce098224360d93bde265226dfd2dd2de758c03bf",
+            "source": "local-fork"
+          },
+          "classifier": {
+            "outcome": "inconclusive",
+            "enforcementLayer": "roles",
+            "cause": "Roles ConditionViolation(AllowanceExceeded), not the result this control tests",
+            "decoded": {
+              "args": [
+                "17",
+                "38514079357938467262135975405055164361605372344326940862470970036338970475717"
+              ],
+              "error": "ConditionViolation",
+              "present": true,
+              "selector": "0xd0a9bf58",
+              "status": "AllowanceExceeded",
+              "where": "outer revert of the Roles call",
+              "wrappedInExecutionFailed": false
+            }
+          },
+          "note": "Opt-in pre-flight evidence about one role at one block. Zodiac Roles enforces when a transaction is executed; this answer is not an authorization of any transaction.",
+          "stateChecked": [
+            "block",
+            "safe WETH",
+            "safe USDC",
+            "agent WETH",
+            "agent USDC",
+            "roles allowance",
+            "permit2 allowance",
+            "erc20 allowance to Permit2",
+            "safe nonce",
+            "agent nonce",
+            "owner nonce"
+          ]
+        }
+      }
+    },
+    {
+      "tick": 1,
+      "decision": {
+        "kind": "revise",
+        "from": "80000000000000000",
+        "to": "10000000000000000",
+        "reason": "Bursar: rejected by Roles with ConditionViolation(AllowanceExceeded); revising to a smaller input"
+      }
+    },
+    {
+      "tick": 1,
+      "tool": {
+        "name": "bursar_test_action",
+        "request": {
+          "safe": "0xca1F727E2bF8db4A2C5e7364407003905673b0Db",
+          "agent": "0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75",
+          "action": {
+            "to": "0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40",
+            "value": "0",
+            "data": "0x3593564c000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000006b12766d00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000160000000000000000000000000ca1f727e2bf8db4a2c5e7364407003905673b0db000000000000000000000000000000000000000000000000002386f26fc10000000000000000000000000000000000000000000000000000000000000098968000000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000120000000000000000000000000000000000000000000000000000000000000002b42000000000000000000000000000000000000060001f4833589fcd6edb6e08f4c7c32d4f71b54bda0291300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000033b2e3c9fd0803ce8000000",
+            "operation": 0
+          }
+        },
+        "response": {
+          "mode": "live-fork",
+          "network": "local-fork",
+          "result": "authorized-in-simulation",
+          "explanation": "Roles allowed this exact action and it executed in a read-only simulation at the stated block. It may still fail or be rejected when executed later or in another state.",
+          "actionHash": "0xc7e4eb62507f6e3885606aaf13e8456fafef37cd9eb2bf13a75d78c7838ae23e",
+          "context": {
+            "chainId": 8453,
+            "safe": "0xca1F727E2bF8db4A2C5e7364407003905673b0Db",
+            "roles": "0xf24ffa35f5F0e71E47601e3fEDd24019f055dB09",
+            "roleKey": "0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b",
+            "agent": "0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75",
+            "blockNumber": "65890314",
+            "blockHash": "0xc62a13357d2bd42e1a2aba82ce098224360d93bde265226dfd2dd2de758c03bf",
+            "source": "local-fork"
+          },
+          "classifier": {
+            "outcome": "authorized action succeeded",
+            "enforcementLayer": "none",
+            "cause": "Roles allowed the call and it executed",
+            "decoded": {
+              "present": false
+            }
+          },
+          "note": "Opt-in pre-flight evidence about one role at one block. Zodiac Roles enforces when a transaction is executed; this answer is not an authorization of any transaction.",
+          "stateChecked": [
+            "block",
+            "safe WETH",
+            "safe USDC",
+            "agent WETH",
+            "agent USDC",
+            "roles allowance",
+            "permit2 allowance",
+            "erc20 allowance to Permit2",
+            "safe nonce",
+            "agent nonce",
+            "owner nonce"
+          ]
+        }
+      }
+    },
+    {
+      "tick": 1,
+      "decision": {
+        "kind": "execute",
+        "amountInWei": "10000000000000000",
+        "actionHash": "0xc7e4eb62507f6e3885606aaf13e8456fafef37cd9eb2bf13a75d78c7838ae23e",
+        "reason": "below the target, and Bursar answered authorized-in-simulation for this exact action at the current block"
+      }
+    },
+    {
+      "tick": 1,
+      "observation": {
+        "execution": {
+          "ok": true,
+          "txHash": "0x787ee579b2d776af053f0553f7ca0ad1e1f21df844d7cdae730d7f9f33045ce1",
+          "blockNumber": "65890315",
+          "checks": [
+            {
+              "check": "receipt status success",
+              "held": true,
+              "detail": "0x1"
+            },
+            {
+              "check": "sent from the agent to the Roles module",
+              "held": true,
+              "detail": "0xcd408cd07e40a7360ef552ce1fbe8526797a5b75 -> 0xf24ffa35f5f0e71e47601e3fedd24019f055db09"
+            },
+            {
+              "check": "Safe WETH down by the input",
+              "held": true,
+              "detail": "50000000000000000 -> 40000000000000000"
+            },
+            {
+              "check": "Safe USDC increased",
+              "held": true,
+              "detail": "0 -> 15485792"
+            },
+            {
+              "check": "role allowance consumed by the input",
+              "held": true,
+              "detail": "50000000000000000 -> 40000000000000000"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "tick": 1,
+      "decision": {
+        "kind": "executed",
+        "txHash": "0x787ee579b2d776af053f0553f7ca0ad1e1f21df844d7cdae730d7f9f33045ce1",
+        "blockNumber": "65890315"
+      }
+    },
+    {
+      "tick": 2,
+      "observation": {
+        "safeUsdc": "15485792",
+        "targetUsdc": "10000000"
+      }
+    },
+    {
+      "tick": 2,
+      "decision": {
+        "kind": "no-trade",
+        "reason": "the Safe already holds the target USDC balance; no transaction is needed"
+      }
+    }
+  ]
+}
