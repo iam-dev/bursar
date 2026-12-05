@@ -269,7 +269,43 @@ about the endpoints. Their CORS answers, history reads and rate limits are there
   address: a refused endpoint shows the "could not run" state, never a result.
 - The recorded demonstration does not depend on either endpoint (F5).
 
-## Deployment on Vercel (11.7, builder-managed)
+## Deployment on the builder's VPS (11.7, builder-managed; replaces Vercel, 5 December)
+
+The builder hosts on a VPS instead of Vercel. The app is a static site: no server process, no
+environment variable and no secret on the VPS. `app/vercel.json` is unused there.
+
+1. **Build** (on the VPS or any machine with Node.js 20.19 or later and git):
+
+   ```bash
+   git clone https://github.com/iam-dev/bursar.git && cd bursar && git checkout task/11-interface
+   cd app && npm ci && npm run build && npm run check-bundle
+   ```
+
+   The build needs `inspector/src` beside `app/` (the full checkout), but not `inspector`'s own
+   dependencies.
+2. **Serve** `app/dist/` over HTTPS with any static web server. Example for nginx with a
+   Let's Encrypt certificate (`certbot --nginx -d <domain>`):
+
+   ```nginx
+   server {
+     server_name <domain>;
+     root /var/www/bursar;          # contents of app/dist/
+     index index.html;
+     location / { try_files $uri /index.html; }
+     location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; }
+     add_header Content-Security-Policy "default-src 'self'; connect-src 'self' https://mainnet.base.org https://base-rpc.publicnode.com; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'" always;
+     add_header X-Content-Type-Options nosniff always;
+     add_header Referrer-Policy no-referrer always;
+   }
+   ```
+
+   With Caddy, `bursar.example { root * /var/www/bursar; file_server }` gives HTTPS automatically.
+   The policy above allows the browser to reach only the two RPC candidates. If other endpoints are
+   configured at build time (`VITE_BURSAR_RPC_PRIMARY` / `_SECONDARY`, public endpoints only),
+   update `connect-src` to match.
+3. **Record for R5:** the URL, the commit built (`git rev-parse HEAD`), and the incognito results.
+
+## Deployment on Vercel (alternative, not used)
 
 `app/vercel.json` sets the framework (Vite), `npm ci`, the build plus the bundle check, and the
 output `dist`. In the Vercel project:

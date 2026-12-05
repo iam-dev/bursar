@@ -374,3 +374,18 @@ recorded; R6 after #42 is merged, `main` is merged into #43 without rebasing, CI
 checked; R7 the timestamp correction is acceptable and the 62-minute commit interval is recorded as
 a minor deviation, with no history change. R1, R3 and R4 were done as #11.8. No scope expansion, no
 mainnet transaction.
+
+## 5 December 2026: PR #43 corrections accepted; #11 frozen; hosting on the builder's VPS
+
+The builder reviewed commit `248a2c1` (#11.8) with green CI: R1, R3 and R4 accepted without
+amendments, R7 accepted as documented, no history change. The #11 implementation is frozen except
+for deployment or integration blockers. The builder merges PR #42, deploys, and runs the incognito
+acceptance test; R2, R5 and R6 stay open until their evidence is recorded. After #42 is merged,
+`main` is merged into `task/11-interface` without rebasing, the PR diff is checked and CI rerun.
+**Hosting:** the builder uses a VPS instead of Vercel. Deployment notes for a static VPS host
+(build, nginx or Caddy over HTTPS, a Content-Security-Policy limited to the two RPC candidates,
+checked against the built page) are in `docs/specs/11-interface.md`. An unregistered live read
+establishes basic connectivity only; historical RPC compatibility stays outstanding until the
+public demonstration is registered and inspected (#9). Next: the #12 spec, built on the typed
+verification rule and evidence schema. #9 and competitive validation remain outstanding; no mainnet
+broadcast is authorized.
