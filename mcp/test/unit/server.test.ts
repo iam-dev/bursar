@@ -1,26 +1,8 @@
 // M1: an MCP client connects over stdio to the actual server process, lists exactly the two tools
 // and calls both.
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-
-export async function connect(env: Record<string, string> = {}) {
-  const transport = new StdioClientTransport({
-    command: "node_modules/.bin/tsx",
-    args: ["src/main.ts"],
-    cwd: new URL("../..", import.meta.url).pathname,
-    env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...env },
-    stderr: "pipe",
-  });
-  const client = new Client({ name: "bursar-test-client", version: "0.0.0" });
-  await client.connect(transport);
-  return client;
-}
-
-export function body(r: unknown): Record<string, unknown> {
-  const c = (r as { content: { type: string; text: string }[] }).content;
-  return JSON.parse(c[0]!.text);
-}
+import { body, connect } from "../client.js";
 
 describe("stdio MCP server (M1)", () => {
   let client: Client;
