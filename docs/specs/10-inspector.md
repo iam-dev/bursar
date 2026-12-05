@@ -1,15 +1,17 @@
 # #10 Inspector: exact match, block number, scope of claim (spec)
 
-Drafted Sat 5 December 2026, about 01:10, by Claude Code. **Status: draft, awaiting the builder's
-approval and three decisions (section "Decisions for the builder").** Issue:
-[#10](https://github.com/iam-dev/bursar/issues/10). Branch: `task/10-inspector` (push needs the
-builder's permission). #9 is deferred (builder, 5 December: no access to the mainnet wallet), so
-#10 is built and tested against Safes deployed on a local fork of Base.
+Drafted Sat 5 December 2026, about 01:10, by Claude Code. Amended about 01:45 after the builder
+forwarded an independent ChatGPT review of the draft at `1504416` (conditional approval, eight
+required amendments F1 to F8; "Review amendments" maps each). **Status: approved with these
+amendments; implementation may start without a further approval round.** Issue:
+[#10](https://github.com/iam-dev/bursar/issues/10). Branch: `task/10-inspector`, started from
+`main`.
 
-**Goal:** given a Safe, its Roles module, a role key and an agent address, read the live
-configuration at one stated block and answer result 1 of the evidence classification: **matches
-preset**, **permission mismatch** or **unknown**, with the reasons, and the scope of the claim.
-It reports; it never changes or revokes anything.
+**Goal:** given a registered demonstration (Safe, Roles module, role key, agent, owner), read the
+live configuration at one stated block and answer result 1 of the evidence classification:
+**matches preset**, **permission mismatch** or **unknown**, with every check, the reasons, the
+operational state and the scope of the claim. It reports; it never changes or revokes anything.
+It never outputs an execution result or an overall verdict.
 
 ## "Done when" (Notion, issue #10)
 
@@ -17,138 +19,225 @@ It reports; it never changes or revokes anything.
 > names the inspected role; checks owner and module paths; lists additional roles and unsupported
 > authority paths as outside the verified scope.
 
-The ten additional criteria on the issue (3 and 4 December, from #7 and #8) are kept as they are
-and each maps to a check or a test below.
+The ten additional criteria on the issue are kept and each maps to a check and a test below.
 
-**With #9 deferred:** "the demo Safe" is, for now, a Safe deployed by the #9 plan on a local fork
-of Base. The same inspector is run on the mainnet demo Safe once #9 is deployed; until then the
-done-when is met on the fork only, and the issue says so.
+**With #9 deferred** (builder, 5 December): "the demo Safe" is, for now, a Safe deployed on a
+local fork of Base, and the evidence is labelled `local-fork`. The inspector runs on the mainnet
+demo Safe once #9 is deployed and registered; until then the done-when is met on the fork only.
+
+## Decisions (builder, via the forwarded review, 5 December)
+
+1. **TypeScript + viem + Vitest** (`inspector/`). Solidity stays for fixtures and storage-layout
+   reference tests. No Foundry at run time. This does not choose the interface framework.
+2. **Registered demonstrations only.** An address that is not a registered demonstration gives
+   "unknown (outside the supported demonstration)" even when its configuration looks identical.
+   Regression fixtures are registered through a test-only registry, so each fails for its own
+   modification and not for being unregistered.
+3. **Branch:** `task/10-inspector` may be created and pushed.
 
 ## Not in scope
 
-- Execution tests (result 2; #12) and the overall verdict (result 3). #10 produces result 1 and
-  the scope of claim only; it never says "verified".
-- The interface (#11). #10 is a library and a command-line tool whose output the interface reads.
-- Any preset other than the one supported (#7, Universal Router 2.1.2, one single-hop v3 swap),
-  any Roles version other than v2.1.1, periodic allowances, contract agents, multiple roles for
-  one agent: all are reported as "unknown" with the reason, never interpreted.
-- Revoking or repairing anything; reading or trusting the #9 deployment record.
+Execution tests (result 2, #12) and the overall verdict (result 3); the interface (#11); any other
+preset, Roles or Safe version; periodic allowances; contract agents; arbitrary Safes; a general
+condition interpreter; revoking or repairing anything; reading the #9 deployment record.
 
-## How the configuration is read
+## Evidence sources
 
-Roles v2.1.1 keeps permissions in internal mappings (no public getter for members, targets or
-function scopes) and the condition tree in the code of a separate storage contract. A fork
-experiment (5 December, 01:00) confirmed what the owner calls write: the allowance record, the
-target clearance (`2` = function level) for `(roleKey, router)`, a scope header for
-`(roleKey, router, selector)` that holds the address of the contract storing the packed
-conditions, and the membership slot. So the inspector uses two independent sources:
+Roles v2.1.1 keeps members, targets and function scopes in internal mappings; a function's
+conditions live in the code of a separate storage contract whose address is in the scope header.
+The inspector combines:
 
-1. **Events (completeness).** Every change to a Roles v2.1.1 module is made by an owner call
-   that emits an event, and the module's code is fixed (the mastercopy fingerprint). Replaying
-   all logs of the module from its creation block to block N lists every role, member, target,
-   function scope, allowance and unwrapper that was ever set. An event the inspector does not
-   recognise is "unknown".
-2. **Storage at block N (current state).** For every key the replay produced, the inspector reads
-   the corresponding storage slot at N (`eth_getStorageAt`), and the condition storage contract's
-   code. Replay and storage must agree; a disagreement is "unknown".
+1. **Event history** of the Roles module, from its creation to block N, replayed into effective
+   state (below).
+2. **Storage and calls at block N** for every key the replay produced, and for the expected keys.
 
-The expected values are literals pinned on the fork from the #7 preset: slot positions, the scope
-header's options, the exact packed condition bytes (compared byte for byte, not through
-`conditionsHash`), the allowance record shape.
+Both come from the RPC provider. They are complementary evidence, not independent proofs.
 
-**One block.** The block number N and its hash are fixed first; every read names N; the hash is
-read again at the end and must be unchanged (a reorganisation or a provider that ignores the
-block parameter gives "unknown"). The output shows N, its hash and its timestamp.
+### History completeness (F1)
+
+- The registration names the module's **creation block**. The inspector requires no code at the
+  module address at the previous block, code at the creation block, and the module's first logs
+  to be its setup events (`OwnershipTransferred`, `RolesModSetup`, `Initialized`) in one
+  transaction at that block, with `RolesModSetup` naming the registered Safe.
+- Logs are fetched over `[creation block, N]` in contiguous ranges with no gap; every range must
+  answer; every log must come from the module address, lie inside its range, not be `removed`,
+  and have a unique `(blockNumber, logIndex)`; logs are processed in that order. Logs at N must
+  carry N's block hash.
+- Any event the pinned source does not define gives "unknown".
+- For a `public-chain` demonstration, a second provider is required and both must return the same
+  history; without it the result is "unknown" (history from one provider). On `local-fork` one
+  provider is used and stated as an assumption.
+- **Stated in every output:** these measures do not prove that no event was omitted; permission
+  discovery depends on the completeness of the history the providers returned.
+
+### Replay semantics (F2), from the pinned source
+
+Read from `gnosisguild/zodiac-modifier-roles@6ccfb2c` (`PermissionBuilder.sol`, `Roles.sol`,
+`PermissionChecker.sol`, `Periphery.sol`, `packers/BufferPacker.sol`, `Types.sol`) and zodiac-core
+for the module list:
+
+| Event | Effect replayed |
+| --- | --- |
+| `AllowTarget(role, target, options)` | `targets[role][target] = (Target, options)`: every function of the target |
+| `ScopeTarget(role, target)` | `targets[role][target] = (Function, None)` |
+| `RevokeTarget(role, target)` | `targets[role][target] = (None, None)`; **function scopes are not cleared** and become effective again if the target is scoped again |
+| `AllowFunction(role, target, selector, options)` | `scope[role][target, selector] = wildcarded with options` |
+| `ScopeFunction(role, target, selector, conditions, options)` | `scope[role][target, selector] = conditions with options` (replaces) |
+| `RevokeFunction(role, target, selector)` | `scope[role][target, selector]` deleted |
+| `AssignRoles(module, roles[], memberOf[])` | `members[role][module] = memberOf` per pair; also enables `module` if it was not |
+| `SetDefaultRole(module, role)` | `defaultRoles[module] = role` (used by `execTransactionFromModule`) |
+| `EnabledModule(m)` / `DisabledModule(m)` | module list of the Roles modifier |
+| `SetAllowance(key, ...)` | allowance record replaced |
+| `ConsumeAllowance(key, consumed, newBalance)` | allowance balance after an execution |
+| `SetUnwrapAdapter(to, selector, adapter)` | unwrapper for `(to, selector)` |
+| `OwnershipTransferred`, `AvatarSet`, `TargetSet`, `RolesModSetup`, `Initialized` | module wiring |
+| any other topic | unknown |
+
+**Effective authority** (`PermissionChecker._authorize`): a call by `m` under role `r` needs
+`r != 0`, `members[r][m]`, `m` enabled as a module (or a valid signature relay); then, unless an
+unwrapper is set, `targets[r][to]` must be `Target` (any function, its options) or `Function` with
+a non-empty scope for the selector. Only the topics present in the mastercopy's code are accepted;
+10.1 tests each against the deployed code.
+
+Replay and storage must agree for every replayed key (members, targets, scope headers, allowances,
+default roles, unwrappers, module list). Disagreement, unreadable storage or a transition not in
+the table gives "unknown".
+
+### One block (F7)
+
+Block N is fixed first (given, or latest at start) with its hash H. Storage, code, balances and
+calls are requested with the block hash (EIP-1898 `{blockHash: H}`); a provider that refuses that
+form is answered with "unknown", never with `latest`. Logs are requested by number and checked as
+above. H is read again at the end and must be unchanged. The output states the remaining
+assumption: the provider answers for the block it is asked about.
+
+## Expected values (F4, F8)
+
+Expected values come from the registration and from literals, never from the inspected state:
+
+- **Registration:** source (`local-fork` or `public-chain`), Safe, Roles module and its creation
+  block, owner, agent, role key, allowance key.
+- **Literals** (`inspector/src/literals.json`, one file read by both the TypeScript inspector and
+  a Solidity fork test that checks each value at the pinned block): chain ID; code hashes of the
+  Safe singleton and proxy, fallback handler, Roles mastercopy and its proxy code, router, Permit2,
+  WETH, the USDC proxy and its implementation address and code hash, the pool (the same values as
+  #9's `DeployPlan.sol`); the role key `keccak256("bursar.spike4.agent")`, allowance key
+  `keccak256("bursar.spike4.WETH")`, router, selector `0x3593564c`, budget 0.05 WETH; the storage
+  slot bases; the exact packed condition bytes of the preset's tree; the event topics.
+
+The requested role key, allowance key, agent and Safe must equal the registration, and the
+registration's role and allowance keys must equal the literals.
 
 ## Checks
 
-Any failed read, timeout or malformed answer is "unknown" (fail closed).
+**Fixed permission configuration** (all must hold for a match):
 
 | Area | Matches only if | Otherwise |
 | --- | --- | --- |
-| Network and code | chain 8453; Safe singleton, Roles mastercopy, router, Permit2, tokens and pool have their pinned code hashes | unknown |
-| Safe | proxy of the 1.4.1 L2 singleton; no guard; fallback handler as expected; complete module list = [Roles] | extra module or guard: permission mismatch; unreadable or unsupported: unknown |
-| Owners | read and listed. Owners have full authority over the Safe: listed as outside the verified scope, never as verified | agent is an owner: permission mismatch |
-| Roles wiring | proxy of the v2.1.1 mastercopy; owner = avatar = target = the Safe; enabled on the Safe | permission mismatch |
-| Agent | no contract code at N; not a Safe module; no default role | code: unknown (unsupported); otherwise mismatch |
-| Role grants | exactly: target `router` scoped at function level, one function `execute` scoped with the preset's packed conditions and execution options None; nothing else ever left in force for this role key | any other target, function, wildcard or option: permission mismatch |
-| Membership | the agent is a member of this role and of no other role; no other member of this role | permission mismatch |
-| Allowance | refill 0, period 0, max refill = no cap; balance at most the 0.05 WETH budget; timestamp not after N; referred to by this role's tree only | periodic refill or overflow-prone values: unknown (unsupported); shared key or balance above budget: mismatch |
-| Unwrappers | none set for the router | unknown (unsupported) |
-| Approvals | Safe to Permit2 and Permit2 to router for WETH at most the budget; Permit2 expiry and nonce read | above budget: mismatch; expired or spent: reported (it limits what the role can do, it does not widen it) |
+| Source and network | chain 8453; `local-fork` answers `anvil_nodeInfo`, `public-chain` does not | unknown |
+| Dependencies | every literal code hash, the USDC implementation and the pool wiring hold | unknown |
+| Safe (F5) | proxy of the 1.4.1 L2 singleton; owners exactly [registered owner]; threshold 1; modules exactly [Roles]; no guard; expected fallback handler | owners, threshold, modules or guard differ: permission mismatch |
+| Roles wiring | proxy of the v2.1.1 mastercopy; owner = avatar = target = the Safe; no unwrapper set | wiring: mismatch; unwrapper: unknown (unsupported) |
+| Agent | no code at N; not a Safe owner or module | code: unknown (unsupported); otherwise mismatch |
+| This role's grants | target router scoped (`Function`); scope for `execute` with options None whose stored bytes equal the literal; no other target or function in effect | mismatch |
+| Membership | the agent is the only member of this role, is an enabled module of Roles, holds no other role, and has no default role | mismatch |
+| Allowance | refill 0, period 0, max refill = no cap; balance at most the budget; timestamp not after N | refill or period not 0: unknown (unsupported); balance above budget: mismatch |
+| Other roles (F6) | every other role's scoped trees (decoded from their `ScopeFunction` events) are scanned for the allowance key; none refers to it; the agent is in none | refers to the key or holds the agent: mismatch; a tree that cannot be decoded: unknown |
+| Approvals | ERC-20 Safe to Permit2 and Permit2 to router for WETH at most the budget | above budget: mismatch |
 
-**Reported with the result, never as part of a match:** the remaining allowance balance with the
-block timestamp it was read at (no refill arithmetic: the preset is one-off), the Safe's WETH and
-USDC balances, other roles on the module and their members, the owners. Shared resources are
-named as the Safe's, not the role's: ERC-20 approvals, Permit2 allowances and funds.
+Other roles that pass are listed as outside the verified scope with their members and targets.
+No condition tree other than the preset's is interpreted beyond the allowance-key scan.
 
-## Output
+**Mutable operational state (F3)** — read and shown prominently, never a reason for a match or
+a mismatch while within the bounds above: remaining allowance balance (with the block timestamp),
+ERC-20 and Permit2 approvals, Permit2 expiry and whether it has passed, Safe WETH and USDC
+balances. An expired or exhausted approval or allowance is a **warning** ("the swap is currently
+unavailable"), shown next to the result. A lower remaining allowance is not evidence of how much
+was spent: the owner may have reset it.
 
-A JSON object and a plain summary from the same data:
+### Classification
 
-- `result`: `matches preset` / `permission mismatch` / `unknown`, and `reasons` (code, plain
-  sentence, the evidence: event, slot or read).
-- `block`: number, hash, timestamp. `inspected`: Safe, Roles module, role key, agent.
-- `scopeOfClaim`: what was checked (owner path, module path, guard, this role's grants and
-  members), what lies outside the verified scope (owners, other roles and their members, approvals
-  to spenders other than the preset's, anything not on Base), and what is unsupported.
-- Large integers as decimal strings.
+Precedence: **unknown** (any missing, inconsistent or unsupported evidence) over **permission
+mismatch** (an established deviation) over **matches preset**. Every finding is kept in `reasons`
+whatever the primary result, so a mismatch found next to missing evidence is still reported.
 
-The wording follows CLAUDE.md: no "safe" as a claim, "secure" or "guaranteed"; a match is
-"matches preset", never "verified".
+## Output (schema version 1)
 
-## Approaches (decision 1)
+```
+{ schemaVersion: 1, evidenceType: "configuration", source: "local-fork" | "public-chain",
+  result, block: {number, hash, timestamp}, inspected: {safe, roles, roleKey, agent, owner},
+  checks: [{id, label, status: "pass" | "fail" | "unknown", detail}],
+  reasons: [{code, severity: "unknown" | "mismatch", message, evidence}],
+  warnings: [{code, message}],
+  operationalState: {remainingAllowanceWei, allowanceTimestamp, erc20ApprovalWei,
+    permit2ApprovalWei, permit2Expiration, permit2Expired, safeWethWei, safeUsdcUnits},
+  otherRoles: [{roleKey, members, targets}],
+  scopeOfClaim: {included, excluded, assumptions, limitations},
+  executionEvidence: "not evaluated", overallVerification: "not established" }
+```
 
-- **A (recommended): TypeScript library and command-line tool with viem**, in `inspector/`, tested
-  with vitest against a local anvil fork of Base on which a forge script deploys the demo Safe and
-  the modified variants. The interface (#11) can import it directly in the browser or a server
-  route; no forge at run time. Cost: a Node project in the repository (viem, vitest,
-  TypeScript), and the variant fixtures written once in Solidity.
-- **B: forge script with `vm.load`.** Fastest to write, reuses every Solidity fixture and check,
-  and `--fork-block-number` pins the block. But the interface would need a server that runs forge
-  for every inspection, which a static or serverless demo host does not offer.
-
-## Decisions for the builder
-
-1. **Approach:** A (TypeScript + viem, vitest; Node 22, which this session has) or B. CLAUDE.md
-   asks for confirmation before choosing the front-end stack; A fixes viem for the inspector, not
-   the interface framework.
-2. **Inspection of other addresses.** Your decision of 4 December: live reads are kept for the
-   demo Safe only, and any other address gets "unknown" or "unsupported", never assurance.
-   Proposed: the inspector reads any address it is given (that is how the modified variants are
-   tested), and a Safe that is not in a short list of known demo deployments gets
-   "unknown (outside the supported demonstration)" in result 1 even when it would match. Or: allow
-   "matches preset" for any address, since result 1 alone is never assurance.
-3. **Branch:** permission to push `task/10-inspector`.
+Integers as decimal strings. The source label comes from the registration and is checked against
+the node (chain ID alone cannot tell a fork from Base). Wording follows CLAUDE.md.
 
 ## Subtasks
 
 | # | Subtask | Done when | Verify |
 | --- | --- | --- | --- |
-| 10.0 | Spec and decisions | approved; decisions in `docs/decisions.md`; checklist on issue #10 and the Notion task | builder approval |
-| 10.1 | Storage facts pinned | a Solidity fork test pins, for the #7 preset at the pinned block: the slot of each read (members, target clearance, scope header, allowance), the header's options field, the packed condition bytes, and the topic of every Roles v2.1.1 event; the inspector's literals are taken from it | `forge test --match-contract RolesStorageLayoutTest` |
-| 10.2 | Reader and fixtures | `inspector/` project; block-pinned reader (number, hash before and after); `script/InspectorFixtures.s.sol` deploys the demo Safe and each variant on a local anvil fork and writes their addresses | `npm test` in `inspector/` (reader tests) |
-| 10.3 | Replay and storage cross-check | every event decoded or "unknown"; replay and storage agree on the demo Safe | vitest |
-| 10.4 | Classification, scope of claim, CLI | `node inspector/cli inspect --safe ... --role ... --agent ... [--block N]` prints the summary and writes the JSON | vitest; CLI run on the fork |
-| 10.5 | Regression tests | "matches preset" on the demo Safe; on variants: missing or unreadable data, changed allowance, periodic refill, extra owner, enabled module, guard, other role for the agent, second member, extra target or function, wildcard, shared allowance key, contract agent, unwrapper, approval above budget, inconsistent block reads, unknown event: each gives the expected "permission mismatch" or "unknown", never a match | `npm test` |
-| 10.6 | Result and mirroring | result section mapping the done-when and each criterion to its test; `AI-USE.md`; checklists; CI runs the inspector tests; pull request. No `FEEDBACK.md` change (the inspector reads Roles and Safe only, no Uniswap finding expected; if one appears, the maintenance rule applies) | full suite and `npm test` |
+| 10.0 | Spec, amendments, decisions | this file; decisions in `docs/decisions.md`; checklists on issue #10 and Notion | builder approval (given) |
+| 10.1 | Literals pinned on the fork | `inspector/src/literals.json`; `test/InspectorLiterals.t.sol` checks every value at the pinned block: code hashes and implementation, slot bases (by reading the preset's writes), the stored condition bytes, and that each accepted event topic occurs in the mastercopy code | `forge test --match-contract InspectorLiteralsTest` |
+| 10.2 | Fixtures and reader | `script/InspectorFixtures.s.sol` deploys on a local anvil fork the demo Safe and every variant; `inspector/` project with the block-pinned reader | `npm test` |
+| 10.3 | History and replay | creation check, contiguous logs, replay table, storage cross-check | `npm test` |
+| 10.4 | Classification, output, CLI | schema v1; `node inspector/dist/cli.js` prints the summary and writes the JSON | `npm test`; CLI on the fork |
+| 10.5 | Regression tests | the cases below | `npm test` |
+| 10.6 | Result and mirroring | result section mapping the done-when and each criterion to tests; `AI-USE.md`; checklists; CI runs the inspector tests; pull request. No `FEEDBACK.md` change (Roles and Safe only) | full suite and `npm test` |
 
-## Review focus
+### Regression cases (10.5)
 
-1. **Event completeness depends on the provider.** A provider that drops logs would hide a grant.
-   Storage reads for the expected keys cannot show grants under keys the inspector does not know.
-   Mitigation within scope: logs read in small ranges with counts checked against the replay's
-   expectations; the limit is stated in the output.
-2. **Removed grants.** A grant that was made and later revoked must not count as in force; one
-   that was revoked and re-made must. Tested.
-3. **A spent allowance** (after the agent's swap) still matches the preset: the configuration is
-   unchanged, the remaining balance is reported. A balance above the budget is a mismatch.
-4. **Expired Permit2 approval** reduces what the role can do; it is reported, not a match failure.
-5. **Ownership transfer of the Roles module** to an address other than the Safe: mismatch.
+Each variant is registered (test-only), so its result comes from its modification. Expected
+reason codes are asserted, not only the result.
+
+| Case | Expected |
+| --- | --- |
+| Demo Safe | matches preset |
+| Demo after a 0.01 WETH swap by the agent | matches preset, remaining 0.04 WETH |
+| Expired Permit2 approval | matches preset with a warning |
+| Target revoked then scoped again; function revoked then scoped again with the same tree | matches preset |
+| Target revoked (function scope left in storage) | mismatch |
+| Unregistered copy of the demo | unknown |
+| Wrong role key with the identical tree; correct key, wrong agent | mismatch |
+| Extra owner; two owners with threshold 2 | mismatch |
+| Extra Safe module; guard set | mismatch |
+| Changed allowance (above budget) | mismatch |
+| Periodic refill | unknown |
+| Other role for the agent; second member of the role; default role for the agent | mismatch |
+| Extra target; extra function; execute allowed as wildcard | mismatch |
+| Another role's tree uses the allowance key | mismatch |
+| Contract agent | unknown |
+| Unwrapper set | unknown |
+| ERC-20 approval above budget | mismatch |
+| Changed USDC implementation | unknown |
+| Wrong creation block (history not from creation) | unknown |
+| Block hash changes during the inspection; storage at the block unavailable; malformed response; a log dropped or duplicated; an unknown event; event and storage disagree | unknown |
+| A mismatch together with missing evidence | unknown, the mismatch kept in `reasons` |
+
+## Review amendments
+
+| Finding | Where |
+| --- | --- |
+| F1 history completeness | "History completeness" |
+| F2 replay semantics | "Replay semantics" |
+| F3 fixed versus operational | "Checks", "Mutable operational state" |
+| F4 expected identities | "Expected values" |
+| F5 owners and threshold | Safe row |
+| F6 allowance independence | Other roles row |
+| F7 block consistency | "One block" |
+| F8 fingerprints aligned with #9 | "Expected values"; 10.1 |
+| Output contract, source label, precedence | "Output", "Classification" |
+| Branch from `main` | done; the #9 draft is not in this branch |
 
 ## Limits known in advance
 
-- Result 1 only. A configuration match never implies that execution tests pass, and neither gives
-  "verified within scope" alone.
+- Result 1 only; never "verified".
+- Discovery depends on the providers' history; storage reads cannot reveal keys no event names.
 - Roles v2.1.1, Safe 1.4.1 and the one preset only; anything else is "unknown".
-- The inspector depends on the RPC provider's answers; it cannot authenticate the provider.
+- Local-fork evidence until #9 is deployed.

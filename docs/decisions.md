@@ -286,3 +286,22 @@ demonstration. Deployment fingerprints are established from the final merged rev
   is then run on the mainnet demo Safe.
 - **Effect on the cut order:** none decided. "A working deployment" is on the never-cut list;
   #9 must still be completed before submission.
+
+## 5 December 2026: #10 inspector spec conditionally approved
+
+- **Decision (builder, via a forwarded ChatGPT review of the spec at `1504416`):** conditional
+  approval; implementation may start after eight amendments, with no further approval round for
+  them. Recorded in `docs/specs/10-inspector.md`.
+- **Approach:** TypeScript + viem + Vitest for the inspector; Solidity for fixtures and
+  storage-layout reference tests; no Foundry at run time. Not a choice of interface framework.
+- **Scope:** only registered demonstrations can receive "matches preset"; an unregistered Safe is
+  "unknown" even when identical. Test fixtures are registered through a test-only registry.
+- **Amendments:** event-history completeness from the module's creation with stated provider
+  assumptions (second provider for a public-chain demonstration); replay semantics from the pinned
+  Roles source; fixed configuration separated from mutable operational state, with operational
+  limits shown prominently; expected identities from the registration and literals, never from the
+  inspected state; exact owner set and threshold; allowance-key independence across other roles;
+  block-hash-pinned reads; fingerprints aligned with #9.
+- **Branch:** `task/10-inspector`, started from `main` without the #9 draft spec.
+- #9 stays deferred and outstanding. No public broadcast is authorized. No interface, allowance
+  calculator, arbitrary Safe support or unrelated refactoring.
