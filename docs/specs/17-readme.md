@@ -1,7 +1,7 @@
 # Spec #17: README with AI-use disclosure and line links
 
 Sat 5 December 2026. Issue [#17](https://github.com/iam-dev/bursar/issues/17) ("README with AI-use
-disclosure and line links"). **Status: draft, awaiting the builder's approval.** The builder
+disclosure and line links"). **Status: approved by the builder with amendments F1 to F3, 5 December 2026 (late evening), review of `0b288fb`; no further approval round.** The builder
 authorised `task/17-readme` from current `main` (`7d5cf24`) on 5 December, about 23:10 Netherlands
 time. Documentation only; feature freeze stays in effect.
 
@@ -65,7 +65,10 @@ Each ends with at least one commit of its own, prefixed `#17.N:`.
 
 ### #17.2 README body
 
-- Rewrite `README.md` in the structure above. Replace "Development status: Planned" with a status
+- Rewrite `README.md` in the structure above. Add a one-line dated pointer at the top of
+  `docs/WHY-BURSAR.md` to the accepted competitive validation in `docs/decisions.md`; the rest of
+  that file stays as the dated 3 December rationale.
+- Replace "Development status: Planned" with a status
   table: implemented and evidenced on the local fork / pending (#9, #11, #21, #34, #22).
 - The fictional prototype image is removed from the README (it stays in `docs/assets/`); real
   local-fork screenshots take its place, labelled.
@@ -118,12 +121,26 @@ Each ends with at least one commit of its own, prefixed `#17.N:`.
 - Public deployment details, video link and npm instructions are added by later, separate commits
   once #9/#11, #21 and #34 establish them.
 
-## Questions for the builder
+## Builder decisions and amendments (5 December 2026, review of `0b288fb`)
 
-1. **Prototype image:** remove the fictional illustrative prototype from the README in favour of real
-   local-fork screenshots (recommended), or keep it with its "fictional" label?
-2. **MCP install:** `bursar-mcp` is not published (#34 open). The quickstart uses the local
-   `mcp/` package only (recommended), with npx added if #34 lands?
-3. **`docs/WHY-BURSAR.md`** still calls UniClaw "a relevant prior submission to investigate". Leave
-   it as a dated record (recommended), or add a one-line pointer to the accepted competitive
-   validation?
+1. **Prototype image:** removed from the README, replaced by real local-fork screenshots from
+   `app/e2e/screenshots/`, clearly labelled. The illustration stays in `docs/assets/`.
+2. **MCP install:** the local `mcp/` package only. No `npx` until #34 is published and tested; #34
+   does not delay submission.
+3. **`docs/WHY-BURSAR.md`:** kept as dated rationale with a one-line dated pointer to the accepted
+   competitive validation (17.2).
+4. **Definition of done:** permission drift ticked in the Notion Execution plan, referencing PR #48
+   and `app/src/recorded/drift.json`, labelled level C (recorded local fork). Closing issue #15 stays
+   with the builder.
+
+- **F1 Versions and network needs:** the README states Node.js 20.19+, Foundry 1.5.1 and the tool
+  versions actually used in the 17.1 run, and separates commands that run offline from those that
+  need Base RPC access (`BASE_RPC_URL`).
+- **F2 Evidence and secrets:** no committed evidence file is changed by the 17.1 run; the agent run
+  writes to scratch storage (`BURSAR_AGENT_OUT` outside the repository); `git status` is clean of
+  evidence changes afterwards. The test log contains no credentials or private RPC URLs (redacted).
+- **F3 AI-use disclosure:** distinguishes pre-kickoff planning and branding from post-kickoff
+  implementation; the open disclosure and eligibility checkboxes in `AI-USE.md` are flagged for the
+  builder's confirmation; no claim of organizer approval.
+
+PR #51 merged; `main` is incorporated by merge, without rebase.
