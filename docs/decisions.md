@@ -389,3 +389,20 @@ establishes basic connectivity only; historical RPC compatibility stays outstand
 public demonstration is registered and inspected (#9). Next: the #12 spec, built on the typed
 verification rule and evidence schema. #9 and competitive validation remain outstanding; no mainnet
 broadcast is authorized.
+
+## 5 December 2026: #12 specification conditionally approved
+
+- **Decision (builder, external review made with ChatGPT, sent in the Claude Code session after
+  15:49 Netherlands time):** level C (recorded local-fork evidence) now; level B only after #9 and
+  successful live compatibility checks. Control calldata from the existing Solidity builders and
+  classification from the existing Solidity classifier; no second encoder or classification engine.
+  A recorded result may show "verified within scope" only when the existing rule passes, with "At the
+  recorded local-fork block only" on the verification card itself. `task/12-execution-evidence` may be
+  pushed.
+- **Amendments F1 to F5** (four outcomes only; one recording run for configuration and execution;
+  same read-only starting state, simulated-from-agent distinguished from signed; differential
+  attribution and the allowance-key check; reproducible records rendered, not re-derived) are in
+  `docs/specs/12-execution-evidence.md`.
+- **Unchanged:** the VPS hosting change is accepted; public deployment acceptance stays outstanding
+  under #11. After #42 merges, #43 then #12 are reconciled with main by merge, without rebase. #9 and
+  competitive validation remain outstanding; no private key and no mainnet broadcast are authorized.
