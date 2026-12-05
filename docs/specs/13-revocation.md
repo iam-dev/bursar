@@ -127,6 +127,12 @@ general role management, no wallet connection, no automated repair.
 `FEEDBACK.md`: no subtask. Revocation is a Roles-only finding and does not change the Uniswap
 integration (CLAUDE.md scope rule for `FEEDBACK.md`).
 
+## Result
+
+| # | Commit | Evidence |
+| --- | --- | --- |
+| 13.1 | see `git log --grep '#13.1'` | `test/Revocation.t.sol`, 3 tests pass at the pinned fork block 65,890,000. **Observed (F2):** after `assignRoles(agent, [roleKey], [false])` the byte-identical swap reverts with `NoMembership()` (`0xfd8e9f28`, no arguments); the agent remains an enabled module of Roles, so this is not `NotAuthorized`. F3: Safe `ExecutionSuccess`, no `ExecutionFailure`, `AssignRoles(agent, [roleKey], [false])`, membership word 1 before and 0 after. F4: scope word, condition bytes, allowance record, Permit2 and ERC-20 approvals and Safe balances equal before and after |
+
 ## Wording
 
 "Revoked" names the owner action and its observed effect only. Not "removed all permissions" (the
