@@ -5,6 +5,7 @@ import { ResultCard } from "./components/ResultCard.js";
 import { type ScreenModel, buildModel } from "./model.js";
 import type { Runner } from "./outcome.js";
 import { Controls } from "./components/Controls.js";
+import { Revocation } from "./components/Revocation.js";
 import { EXAMPLE, RECORDED, type RecordedInspection } from "./recorded.js";
 
 type View =
@@ -145,6 +146,7 @@ export function App({ runner, liveLabel }: { runner?: Runner; liveLabel?: string
               <ResultCard index="02" title="Execution evidence" card={model.execution} testId="card-execution" />
               <ResultCard index="03" title="Role verification" card={model.overall} testId="card-overall" />
             </div>
+            {model.revocation && <Revocation v={model.revocation} />}
             {model.controls && <Controls controls={model.controls} />}
             <Evidence r={model.result} />
           </>

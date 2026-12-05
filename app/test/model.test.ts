@@ -165,3 +165,40 @@ describe("execution evidence that does not support verification", () => {
     for (const id of ["above-budget", "periodic", "unregistered"]) expect(model(id).overall.label).toBe("Not verified");
   });
 });
+
+// #13 (spec 13, F1 to F5): one fixture before and after the owner removed the agent's membership.
+describe("revocation", () => {
+  const r = () => rec("revocation");
+  it("AFTER is the current verdict: mismatch, not verified, the same swap rejected with NoMembership", () => {
+    const m = model("revocation");
+    expect(m.configuration.tone).toBe("mismatch");
+    expect(m.result.reasons.map((x) => x.code)).toEqual(["agent-not-member"]);
+    expect(m.overall.label).toBe("Not verified");
+    expect(m.controls).toBeNull();
+    expect(m.execution).toMatchObject({ tone: "match", label: "Previously authorized swap rejected" });
+    expect(m.execution.lines.join(" ")).toContain("not evidence for a verified role");
+    expect(m.revocation!.after.swap!.result).toEqual({ control: "revoked-swap", outcome: "expected rejection", reasonEstablished: true });
+    expect(m.revocation!.after.swap!.record.decoded.error).toBe("NoMembership");
+    expect(m.revocation!.statement).toBe("Agent membership revoked. The underlying permission configuration remains stored.");
+  });
+  it("BEFORE was verified at its own block, and that verification does not carry over (F5)", () => {
+    const v = model("revocation").revocation!;
+    expect(v.before.overall.label).toBe("Verified within scope");
+    expect(v.before.swap?.outcome).toBe("authorized action succeeded");
+    expect(Number(v.after.block.replace(/,/g, ""))).toBeGreaterThan(Number(v.before.block.replace(/,/g, "")));
+    expect(v.invalidated).toContain("execution evidence is about a different blockHash");
+  });
+  it("the BEFORE controls, given directly for the AFTER state, never verify it", () => {
+    const m = buildModel(r().result, { ...r(), revocation: undefined }, r().revocation!.before.execution);
+    expect(m.overall.label).toBe("Not verified");
+    expect(m.overall.verification.missing).toContain("execution evidence is about a different blockHash");
+  });
+  it("a revoked swap that executed is shown as unexpected success and the role stays not verified", () => {
+    const x = structuredClone(r());
+    x.revocation!.after.records[0]!.outcome = "unexpected success";
+    const m = buildModel(x.result, x);
+    expect(m.execution.tone).toBe("mismatch");
+    expect(m.revocation!.after.asExpected).toBe(false);
+    expect(m.overall.label).toBe("Not verified");
+  });
+});

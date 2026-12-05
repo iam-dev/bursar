@@ -8,6 +8,7 @@ import aboveBudget from "./recorded/above-budget.json";
 import afterSwap from "./recorded/after-swap.json";
 import demo from "./recorded/demo.json";
 import periodic from "./recorded/periodic.json";
+import revocation from "./recorded/revocation.json";
 import unregistered from "./recorded/unregistered.json";
 
 export interface RecordedInspection {
@@ -29,7 +30,7 @@ export interface RecordedInspection {
   revocation?: RecordedRevocation;
 }
 
-export const RECORDED: readonly RecordedInspection[] = [demo, afterSwap, aboveBudget, periodic, unregistered] as unknown as RecordedInspection[];
+export const RECORDED: readonly RecordedInspection[] = [demo, afterSwap, revocation, aboveBudget, periodic, unregistered] as unknown as RecordedInspection[];
 
 export const EXAMPLE = RECORDED[0]!;
 
