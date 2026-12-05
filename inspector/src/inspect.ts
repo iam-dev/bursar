@@ -397,7 +397,7 @@ async function roleChecks(f: Findings, reader: PinnedReader, reg: Registration, 
 
   await f.run("grants", "This role's grants: router scoped, execute with the preset's conditions only", async (fail) => {
     const targets = [...(role?.targets ?? new Map())].filter(([, t]) => t.clearance !== 0);
-    if (targets.length === 0) return fail("no-grant", "mismatch", "the role has no target in effect");
+    if (targets.length === 0) fail("no-grant", "mismatch", "the role has no target in effect");
     for (const [t, v] of targets) {
       if (!eq(t, router)) fail("extra-target", "mismatch", `target ${t} is in effect for the role (${v.clearance === 1 ? "all functions" : "scoped"})`);
       else if (v.clearance !== L.preset.targetClearance) fail("target-not-scoped", "mismatch", "the router is allowed for every function, not scoped");
