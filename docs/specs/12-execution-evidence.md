@@ -151,5 +151,12 @@ then #12 is reconciled with its final dependencies the same way. No rebase or hi
 part of each case's recorded file (`RecordedInspection.execution`). App tests: 71 passed; browser
 tests: 6 passed.
 
+**Builder review of `7a25cce` (5 December):** level C accepted in principle; the recorded-only
+designation, the simplification and the regenerated #12 records accepted. Correction `c53685e`: a record is
+mapped to recorded level C evidence only if its source is `local-fork`; any other source is
+inconclusive and prevents verification (regression test in `app/test/model.test.ts`; app tests: 72
+passed). Skipped optimizations in #42, #43 and #44 are deferred; the historical #5 records are kept.
+12.6 (level B) stays open, conditional on #9.
+
 Not shown as evidence: the #6 signed records (other fixture and block; corroborating only). Live
 reads show no execution tests; level B waits for #9.
