@@ -9,6 +9,8 @@ export default defineConfig({
   resolve: { dedupe: ["viem"] },
   test: {
     include: ["test/**/*.test.ts"],
+    // The agent run writes the committed transcript; it runs only through `npm run agent`.
+    exclude: ["test/agent/**", "**/node_modules/**"],
     globalSetup: fork ? ["../inspector/test/global-setup.ts"] : [],
     environment: "node",
     testTimeout: 300_000,

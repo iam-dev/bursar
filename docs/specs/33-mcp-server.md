@@ -251,8 +251,12 @@ Implemented on `task/33-mcp-server` (commits `3445a98` 33.1, `5478457` 33.2, `26
 `f0eabcf` 33.4, `bfc4687` 14.1, `f2a9744` 14.2). Everything below is local-fork evidence; nothing
 was sent to public Base.
 
-**Tests, from commit `f2a9744` (CI step added in 33.5, no code change):**
-- `cd mcp && npx vitest run`: 50/50, on a fresh local anvil fork at the pinned block 65,890,000.
+**Tests:**
+- `cd mcp && npx vitest run`: 49/49, from `56ae91f` plus the test-config fix in the next commit, on a
+  fresh local anvil fork at the pinned block 65,890,000. (An earlier run from `f2a9744` was 50/50
+  because the default suite also matched the agent run. That run overwrote the transcript, and the
+  overwritten file was committed in `56ae91f`. The next commit restores the `bfc4687` transcript and
+  keeps the agent run in `npm run agent` only.)
   This covers the stdio client and the two tools (M1); recorded, unsupported and wording (M4 to
   M6); the three-results separation (M7); the verdict mapping and action hash; the decision rule
   (G6); live `bursar_inspect` (M2); and live `bursar_test_action` (M3).
