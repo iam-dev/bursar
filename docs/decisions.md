@@ -305,3 +305,29 @@ demonstration. Deployment fingerprints are established from the final merged rev
 - **Branch:** `task/10-inspector`, started from `main` without the #9 draft spec.
 - #9 stays deferred and outstanding. No public broadcast is authorized. No interface, allowance
   calculator, arbitrary Safe support or unrelated refactoring.
+
+## 5 December 2026: PR #42 (#10 inspector) conditionally approved; three corrections
+
+The builder forwarded a ChatGPT review of PR #42 at `36320ba`: conditional approval of the
+inspector, with three corrections before merge (made as #10.7): other roles' stored condition
+bytes (unknown unless the tree is the preset's and its stored bytes equal the literal; the agent's
+membership read from storage for every discovered role); stored versus effective allowance
+(effective only for the one-off form, otherwise unknown; no periodic calculation); complete 32-byte
+storage words only. Fork-based #10 evidence is accepted in principle; public-chain acceptance stays
+open until #9 is deployed and inspected. After the corrections and green CI, #10 stops growing and
+#11 (interface) is next. The cherry-picked commit message and the corrected times stay as they are.
+
+Carried forward:
+
+- **#9 public acceptance (before registering the mainnet demonstration):** two independent RPC
+  providers; both report Base and agree on the inspected block's number and hash; identical Roles
+  histories; block-hash-pinned historical reads supported; registry entry from the approved
+  deployment; public-chain inspection evidence recorded separately from fork evidence. The current
+  code compares two histories but does not yet check that the second provider is distinct or on
+  the same block hash.
+- **#13 revocation:** revoking a target does not delete its stored function scopes; they take
+  effect again if the target is scoped again (`target-revoked` and `rescoped` fixtures). Revoking
+  effective authority and deleting stored configuration are different things.
+- Non-blocking, not done now: the Permit2 nonce in the operational state; the interface must take
+  each check's status and the reasons as authoritative, not its detail text.
+

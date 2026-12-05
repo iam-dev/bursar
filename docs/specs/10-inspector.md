@@ -191,6 +191,7 @@ the node (chain ID alone cannot tell a fork from Base). Wording follows CLAUDE.m
 | 10.4 | Classification, output, CLI | schema v1; `node inspector/dist/cli.js` prints the summary and writes the JSON | `npm test`; CLI on the fork |
 | 10.5 | Regression tests | the cases below | `npm test` |
 | 10.6 | Result and mirroring | result section mapping the done-when and each criterion to tests; `AI-USE.md`; checklists; CI runs the inspector tests; pull request. No `FEEDBACK.md` change (Roles and Safe only) | full suite and `npm test` |
+| 10.7 | Corrections from the review of PR #42 (5 December) | (1) another role's condition tree is established only when it is the preset's tree, with its stored bytes compared with the literal; any other tree gives unknown; the agent's membership is read from storage for every discovered role; (2) the stored allowance record (balance, refill, max refill, period, timestamp) is reported, and the effective allowance only for the one-off form, otherwise unknown; (3) a storage answer must be a complete 32-byte word, never padded; a test for each | `npm test` on a fresh fork; CI |
 
 ### Regression cases (10.5)
 
@@ -265,6 +266,13 @@ the 10.6 commit, which no test asserts), about 106 seconds, most of it fixture d
 - `RevokeTarget` leaves the function scope in storage, as the pinned source says: the
   "target revoked" fixture shows the scope stored but not in effect (mismatch, with a
   dormant-scope warning), and "re-scoped" matches again.
+
+**10.7 corrections (review of PR #42, 5 December):** see the 10.7 row. Output schema v1 changed
+before merge: `remainingAllowanceWei` and `allowanceTimestamp` became `storedAllowance` (the record)
+and `effectiveAllowanceWei` (null when not established). The CLI now prints the limitations too.
+Run: `npm test` 43 passed in 3 files on a fresh fork (new: other role with another tree, truncated
+storage word, the agent's membership of another role missing from the events; periodic case now
+asserts the stored record and an unknown effective allowance).
 
 **Not done here:** execution evidence (#12), the interface (#11), the mainnet registration and a
 second-provider run (#9), FEEDBACK.md (no Uniswap-specific finding; Roles and Safe only).

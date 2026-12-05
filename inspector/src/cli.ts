@@ -33,11 +33,20 @@ export function summary(r: InspectionResult): string {
   lines.push(
     "",
     "Operational state (may change within the supported bounds):",
-    `  remaining allowance ${o.remainingAllowanceWei ?? "-"} wei; WETH approval to Permit2 ${o.erc20ApprovalWei ?? "-"}; Permit2 to router ${o.permit2ApprovalWei ?? "-"} (expires ${o.permit2Expiration ?? "-"}${o.permit2Expired ? ", EXPIRED" : ""})`,
+    `  allowance: stored balance ${o.storedAllowance?.balanceWei ?? "-"} wei (refill ${o.storedAllowance?.refillWei ?? "-"}, period ${o.storedAllowance?.period ?? "-"}, timestamp ${o.storedAllowance?.timestamp ?? "-"}); effective ${o.effectiveAllowanceWei ?? "unknown"}`,
+    `  WETH approval to Permit2 ${o.erc20ApprovalWei ?? "-"}; Permit2 to router ${o.permit2ApprovalWei ?? "-"} (expires ${o.permit2Expiration ?? "-"}${o.permit2Expired ? ", EXPIRED" : ""})`,
     `  Safe WETH ${o.safeWethWei ?? "-"} wei, USDC ${o.safeUsdcUnits ?? "-"} units`,
   );
   if (r.otherRoles.length) lines.push("", "Outside the verified scope (other roles):", ...r.otherRoles.map((x) => `  ${x.roleKey}: members ${x.members.join(", ") || "none"}`));
-  lines.push("", "Not covered:", ...r.scopeOfClaim.excluded.map((x) => `  - ${x}`), "Assumptions:", ...r.scopeOfClaim.assumptions.map((x) => `  - ${x}`));
+  lines.push(
+    "",
+    "Not covered:",
+    ...r.scopeOfClaim.excluded.map((x) => `  - ${x}`),
+    "Assumptions:",
+    ...r.scopeOfClaim.assumptions.map((x) => `  - ${x}`),
+    "Limitations:",
+    ...r.scopeOfClaim.limitations.map((x) => `  - ${x}`),
+  );
   return lines.join("\n");
 }
 

@@ -107,6 +107,7 @@ contract InspectorFixtures is Script {
         _extraFunction();
         _executeWildcard();
         _otherRoleUsesAllowanceKey();
+        _otherRoleOtherTree();
         _contractAgent();
         _unwrapper();
         _erc20AboveBudget();
@@ -345,6 +346,25 @@ contract InspectorFixtures is Script {
         (bytes32[] memory k, bool[] memory m) = _one(OTHER_ROLE);
         _roles(abi.encodeCall(IRoles.assignRoles, (DEV_OTHER, k, m)));
         _record("other-role-uses-allowance-key", DEV_AGENT);
+    }
+
+    /// Another role, held by another address, with a tree that is not the preset's (another
+    /// allowance key and floor). Its stored form cannot be tied to its events without decoding it.
+    function _otherRoleOtherTree() internal {
+        _demoBase();
+        U.Params memory p = U.demoParams();
+        p.roleKey = OTHER_ROLE;
+        p.allowanceKey = keccak256("bursar.inspector.other-allowance");
+        p.floorX36 += 1;
+        _roles(abi.encodeCall(IRoles.scopeTarget, (OTHER_ROLE, U.ROUTER)));
+        _roles(
+            abi.encodeCall(
+                IRoles.scopeFunction, (OTHER_ROLE, U.ROUTER, U.EXECUTE_SELECTOR, U.conditions(p), ExecutionOptions.None)
+            )
+        );
+        (bytes32[] memory k, bool[] memory m) = _one(OTHER_ROLE);
+        _roles(abi.encodeCall(IRoles.assignRoles, (DEV_OTHER, k, m)));
+        _record("other-role-other-tree", DEV_AGENT);
     }
 
     function _contractAgent() internal {

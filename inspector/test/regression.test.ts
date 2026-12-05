@@ -50,7 +50,8 @@ describe("matches preset", () => {
   it("demo after a 0.01 WETH swap by the agent: remaining 0.04 WETH", async () => {
     const r = await run("after-swap");
     expectOnly(r, "matches preset", []);
-    expect(r.operationalState.remainingAllowanceWei).toBe("40000000000000000");
+    expect(r.operationalState.effectiveAllowanceWei).toBe("40000000000000000");
+    expect(r.operationalState.storedAllowance).toMatchObject({ balanceWei: "40000000000000000", refillWei: "0", period: "0" });
     expect(r.operationalState.safeWethWei).toBe("40000000000000000");
     expect(BigInt(r.operationalState.safeUsdcUnits!)).toBeGreaterThan(0n);
   });
@@ -116,7 +117,19 @@ describe("unknown", () => {
     expect(r.checks).toHaveLength(1);
   });
 
-  it("periodic refill", async () => expectOnly(await run("periodic-refill"), "unknown", ["periodic-allowance", "allowance-max-refill"]));
+  it("periodic refill: stored record shown, effective allowance unknown", async () => {
+    const r = await run("periodic-refill");
+    expectOnly(r, "unknown", ["periodic-allowance", "allowance-max-refill"]);
+    expect(r.operationalState.effectiveAllowanceWei).toBeNull();
+    expect(r.operationalState.storedAllowance).toMatchObject({ balanceWei: "50000000000000000", refillWei: "10000000000000000", period: "86400" });
+    expect(r.warnings.map((w) => w.code)).toContain("effective-allowance-unknown");
+  });
+
+  it("another role with a tree other than the preset's: unknown", async () => {
+    const r = await run("other-role-other-tree");
+    expectOnly(r, "unknown", ["other-role-conditions-unverified"]);
+    expect(r.otherRoles).toHaveLength(1);
+  });
   it("contract agent", async () => expectOnly(await run("contract-agent"), "unknown", ["contract-agent"]));
   it("unwrapper set", async () => expectOnly(await run("unwrapper"), "unknown", ["unwrapper-set"]));
 
@@ -182,6 +195,23 @@ describe("unknown: missing, malformed or inconsistent evidence", () => {
     expect(r.result).toBe("unknown");
     expect(codes(r)).toContain("rpc-error");
     expect(r.reasons.every((x) => x.severity === "unknown")).toBe(true);
+  });
+
+  it("truncated storage word: unknown, never padded", async () => {
+    const r = await run("demo", {
+      rpc: withFault(rpc, async (m, _p, call, n) => (m === "eth_getStorageAt" && n === 1 ? "0x01" : call())),
+    });
+    expect(r.result).toBe("unknown");
+    expect(codes(r)).toContain("malformed-response");
+  });
+
+  it("agent's membership of another role missing from the events: storage disagrees", async () => {
+    const assign = L.events.AssignRoles!.topic.toLowerCase();
+    const r = await run("wrong-role-key", {
+      rpc: logsFault((l) => l.filter((x) => (x.topics as Hex[])[0]?.toLowerCase() !== assign)),
+    });
+    expect(r.result).toBe("unknown");
+    expect(r.reasons.some((x) => x.code === "replay-storage-disagree" && x.message.includes("membership"))).toBe(true);
   });
 
   it("malformed response", async () => {

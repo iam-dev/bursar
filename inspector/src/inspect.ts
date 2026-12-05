@@ -100,8 +100,8 @@ async function modulesOf(reader: PinnedReader, at: Address, abi: typeof rolesRea
 
 function emptyOperationalState(): OperationalState {
   return {
-    remainingAllowanceWei: null,
-    allowanceTimestamp: null,
+    storedAllowance: null,
+    effectiveAllowanceWei: null,
     erc20ApprovalWei: null,
     permit2ApprovalWei: null,
     permit2Expiration: null,
@@ -138,7 +138,8 @@ function scopeOfClaim(reg: Registration | undefined) {
       "Configuration evidence only: a match does not show that a swap succeeds or that restricted calls are rejected.",
       "A lower remaining allowance is not evidence of how much was spent: the owner may have reset it.",
       "Storage reads cannot reveal mapping keys that no event names.",
-      "Other roles' condition trees are read from their events; their stored form is checked for node count and options only.",
+      "Another role's condition tree is established only when it is the preset's tree (stored bytes compared with the literal); any other tree makes the result unknown.",
+      "The effective allowance is one constraint among several: Safe funds, both approvals, the Permit2 expiry and the swap's conditions also limit what the agent can execute.",
       "ERC-20 approvals, Permit2 allowances and the Safe's funds belong to the Safe and are shared by every role and the owner; they are not held per role.",
     ],
   };
@@ -326,7 +327,9 @@ async function crossCheck(f: Findings, reader: PinnedReader, R: Address, reg: Re
       const base = roleBase(rk);
       const r = st.roles.get(rk);
       const members = new Map(r?.members ?? []);
-      if (rk === reg.roleKey.toLowerCase() && !members.has(reg.agent)) members.set(reg.agent, false);
+      // The registered agent's membership is read from storage for every discovered role, even
+      // where no event names it.
+      if (!members.has(reg.agent)) members.set(reg.agent, false);
       for (const [m, v] of members) {
         const w = hexToBigInt(await reader.storage(R, mappingSlot(m, "address", base + BigInt(off.members))));
         if (w !== (v ? 1n : 0n)) fail("replay-storage-disagree", "unknown", `membership of ${m} in ${rk}: events say ${v}, storage says ${w}`);
@@ -471,6 +474,17 @@ async function roleChecks(f: Findings, reader: PinnedReader, reg: Registration, 
         const uses = treeUsesAllowance(s.conditions, reg.allowanceKey);
         if (uses === "undecodable") fail("other-role-undecodable", "unknown", `a tree of role ${k} cannot be checked for the allowance key`);
         else if (uses) fail("shared-allowance-key", "mismatch", `role ${k} spends the preset's allowance key (${s.target} ${s.selector})`);
+        // The tree above comes from events. Its stored form can be established only when it is the
+        // preset's tree (stored bytes depend on the tree alone, so they must equal the literal).
+        // Any other tree is not decoded: its storage cannot be tied to its events, so unknown.
+        if (conditionsHash(s.conditions) !== L.preset.conditionsHash.toLowerCase()) {
+          fail("other-role-conditions-unverified", "unknown", `role ${k} has a condition tree for ${s.target} ${s.selector} other than the preset's; its stored form is not checked, so its permissions are not established`);
+          continue;
+        }
+        const header = hexToBigInt(await reader.storage(reg.roles, mappingSlot(scopeKey(s.target, s.selector), "bytes32", roleBase(k) + BigInt(L.roles.roleStructOffsets.scopeConfig))));
+        const pointer = getAddress(pad(toHex(header & ((1n << 160n) - 1n)), { size: 20 }));
+        if (header === 0n || !eq(await reader.code(pointer), L.preset.packedConditions))
+          fail("replay-storage-disagree", "unknown", `role ${k}: the stored condition bytes for ${s.target} ${s.selector} differ from its events`);
       }
     }
     return otherRoles.length === 0 ? "no other role" : `${otherRoles.length} other role(s), listed as outside the verified scope`;
@@ -490,10 +504,20 @@ async function roleChecks(f: Findings, reader: PinnedReader, reg: Registration, 
 async function operational(f: Findings, reader: PinnedReader, reg: Registration, op: OperationalState, block: PinnedBlock) {
   const warn = (code: string, message: string) => f.warnings.push({ code, message });
   try {
-    const [, , , balance, timestamp] = await reader.read(reg.roles, rolesReadAbi, "allowances", [reg.allowanceKey]);
-    op.remainingAllowanceWei = balance.toString();
-    op.allowanceTimestamp = timestamp.toString();
-    if (balance === 0n) warn("allowance-exhausted", "The allowance balance is zero: the swap is currently unavailable.");
+    const [refill, maxRefill, period, balance, timestamp] = await reader.read(reg.roles, rolesReadAbi, "allowances", [reg.allowanceKey]);
+    op.storedAllowance = {
+      balanceWei: balance.toString(),
+      refillWei: refill.toString(),
+      maxRefillWei: maxRefill.toString(),
+      period: period.toString(),
+      timestamp: timestamp.toString(),
+    };
+    // Effective allowance is established only for the supported one-off form (no refill, no
+    // period); for anything else it stays unknown. No periodic calculation is attempted.
+    const oneOff = refill === 0n && period === 0n;
+    op.effectiveAllowanceWei = oneOff ? balance.toString() : null;
+    if (!oneOff) warn("effective-allowance-unknown", "The allowance is periodic (unsupported): its effective amount is not established; only the stored record is shown.");
+    else if (balance === 0n) warn("allowance-exhausted", "The allowance balance is zero: the swap is currently unavailable.");
     const erc20 = await reader.read(L.contracts.weth.address, tokenReadAbi, "allowance", [reg.safe, L.contracts.permit2.address]);
     op.erc20ApprovalWei = erc20.toString();
     const [amount, expiration] = await reader.read(L.contracts.permit2.address, permit2ReadAbi, "allowance", [reg.safe, L.contracts.weth.address, L.preset.target]);

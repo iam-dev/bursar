@@ -41,7 +41,7 @@ export interface PinnedBlock {
   timestamp: bigint;
 }
 
-const WORD = /^0x[0-9a-fA-F]{1,64}$/;
+const WORD = /^0x[0-9a-fA-F]{64}$/; // a complete 32-byte word; shorter answers are malformed, never padded
 const BYTES = /^0x([0-9a-fA-F]{2})*$/;
 const HASH = /^0x[0-9a-fA-F]{64}$/;
 const QUANTITY = /^0x(0|[1-9a-fA-F][0-9a-fA-F]*)$/;
@@ -97,7 +97,7 @@ export class PinnedReader {
   async storage(address: Address, slot: Hex): Promise<Hex> {
     const r = await rpcRequest(this.rpc, "eth_getStorageAt", [address, slot, this.at()]);
     if (typeof r !== "string" || !WORD.test(r)) throw new EvidenceError("malformed-response", `storage ${address} ${slot} is not a word`, r);
-    return `0x${r.slice(2).toLowerCase().padStart(64, "0")}` as Hex;
+    return r.toLowerCase() as Hex;
   }
 
   async code(address: Address, blockHash?: Hex): Promise<Hex> {

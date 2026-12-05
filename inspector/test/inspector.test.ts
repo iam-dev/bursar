@@ -27,7 +27,8 @@ describe("demo fixture (local fork)", () => {
     expect(r.executionEvidence).toBe("not evaluated");
     expect(r.overallVerification).toBe("not established");
     expect(r.checks.every((c) => c.status === "pass")).toBe(true);
-    expect(r.operationalState.remainingAllowanceWei).toBe("50000000000000000");
+    expect(r.operationalState.effectiveAllowanceWei).toBe("50000000000000000");
+    expect(r.operationalState.storedAllowance?.balanceWei).toBe("50000000000000000");
     expect(r.warnings).toEqual([]);
   });
 });

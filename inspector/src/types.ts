@@ -27,8 +27,10 @@ export interface Warning {
 }
 
 export interface OperationalState {
-  remainingAllowanceWei: string | null;
-  allowanceTimestamp: string | null;
+  /** The allowance record as stored, read at the inspected block. */
+  storedAllowance: { balanceWei: string; refillWei: string; maxRefillWei: string; period: string; timestamp: string } | null;
+  /** Established only for the one-off form (refill 0, period 0); null (unknown) otherwise. */
+  effectiveAllowanceWei: string | null;
   erc20ApprovalWei: string | null;
   permit2ApprovalWei: string | null;
   permit2Expiration: string | null;
