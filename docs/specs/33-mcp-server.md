@@ -236,6 +236,8 @@ Each row has a focused unit test against a stubbed tool client, separate from th
 | 14.1 | Agent decision rule and its unit tests; agent over the MCP client: inspect, rejected, revise, swap, no-trade | G6 tests pass; G1 to G4 in one run | `cd mcp && npm test`; `npm run agent` |
 | 14.2 | Transcript committed; second run without manual fixes | G5; two runs pass | `npm run agent` twice |
 | 33.5 | Result, AI-USE.md, CI, pull request | CI green | GitHub checks |
+| 33.6 | PR #49 review F1: only Roles authorization errors with valid arguments are `rejected` | focused tests pass; classifier unchanged | `cd mcp && npm test`; `forge test` |
+| 14.3 | PR #49 review F2: the agent checks action hash, role context, source, chain and block before sending; block rechecked in `execute()`; Roles module in the registration check | focused tests pass; one corrected run recorded | `cd mcp && npm test`; `npm run agent` |
 
 `FEEDBACK.md`: no change expected (no change to the Uniswap integration). If the agent's swap or the
 decoding surfaces a Uniswap-specific finding, a short entry is proposed to the builder instead.
@@ -299,3 +301,42 @@ Not claimed:
 - public deployment (#9);
 - an LLM agent (builder decision: deterministic);
 - any wallet-wide assurance.
+
+## PR #49 review (builder, 5 Dec, at `f490fcf`)
+
+Conditional approval. Accepted: the demonstration in principle, the `buildAction()` reuse, the reuse
+of the swap builder, the optional minimum output, the separation of historical and live evidence, no
+silent fallback, the restored transcript, the agent run kept out of the default suite, and no
+`FEEDBACK.md` change. The low-severity development-dependency finding is documented and deferred.
+Two required corrections:
+
+- **F1**: `mapVerdict` treated any decoded outer Roles-layer error as `rejected`.
+  - **Fix:** `rejected` now needs one of these, matched on selector and name:
+    - `ConditionViolation` with two arguments and a known status other than `Ok`;
+    - `NoMembership` with no arguments;
+    - `NotAuthorized` naming an address.
+  - **Stays `inconclusive`:** `ModuleTransactionFailed`, `CalldataOutOfBounds`,
+    `FunctionSignatureTooShort`, `MalformedMultiEntrypoint`, invalid arguments and wrapped errors.
+  - **Unchanged:** the Solidity classifier.
+  - Commit `e261429`, subtask 33.6.
+- **F2**: before sending, the agent recomputes the canonical hash of its own action.
+  - **Must match:** the answer's action hash; chain; `local-fork` source; Safe, agent, Roles module
+    and role; and the block number and hash, compared with the fork's current block.
+  - **Block recheck:** the expected block is passed into `execute()` and rechecked after the
+    pre-execution reads, immediately before sending.
+  - **Registration:** `forkChain()` now also compares the Roles module.
+  - **Tests:** a different hash, Safe, agent, Roles module, role, chain, source or block makes the
+    agent abstain and send nothing.
+  - Commit `d65a7e4`, subtask 14.3.
+
+**Evidence after the corrections, from commit `d65a7e4`:**
+- `cd mcp && npx vitest run`: 62/62 on a fresh local fork.
+- One agent run, recorded as
+  [`mcp/evidence/agent-transcript-d65a7e4.json`](../../mcp/evidence/agent-transcript-d65a7e4.json):
+  - rejected at 0.08 WETH (`AllowanceExceeded`), revised to 0.01 WETH;
+  - executed transaction `0x787ee579…` in local-fork block 65,890,315, with every effect check held;
+  - then no trade.
+  - The transaction hash equals the original run's: the same fork, fixtures and calldata on anvil.
+- The original transcript `mcp/evidence/agent-transcript.json` (commit `bfc4687`) is kept as
+  historical evidence.
+
