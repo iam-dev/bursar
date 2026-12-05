@@ -3,6 +3,7 @@
 import type { Address, Hex } from "viem";
 import type { InspectionResult } from "../../inspector/src/types.js";
 import type { RecordedExecution } from "./execution.js";
+import type { RecordedDrift } from "./drift.js";
 import type { RecordedRevocation } from "./revocation.js";
 import aboveBudget from "./recorded/above-budget.json";
 import afterSwap from "./recorded/after-swap.json";
@@ -28,6 +29,8 @@ export interface RecordedInspection {
   execution?: RecordedExecution;
   /** #13: the BEFORE state, the owner's revocation and what stayed; `result` is the AFTER inspection. */
   revocation?: RecordedRevocation;
+  /** #15: the BEFORE state, the owner's allowance raise and what stayed; `result` is the AFTER inspection. */
+  drift?: RecordedDrift;
 }
 
 export const RECORDED: readonly RecordedInspection[] = [demo, afterSwap, revocation, aboveBudget, periodic, unregistered] as unknown as RecordedInspection[];
