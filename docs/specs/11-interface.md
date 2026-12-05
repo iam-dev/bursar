@@ -251,6 +251,21 @@ In the builder's order of work. Each subtask ends with its own commit.
 | 11.6 | End-to-end check | Playwright: the recorded demo with the network blocked (F5); on the local fork the demo matches, and a mismatch and an unknown fixture show their states; screenshots at device scale 2 | `npx playwright test` |
 | 11.7 | Public build, CI and deployment | CI runs app typecheck, tests and build; the bundle contains no loopback URL, fixture registry or key; deployment notes for Vercel; result section; `AI-USE.md`; checklists; pull request. Accepted only after the builder tests the published URL in a fresh incognito browser (F6) | CI; the builder's incognito check |
 
+## RPC probe (11.4), 5 December, about 12:20
+
+**Escalated, not resolved.** The probe could not run from the build session: its network policy
+refuses both hosts (`403 Forbidden (agent proxy: no rule or network setting allows this host)` for
+`mainnet.base.org` and `base-rpc.publicnode.com`). That is a property of the session, not evidence
+about the endpoints. Their CORS answers, history reads and rate limits are therefore **untested**.
+
+- The live path itself works in a real browser: Playwright runs `inspect()` in Chromium against a
+  local anvil fork (`app/e2e/screen.e2e.ts`; demo, mismatch and unknown all show their states).
+- To test the candidates, the builder can run `node app/scripts/probe-rpc.mjs <deployed origin>`
+  from a normal machine (read-only: `eth_chainId`, `eth_blockNumber`, `eth_getLogs` over 2,000
+  blocks, plus a CORS preflight). The other way is to open the deployed page and inspect any
+  address: a refused endpoint shows the "could not run" state, never a result.
+- The recorded demonstration does not depend on either endpoint (F5).
+
 ## Questions for the builder
 
 Answered on 5 December; see decisions 4 to 8.

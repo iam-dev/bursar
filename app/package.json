@@ -15,7 +15,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "record": "vitest run --config record/vitest.config.ts",
-    "e2e": "playwright test --trace off"
+    "e2e": "vitest run --config e2e/vitest.config.ts"
   },
   "dependencies": {
     "react": "19.3.1",
