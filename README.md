@@ -10,95 +10,292 @@
 
 ---
 
-## Know what your agent can do with your treasury.
+## Know what your agent can do with your treasury
 
-Bursar helps treasury operators and agent developers inspect deployed financial permissions, test supported restrictions, and understand what has been verified and what remains unverified.
+An agent that trades for a treasury usually holds a role on the treasury's Safe, defined in Zodiac
+Roles. The operator then needs to know three things: what does this role actually authorize, do its
+restrictions hold when the agent tries something it should not, and what has *not* been checked?
 
-Permission systems define what an agent should be allowed to do. Bursar examines what those permissions actually authorize.
+Bursar answers those questions for one supported role. It inspects the deployed role at a stated
+block and compares it exactly with a documented preset. It runs positive and negative controls from
+the agent's address and decodes why each one succeeded or was rejected. It then reports three
+separate results, and gives "verified within scope" only when all of them hold. Anything it cannot
+establish stays **unknown** or **inconclusive**, never a pass. The same evidence is available to the
+agent itself, through two MCP tools.
 
-## Where Bursar fits
+Bursar builds on Zodiac's permission infrastructure. Safe holds the funds, Zodiac Roles enforces the
+permissions and Uniswap provides the financial action. Bursar brings configuration inspection,
+reproducible execution tests and explicit verification criteria together in one workflow.
+
+## Demonstration
+
+| What | Status |
+| --- | --- |
+| Video (2 to 4 minutes) | Pending (#21) |
+| Public interface | Pending (#11): hosting on the builder's VPS |
+| Demo Safe on public Base | Pending (#9): no public deployment yet, no public transaction |
+| Local-fork evidence | Available now, in this repository (below) |
+
+**Everything shown in this README is local-fork evidence**: an anvil fork of Base mainnet at block
+65,890,000, run locally. None of it is evidence about any public deployment.
 
 <table>
   <tr>
-    <td width="50%" valign="top"><img src="docs/assets/where-bursar-fits.svg" width="100%" alt="Where Bursar fits" /></td>
-    <td width="50%" valign="top"><img src="docs/assets/illustrative-prototype-v2.svg" width="100%" alt="Illustrative Bursar prototype: fictional inspect, test and understand results ending in not verified" /></td>
+    <td width="50%" valign="top"><img src="app/e2e/screenshots/recorded-execution.png" width="100%" alt="Bursar interface: recorded local-fork evidence for the demo Safe, configuration matches preset, six of six controls with the expected outcome, verified within scope at the recorded local-fork block only" /></td>
+    <td width="50%" valign="top"><img src="app/e2e/screenshots/recorded-drift.png" width="100%" alt="Bursar interface: the same demo Safe after the owner raised the role's allowance, permission mismatch and the earlier verification no longer applies" /></td>
   </tr>
 </table>
 
 <p align="center">
-  <em>Conceptual architecture and illustrative prototype. All example values and test outcomes are fictional.</em>
+  <em>Screenshots of the interface showing recorded local-fork evidence (level C), taken by the
+  end-to-end tests. Left: the demo Safe as configured. Right: the same Safe after the owner raised the
+  allowance.</em>
 </p>
 
-Bursar complements existing permission infrastructure rather than replacing it, combining permission inspection, targeted execution testing and understandable evidence into a focused verification workflow.
+## How it works
 
-## Inspect. Test. Understand.
-
-| Inspect | Test | Understand |
+| Layer | Role in Bursar | Version on Base |
 | --- | --- | --- |
-| What can my agent do, and how much can it spend? | Do the supported restrictions behave as intended? | What has been verified, and what remains unverified? |
-| Deployed permissions and authorized input. | Positive and negative execution controls. | Evidence, limitations and inconclusive results. |
+| [Safe](https://safe.global/) | Holds the treasury; the owner signs configuration changes | Safe 1.4.1 L2 |
+| [Zodiac Roles](https://docs.zodiac.eco/developers/roles) | Defines and enforces the agent's role onchain | Roles v2, mastercopy 2.1.1 |
+| [Uniswap](https://uniswap.org/) | The supported financial action: one Universal Router swap | Universal Router 2.1.2, Permit2 |
+| **Bursar** | Inspects the role, tests it, reports the three results | This repository |
 
-## Technology stack
+**The supported preset.** The agent may make exactly one kind of call: a single-hop Uniswap v3 swap
+of WETH for USDC in the 0.05% pool, through `execute` on the Universal Router, where the Safe pays and
+the Safe receives, the total input stays within an allowance set by the owner (0.05 WETH in the demo),
+and each swap states a price floor at or above the owner's floor. No other target, function or
+command; no ETH value; no delegatecall. Token approvals are held by the owner; the role cannot
+create or widen them. Condition tree and parameters:
+[`docs/presets/uniswap-v3-single-hop.md`](docs/presets/uniswap-v3-single-hop.md).
 
-| Technology | Purpose |
+Bursar is not the enforcement boundary. Zodiac Roles enforces the role onchain; Bursar reads and
+tests what is enforced.
+
+## Verification: three separate results
+
+| Result | Question | Outcomes |
+| --- | --- | --- |
+| 1. Configuration match | Does the role, read at a stated block, match the preset exactly? | matches preset / permission mismatch / unknown |
+| 2. Execution evidence | What happened to each control, simulated from the agent's address? | authorized action succeeded / expected rejection (reason decoded) / unexpected success / inconclusive |
+| 3. Overall role verification | Is this a verified bounded role? | verified within scope / not verified |
+
+"Verified within scope" requires all of: configuration "matches preset"; every named control with
+its expected outcome and an established reason, at the same role and block; and the scope checks
+(Safe, agent, membership, other roles) passed. A matching configuration alone, or passing tests
+alone, never produces it.
+
+The six named controls: the authorized swap, a token transfer, a changed recipient, a swap over the
+allowance, a token approval, and an unapproved token. A rejection counts only when its revert is
+decoded as the relevant Roles error; any unexplained failure is **inconclusive**.
+
+The result names the Safe, Roles module, role key, agent and block, and lists what is outside the
+verified scope: other authority paths (owners, other modules), other roles, other tokens and any
+unsupported configuration. It is never wallet-wide assurance.
+
+## Agent integration (MCP)
+
+Bursar exposes its evidence to agents through a local MCP server (stdio), with two read-only tools:
+
+| Tool | What it returns |
 | --- | --- |
-| [Safe](https://safe.global/) | Treasury and smart account |
-| [Zodiac Roles](https://www.zodiac.eco/) | Permission configuration and enforcement |
-| [Uniswap](https://uniswap.org/) | Authorized swap integration |
-| [Base](https://base.org/) | Deployment network |
-| [Foundry](https://getfoundry.sh/) | Fork testing and permission validation |
+| `bursar_inspect` | The three results for the role of one supported Safe, with block, role and evidence mode |
+| `bursar_test_action` | One exact proposed action (`to`, `value`, `data`, `operation`) simulated from the agent through the Roles module: authorized-in-simulation, rejected (decoded Roles error), inconclusive or unsupported |
 
-## Development status
+Evidence modes: `live-fork` (a loopback anvil fork at the pinned block, with a registered
+demonstration Safe), `recorded` (only an exact match with a recorded scenario, labelled as such) and
+`unsupported`. The server never signs or sends a transaction. Calling Bursar is an opt-in pre-flight
+check by the agent; Zodiac Roles still enforces.
 
-**Under active development for ETHGlobal Agentic Markets — December 3–6, 2026.**
+**Demonstrated agent run** (local fork,
+[`mcp/evidence/agent-transcript-d65a7e4.json`](mcp/evidence/agent-transcript-d65a7e4.json)). A
+deterministic, goal-driven agent (no language model) wants USDC in the Safe. It inspects its role,
+proposes a swap above its allowance, receives a decoded Roles rejection, revises the input to an
+amount inside the role, executes the permitted swap through `execTransactionWithRole`, checks the
+balances and then decides not to trade again: one trade, one no-trade decision.
 
-The planned prototype focuses on verifying one supported deployed role on Base.
+## Quickstart
 
-### Planned
+Requirements: **Node.js 20.19 or later**, **Foundry 1.5.1**, `jq`, and `git`. The recorded run in
+[`docs/spikes/17-testrun.txt`](docs/spikes/17-testrun.txt) used forge and anvil 1.5.1, Node.js 22.23.5 and npm 10.9.9.
 
-- [ ] Authorized swap — positive control
-- [ ] Unauthorized transactions — negative controls
-- [ ] Exact-match permission configuration verification
-- [ ] Decoded restriction failure reasons
-- [ ] Cumulative allowance testing
-- [ ] Supported role inspection
-- [ ] Permission drift detection
-- [ ] Role revocation demonstration
-- [ ] Working deployment and user interface
+```bash
+git clone --recurse-submodules https://github.com/iam-dev/bursar.git
+```
 
-## Built around evidence, not assumptions.
+```bash
+cd bursar
+```
 
-Bursar distinguishes between three separate findings:
+### Without network access
 
-| Evidence | Question |
+Run each block from the repository root. After dependencies are installed, these need no RPC.
+
+```bash
+forge build
+```
+
+```bash
+script/demo.sh
+```
+
+```bash
+cd app && npm ci && npx vitest run && npm run build
+```
+
+```bash
+cd mcp && npm ci && npm run test:unit
+```
+
+`script/demo.sh` prints the committed simulation records. The app tests use recorded evidence and a
+fake RPC provider.
+
+### With a Base mainnet RPC
+
+Run each block from the repository root. Fork tests read Base mainnet state at the pinned block through `BASE_RPC_URL`. Keep the URL private;
+nothing here sends a transaction to Base.
+
+```bash
+export BASE_RPC_URL=<your Base mainnet RPC URL>
+```
+
+```bash
+forge test
+```
+
+```bash
+script/simulate.sh
+```
+
+```bash
+cd inspector && npm ci && npx vitest run
+```
+
+```bash
+cd mcp && npm ci && npx vitest run && BURSAR_AGENT_OUT=/tmp/agent-transcript.json npm run agent
+```
+
+`script/simulate.sh` rewrites the committed records in `docs/spikes/05-*.json`; restore them with
+`git checkout -- docs/spikes` afterwards. The agent run starts its own local anvil fork; set
+`BURSAR_AGENT_OUT` outside the repository so the committed transcript is kept.
+
+### Run the interface and the MCP server
+
+```bash
+cd app && npm run dev
+```
+
+The page lists the recorded local-fork cases. A live inspection reads public Base RPC endpoints;
+until #9, no demonstration Safe exists there.
+
+The MCP server is the local `mcp/` package (not published to npm yet). Configure your MCP client to
+start it the way the repository's own client does
+([`mcp/src/agent/client.ts`](mcp/src/agent/client.ts)): command `mcp/node_modules/.bin/tsx`,
+argument `src/main.ts`, working directory `mcp/`. Without `BURSAR_MCP_FORK_RPC` it answers from
+recorded evidence or as unsupported.
+
+## Evidence
+
+Recorded test run (17.1): Foundry 233 tests in 30 suites, inspector 42, app 88, MCP server 62 and one agent run, all passed, plus the simulation and its self-test (tested commit `746fdd7`, code identical to `2db429f`; Base fork block 65,890,000; summary in
+[`docs/spikes/17-testrun.txt`](docs/spikes/17-testrun.txt)). CI runs the same suites on every push
+([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+
+| Claim | Evidence (local fork) |
 | --- | --- |
-| Configuration match | Does the deployed role match the supported permission preset? |
-| Execution-test evidence | Do supported actions and restrictions behave as expected? |
-| Overall role verification | Is there sufficient evidence to verify the inspected role within scope? |
+| An authorized swap by the agent succeeds | [`test/PositiveControl.t.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/test/PositiveControl.t.sol#L10-L31) |
+| Prohibited actions revert for the relevant restriction, reason decoded | [`test/NamedControls.t.sol`](test/NamedControls.t.sol), recorded controls in [`app/src/recorded/demo.json`](app/src/recorded/demo.json) |
+| The live configuration matches the preset exactly; modified ones do not | Inspector: [result rule](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/inspector/src/inspect.ts#L172-L180); recorded cases in [`app/src/recorded/`](app/src/recorded/) |
+| Sequential spending cannot exceed the allowance, including after refills and failed executions | [`test/AllowanceSequenceFuzz.t.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/test/AllowanceSequenceFuzz.t.sol#L295-L338) |
+| The agent cannot create or widen token approvals | Token-approval control above; approvals made by the owner in [`ownerCalls`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/src/presets/UniswapV3SingleHopPreset.sol#L134-L163) |
+| Changing the onchain configuration changes the result (drift) | [`test/PermissionDrift.t.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/test/PermissionDrift.t.sol#L77-L125), recorded replay [`app/src/recorded/drift.json`](app/src/recorded/drift.json) |
+| A previously authorized swap fails after revocation | [`test/Revocation.t.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/test/Revocation.t.sol#L99-L151), recorded replay [`app/src/recorded/revocation.json`](app/src/recorded/revocation.json) |
+| An agent changes its plan after a decoded rejection | [`mcp/evidence/agent-transcript-d65a7e4.json`](mcp/evidence/agent-transcript-d65a7e4.json) |
+| Overall verification only when every condition holds | [`overallVerification`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/app/src/verification.ts#L82-L103) |
 
-A matching configuration alone is not proof of execution behavior. Missing or inconclusive evidence must not produce a verified result.
+Design and investigation reports: [`docs/spikes/`](docs/spikes/); task specifications:
+[`docs/specs/`](docs/specs/).
+
+## Partner integrations
+
+Line links are pinned to commit `2db429f`.
+
+**Uniswap** (Universal Router 2.1.2 and Permit2 on Base; developer feedback in
+[`FEEDBACK.md`](FEEDBACK.md))
+
+- Router and Permit2 addresses: [`BaseAddresses.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/src/config/BaseAddresses.sol#L22-L23)
+- The condition tree on `execute`: command `V3_SWAP_EXACT_IN` only, one input, the Safe as recipient,
+  input within the allowance, minimum output above zero, the exact pair and fee tier, payer is the
+  Safe, per-hop price floor: [`UniswapV3SingleHopPreset.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/src/presets/UniswapV3SingleHopPreset.sol#L99-L117)
+- The swap calldata the agent sends: [`swapCalldata`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/src/presets/UniswapV3SingleHopPreset.sol#L84-L97)
+- Decoding of router and Permit2 errors (`V3TooLittleReceivedPerHop`, `AllowanceExpired`,
+  `InsufficientAllowance`): [`KnownErrors.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/src/sim/KnownErrors.sol#L41-L49)
+
+**Zodiac Roles** (v2, mastercopy 2.1.1)
+
+- Mastercopy pin: [`BaseAddresses.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/src/config/BaseAddresses.sol#L13)
+- Applying the preset: `setAllowance`, `scopeTarget`, `scopeFunction` and `assignRoles`:
+  [`ownerCalls`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/src/presets/UniswapV3SingleHopPreset.sol#L134-L163)
+- Decoding Roles errors (`ConditionViolation` with its status, `NoMembership`):
+  [`KnownErrors.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/src/sim/KnownErrors.sol#L24-L25); classification of each outcome:
+  [`Classifier.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/src/sim/Classifier.sol#L119-L135)
+- The agent executing through the role: [`execTransactionWithRole`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/mcp/src/agent/chain.ts#L41-L52)
+- Revocation and allowance change: [`RevokeMembership.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/src/presets/RevokeMembership.sol#L12-L17),
+  [`RaiseAllowance.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/src/presets/RaiseAllowance.sol#L14-L16)
+
+**Safe** (1.4.1 L2)
+
+- Demo Safe and Roles module deployment, module enabled by the Safe:
+  [`DeployFixture.s.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/script/DeployFixture.s.sol#L40-L45)
+- Inspector checks of the Safe's version and enabled modules (other authority paths):
+  [`inspect.ts`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/inspector/src/inspect.ts#L265-L280)
 
 ## Limitations
 
-Bursar does not certify wallet security, guarantee against trading losses or replace permission enforcement.
+- **One supported configuration.** One preset, one role, the registered demonstration Safe. Any
+  other Safe, role, module version or configuration is reported as unknown or unsupported, never
+  verified. Live simulation on arbitrary pasted Safes was dropped from this hackathon scope.
+- **Local fork only, so far.** All evidence is from a local fork of Base at block 65,890,000. Public
+  Base deployment (#9) and the public interface (#11) are pending.
+- **Calldata, not outcomes.** Roles conditions check what the agent sends, not prices or slippage.
+  The preset's per-hop price floor and the router's own checks bound the swap's parameters; Bursar
+  does not protect against trading losses.
+- **One role, not the wallet.** Safe owners, other modules and other roles are listed as outside the
+  verified scope. Bursar does not certify wallet security.
+- **Drift is detected on inspection**, not monitored continuously.
+- **Not exhaustive.** Bursar is a specialized verifier built on existing tools; originality is not
+  claimed exhaustively and commercial demand is unvalidated. Comparison with Zodiac's tooling and
+  prior work: [`docs/decisions.md`](docs/decisions.md) (5 December 2026, competitive validation).
 
-Verification is limited to the inspected role, supported restrictions and observed evidence at the inspected block.
+## AI-use disclosure
 
-Authorized input is not a maximum-loss estimate. Unsupported configurations and unexamined authority paths remain unverified.
+AI tools were used throughout; the builder made every decision on scope, direction and wording, and
+AI output was reviewed before it was kept. The full record is [`AI-USE.md`](AI-USE.md).
+
+- **Before kickoff** (November 2026 to 3 December 18:00 Netherlands time): planning, research and
+  branding only, with ChatGPT and Claude: idea validation, task list and execution plan, competitive
+  analysis, brand strategy, visual brand guide and copy. A retired logo is described on the board as
+  AI-generated; the tools behind the retired poster and the wordmark artwork are still to be
+  confirmed. No project code was written before kickoff.
+- **After kickoff:** Claude Code wrote most of the code, tests, scripts and documents in this
+  repository under the builder's review, task by task (spec first, one branch and pull request per
+  task); ChatGPT was used for reviews and some drafts (among them `docs/WHY-BURSAR.md` and its
+  illustrations), which the builder relayed. Every session is a row in the build log.
+- **Open items, for the builder to confirm:** disclosure of the pre-kickoff planning and branding
+  work to ETHGlobal, and ETHGlobal's answer on Classic track eligibility, are not yet recorded as
+  done in [`AI-USE.md`](AI-USE.md#disclosure-status). No organizer approval is claimed here.
 
 ## Documentation
 
-| Document | Description |
+| Document | Contents |
 | --- | --- |
-| [Why Bursar?](docs/WHY-BURSAR.md) | Product rationale, competitive differentiation and validation criteria |
-| [Project context](CLAUDE.md) | Engineering requirements, frozen scope and execution plan |
-| [AI-use disclosure](AI-USE.md) | Transparent record of AI assistance |
-
-## Why the name Bursar?
-
-A bursar is traditionally responsible for overseeing an institution's financial affairs.
-
-Bursar brings that same principle of oversight to autonomous agents: delegating financial decisions should not mean giving up visibility.
+| [`docs/decisions.md`](docs/decisions.md) | Every scope and design decision, with the builder's reviews |
+| [`docs/specs/`](docs/specs/) | Task specifications with subtasks and verification commands |
+| [`docs/spikes/`](docs/spikes/) | Investigation reports and recorded test runs |
+| [`docs/presets/`](docs/presets/) | The supported preset and allowance mechanics |
+| [`FEEDBACK.md`](FEEDBACK.md) | Uniswap developer feedback |
+| [`docs/WHY-BURSAR.md`](docs/WHY-BURSAR.md) | Product rationale (3 December 2026) |
+| [`AI-USE.md`](AI-USE.md) | AI-use record |
+| [`CLAUDE.md`](CLAUDE.md) | Project context, scope and engineering rules |
 
 ## License
 
