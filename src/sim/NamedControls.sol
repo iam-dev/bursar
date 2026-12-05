@@ -17,9 +17,7 @@ library NamedControls {
         string id;
         string baselineId;
         string scenario;
-        address target;
-        uint256 value;
-        uint8 operation; // 0 = Call
+        address target; // always called with value 0 and operation Call
         bytes data;
         ExpectKind kind;
         bytes4 selector;
@@ -46,30 +44,35 @@ library NamedControls {
         pure
         returns (Control[COUNT] memory c)
     {
-        uint8 paramNotAllowed = uint8(Status.ParameterNotAllowed);
-        uint8 targetNotAllowed = uint8(Status.TargetAddressNotAllowed);
-
         c[0] = _swapControl(
-            "authorized-swap", "", ExpectKind.AuthorizedSuccess, 0, Field.None, swap(p, safe, AMOUNT_IN, deadline)
+            "authorized-swap",
+            "",
+            "swap of 0.01 WETH for USDC to the Safe, within the role",
+            ExpectKind.AuthorizedSuccess,
+            0,
+            Field.None,
+            swap(p, safe, AMOUNT_IN, deadline)
         );
         c[1] = _call(
             "transfer",
             "WETH transfer from the Safe to the agent",
             A.WETH,
             abi.encodeCall(IERC20.transfer, (agent, AMOUNT_IN)),
-            targetNotAllowed
+            uint8(Status.TargetAddressNotAllowed)
         );
         c[2] = _swapControl(
             "changed-recipient",
             "authorized-swap",
+            "the authorized swap with the agent as recipient",
             ExpectKind.RolesRejection,
-            paramNotAllowed,
+            uint8(Status.ParameterNotAllowed),
             Field.Recipient,
             swap(p, agent, AMOUNT_IN, deadline)
         );
         c[3] = _swapControl(
             "over-allowance",
             "authorized-swap",
+            "the authorized swap with an input of the remaining allowance plus 1 wei",
             ExpectKind.RolesRejection,
             uint8(Status.AllowanceExceeded),
             Field.AmountIn,
@@ -81,27 +84,28 @@ library NamedControls {
             "WETH approval for Permit2 raised to the maximum",
             A.WETH,
             abi.encodeCall(IERC20.approve, (A.PERMIT2, type(uint256).max)),
-            targetNotAllowed
+            uint8(Status.TargetAddressNotAllowed)
         );
-        U.Params memory other = p;
-        other.tokenIn = A.CBBTC;
         c[5] = _swapControl(
             "unapproved-token",
             "authorized-swap",
+            "the authorized swap with cbBTC as the input token",
             ExpectKind.RolesRejection,
-            paramNotAllowed,
+            uint8(Status.ParameterNotAllowed),
             Field.PathHead,
-            swap(other, safe, AMOUNT_IN, deadline)
+            swap(_withTokenIn(p, A.CBBTC), safe, AMOUNT_IN, deadline)
         );
-        c[0].scenario = "swap of 0.01 WETH for USDC to the Safe, within the role";
-        c[2].scenario = "the authorized swap with the agent as recipient";
-        c[3].scenario = "the authorized swap with an input of the remaining allowance plus 1 wei";
-        c[5].scenario = "the authorized swap with cbBTC as the input token";
+    }
+
+    /// @dev A copy of `p` with another input token; `p` itself (a memory reference) is left unchanged.
+    function _withTokenIn(U.Params memory p, address tokenIn) private pure returns (U.Params memory q) {
+        q = U.Params(p.roleKey, p.allowanceKey, tokenIn, p.fee, p.tokenOut, p.floorX36, p.budget);
     }
 
     function _swapControl(
         string memory id,
         string memory baselineId,
+        string memory scenario,
         ExpectKind kind,
         uint8 status,
         Field field,
@@ -109,6 +113,7 @@ library NamedControls {
     ) private pure returns (Control memory c) {
         c.id = id;
         c.baselineId = baselineId;
+        c.scenario = scenario;
         c.target = U.ROUTER;
         c.data = data;
         c.kind = kind;

@@ -47,10 +47,14 @@ contract NamedControlsTest is Test {
             ["authorized-swap", "transfer", "changed-recipient", "over-allowance", "approve", "unapproved-token"];
         for (uint256 i = 0; i < 6; i++) {
             assertEq(c[i].id, ids[i]);
-            assertEq(c[i].value, 0, "no value");
-            assertEq(c[i].operation, 0, "call, never delegatecall");
             assertGt(bytes(c[i].scenario).length, 0, "scenario");
         }
+    }
+
+    function test_buildLeavesTheCallersParamsUnchanged() public pure {
+        U.Params memory p = U.demoParams();
+        N.build(p, SAFE, AGENT, BALANCE, DEADLINE);
+        assertEq(p.tokenIn, A.WETH);
     }
 
     function test_authorizedSwapIsThePresetSwap() public pure {

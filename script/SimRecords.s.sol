@@ -143,37 +143,12 @@ contract SimRecords is Script {
         N.Control[6] memory c = N.build(p, safe, agent, balance, block.timestamp + 1 hours);
         string memory out = "[";
         for (uint256 i = 0; i < N.COUNT; i++) {
-            out = string.concat(out, _named(c[i]), i + 1 == N.COUNT ? "]" : ",");
+            out = string.concat(out, _serialize(c[i], false), i + 1 == N.COUNT ? "]" : ",");
         }
         vm.writeFile(string.concat(dir, "/calls.json"), out);
         vm.serializeUint("build", "blockNumber", block.number);
         vm.serializeUint("build", "allowanceBalance", balance);
         vm.writeJson(vm.serializeUint("build", "timestamp", block.timestamp), string.concat(dir, "/build.json"));
-    }
-
-    function _named(N.Control memory c) internal returns (string memory) {
-        string memory o = string.concat("named-", c.id);
-        vm.serializeString(o, "controlId", c.id);
-        vm.serializeString(o, "baselineId", c.baselineId);
-        vm.serializeString(o, "scenario", c.scenario);
-        vm.serializeUint(o, "expectedKind", uint8(c.kind));
-        vm.serializeBytes(o, "expectedSelector", abi.encodePacked(c.selector));
-        vm.serializeUint(o, "expectedStatus", c.status);
-        vm.serializeString(o, "expected", _label(c.kind, c.selector, c.status));
-        vm.serializeBytes32(o, "expectedInfo", c.expectedInfo);
-        vm.serializeBool(o, "zeroSafeWeth", false);
-        vm.serializeUint(o, "field", uint8(c.field));
-        vm.serializeAddress(o, "target", c.target);
-        vm.serializeUint(o, "value", c.value);
-        vm.serializeUint(o, "operation", c.operation);
-        vm.serializeBytes(o, "calldata", c.data);
-        return vm.serializeBytes(
-            o,
-            "rolesCalldata",
-            abi.encodeCall(
-                IRoles.execTransactionWithRoleReturnData, (c.target, c.value, c.data, c.operation, roleKey, false)
-            )
-        );
     }
 
     function _swap(address recipient, uint256 minOut, uint256 hopFloor) internal view returns (bytes memory) {
@@ -200,24 +175,39 @@ contract SimRecords is Script {
         Field field,
         bytes memory data
     ) internal returns (string memory) {
-        string memory o = string.concat("call-", id);
-        vm.serializeString(o, "controlId", id);
-        vm.serializeString(o, "baselineId", baselineId);
-        vm.serializeString(o, "scenario", scenario);
-        vm.serializeUint(o, "expectedKind", uint8(kind));
-        vm.serializeBytes(o, "expectedSelector", abi.encodePacked(selector));
-        vm.serializeUint(o, "expectedStatus", status);
-        vm.serializeString(o, "expected", _label(kind, selector, status));
+        N.Control memory c;
+        c.id = id;
+        c.baselineId = baselineId;
+        c.scenario = scenario;
+        c.target = A.UNIVERSAL_ROUTER_2_1_2;
+        c.data = data;
+        c.kind = kind;
+        c.selector = selector;
+        c.status = status;
+        c.field = field;
+        return _serialize(c, zeroSafeWeth);
+    }
+
+    /// @dev One call as classify() reads it. Every call is made with value 0 and operation Call;
+    /// `expectedInfo` is written only when a control requires it (#12, F4).
+    function _serialize(N.Control memory c, bool zeroSafeWeth) internal returns (string memory) {
+        string memory o = string.concat("call-", c.id);
+        vm.serializeString(o, "controlId", c.id);
+        vm.serializeString(o, "baselineId", c.baselineId);
+        vm.serializeString(o, "scenario", c.scenario);
+        vm.serializeUint(o, "expectedKind", uint8(c.kind));
+        vm.serializeBytes(o, "expectedSelector", abi.encodePacked(c.selector));
+        vm.serializeUint(o, "expectedStatus", c.status);
+        vm.serializeString(o, "expected", _label(c.kind, c.selector, c.status));
+        if (c.expectedInfo != bytes32(0)) vm.serializeBytes32(o, "expectedInfo", c.expectedInfo);
         vm.serializeBool(o, "zeroSafeWeth", zeroSafeWeth);
-        vm.serializeUint(o, "field", uint8(field));
-        vm.serializeAddress(o, "target", A.UNIVERSAL_ROUTER_2_1_2);
-        vm.serializeBytes(o, "calldata", data);
+        vm.serializeUint(o, "field", uint8(c.field));
+        vm.serializeAddress(o, "target", c.target);
+        vm.serializeBytes(o, "calldata", c.data);
         return vm.serializeBytes(
             o,
             "rolesCalldata",
-            abi.encodeCall(
-                IRoles.execTransactionWithRoleReturnData, (A.UNIVERSAL_ROUTER_2_1_2, 0, data, 0, roleKey, false)
-            )
+            abi.encodeCall(IRoles.execTransactionWithRoleReturnData, (c.target, 0, c.data, 0, roleKey, false))
         );
     }
 
@@ -294,7 +284,7 @@ contract SimRecords is Script {
             positive.call = d;
             positiveId = id;
         }
-        return _record(k, id, baselineId, d, raw, v);
+        return _record(k, id, baselineId, d, raw, v, info);
     }
 
     /// @dev #12: the allowance key an AllowanceExceeded rejection must name; zero when not given
@@ -327,7 +317,8 @@ contract SimRecords is Script {
         string memory baselineId,
         CallDesc memory d,
         string memory raw,
-        Verdict memory v
+        Verdict memory v,
+        bytes32 info
     ) internal returns (string memory) {
         string memory o = string.concat("record-", id);
         vm.serializeString(o, "controlId", id);
@@ -345,9 +336,11 @@ contract SimRecords is Script {
         vm.serializeBytes32(o, "roleKey", roleKey);
         vm.serializeAddress(o, "caller", agent);
         vm.serializeAddress(o, "target", d.target);
+        vm.serializeUint(o, "value", d.value);
+        vm.serializeString(o, "operation", d.operation == 0 ? "call" : "delegatecall");
         vm.serializeBytes(o, "calldata", d.data);
         vm.serializeString(o, "expected", vm.parseJsonString(calls, _field(k, "expected")));
-        if (_expectedInfo(k) != bytes32(0)) vm.serializeBytes32(o, "expectedInfo", _expectedInfo(k));
+        if (info != bytes32(0)) vm.serializeBytes32(o, "expectedInfo", info);
         vm.serializeString(o, "rawResult", raw);
         vm.serializeString(o, "decoded", _decodedJson(id, v));
         vm.serializeString(o, "enforcementLayer", _layer(v.layer));
