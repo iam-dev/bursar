@@ -76,3 +76,19 @@ button:disabled { opacity: 0.6; cursor: progress; }
 .raw pre { max-height: 360px; overflow: auto; background: var(--mist); padding: 12px; border-radius: 6px; }
 .examples ul { margin: 6px 0 0; padding-left: 18px; }
 footer { margin-top: 36px; padding-top: 14px; border-top: 1px solid #dde4ec; color: var(--slate); font-size: 0.85rem; }
+
+/* #12 execution evidence */
+.card-qualifier { margin: 0 0 6px; font-weight: 600; color: var(--ink, #102B46); }
+.level { display: inline; }
+.controls { margin-top: 20px; }
+.controls ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.control { padding: 10px 14px; border-radius: 8px; border: 1px solid #dde4ec; border-left: 5px solid var(--slate); background: var(--paper); }
+.control.tone-match { border-left-color: var(--green); }
+.control.tone-mismatch { border-left-color: var(--red); }
+.control.tone-unknown { border-left-color: var(--amber); }
+.control-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.control.tone-match .control-outcome { color: var(--green); }
+.control.tone-mismatch .control-outcome { color: var(--red); }
+.control.tone-unknown .control-outcome { color: var(--amber); }
+.control .help { margin: 4px 0; }
+.kv dd { overflow-wrap: anywhere; }
