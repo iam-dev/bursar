@@ -1,0 +1,61 @@
+# #21 Demo video (Remotion + Three.js, builder's own voice)
+
+Issue: [#21](https://github.com/iam-dev/bursar/issues/21) (video, P0, never cut) · Branch:
+`claude/project-thread-5fm2kj` (the cloud session's assigned branch; the builder may rename it to
+`task/21-demo-video`) · Deadline: internal submission Sun 6 Dec 16:00 Amsterdam, with time left to
+record.
+
+Status: **draft, started before approval** because of the deadline (builder request in the project
+chat, 5 Dec about 23:48: "create a video presentation using threejs and remotion ... add subtitle with
+background on the word ... also write speaker scripts"). The builder reviews this spec together with
+the PR.
+
+## Goal
+
+A 2 to 4 minute demo video (target 3:30, at least 720p, never sped up), narrated by the builder in
+their own voice (no AI voiceover). Visuals are built in Remotion, with Three.js scenes through
+`@remotion/three`, and use the real app screenshots in `app/e2e/screenshots/`. Subtitles highlight
+each spoken word with a background, timed to the builder's real recording.
+
+Timeline (submission draft v0.3, section 5): problem 0:00 to 0:25 · inspect 0:25 to 1:05 · test,
+with about 15 s of the deterministic MCP agent, 1:05 to 2:10 · three findings 2:10 to 2:45 ·
+revocation and drift (recorded) 2:45 to 3:10 · architecture, limits, "Bursar. Verify before you
+delegate." 3:10 to 3:30.
+
+Accuracy rules for the video: Level C recorded local-fork evidence (Base fork block 65,890,000), not
+a public Base deployment; controls simulated from the agent's address, not signed by the agent's key;
+the agent is deterministic, no LLM; the live-* screenshots are local-fork reads in development mode
+(not used in this cut); CLAUDE.md wording rules; the closing narration is the approved text in
+`docs/decisions.md`.
+
+## Design
+
+- One source of truth for the words: `video/src/script/segments.ts`. Subtitles show the script text
+  (spelling and wording rules hold), not a raw transcript. `[[cue]]` markers tie each visual beat to a
+  spoken word.
+- Timing: until the recording exists, placeholder timing spreads each segment over its planned
+  window. After recording, `npm run sync` transcribes the voice (whisper.cpp through
+  `@remotion/install-whisper-cpp`) or imports a word-timed transcript, aligns it to the script, and
+  writes `video/src/timing/synced.json`. Scene starts and every cue then follow the voice; the video
+  length follows the recording.
+- Re-sync is one command and needs no re-transcription after a script edit (the transcript is kept in
+  `video/sync/transcript.json`).
+
+## Subtasks
+
+| # | Subtask | Done when | Verify |
+| --- | --- | --- | --- |
+| #21.1 | This spec | Committed | `git log --oneline -- docs/specs/21-demo-video.md` |
+| #21.2 | Speaker script | `segments.ts` holds six segments matching the timeline; `video/SPEAKER-SCRIPT.md` generated from it; a test fails on banned words and checks the approved closing narration verbatim | `cd video && npm test` |
+| #21.3 | Remotion + Three.js scaffold and render pipeline | `npm run still` renders a 1920×1080 frame with a WebGL scene | `cd video && npm run typecheck && npm run still` |
+| #21.4 | Word timing and karaoke subtitles | Placeholder timing for every script word; subtitle pages follow sentences; the spoken word has a background highlight | `npm test` (timing tests) and stills |
+| #21.5 | Scenes | Six scenes, each with the evidence label where recorded material is shown; screenshots only from `app/e2e/screenshots/` | stills at each scene |
+| #21.6 | Sync tool | `npm run sync` aligns a transcript (audio through whisper.cpp, or a word-timed JSON) to the script; the alignment test passes on a synthetic transcript with misheard, missing and extra words | `npm test` |
+| #21.7 | Test render, README and AI-use log | A full placeholder render at 1080p exists and has been checked; `video/README.md` explains record → sync → render; AI-USE.md row | `npm run render` |
+
+No FEEDBACK.md subtask: this task does not change the Uniswap integration.
+
+## Builder steps (not Claude's)
+
+Record the voice from `video/SPEAKER-SCRIPT.md`, run `npm run sync -- --audio <file>`, check the
+studio preview, render, and upload. Review the visuals for accuracy before submission.
