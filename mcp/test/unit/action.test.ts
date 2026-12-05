@@ -1,9 +1,12 @@
 // F1, F2: the action hash and the mapping of the classifier's verdict, field by field.
-import { decodeAbiParameters, keccak256, encodeAbiParameters } from "viem";
+import { decodeAbiParameters, encodeAbiParameters, keccak256, toFunctionSelector } from "viem";
 import { describe, expect, it } from "vitest";
-import { actionHash, mapVerdict, parseAction } from "../../src/action-tool.js";
+import { actionHash, isAuthorizationRejection, mapVerdict, parseAction } from "../../src/action-tool.js";
 
-const outer = { present: true, where: "outer revert of the Roles call", error: "ConditionViolation", status: "AllowanceExceeded" };
+const W = "outer revert of the Roles call";
+const outer = { present: true, where: W, error: "ConditionViolation", selector: "0xd0a9bf58" as const, status: "AllowanceExceeded", args: ["17", "1"] };
+const noMembership = { present: true, where: W, error: "NoMembership", selector: "0xfd8e9f28" as const, args: [] as string[] };
+const sel = (sig: string) => toFunctionSelector(sig);
 const inner = { present: true, where: "inner data returned by Roles", error: "V3TooLittleReceived" };
 
 describe("mapVerdict (F2)", () => {
@@ -24,6 +27,35 @@ describe("mapVerdict (F2)", () => {
   it("never answers allowed for an unexpected success or an expected rejection (named-control outcomes)", () => {
     expect(mapVerdict({ outcome: "unexpected success", enforcementLayer: "none", decoded: { present: false } })).toBe("inconclusive");
     expect(mapVerdict({ outcome: "expected rejection", enforcementLayer: "roles", decoded: outer })).toBe("inconclusive");
+  });
+});
+
+describe("authorization rejections only (PR #49 review F1)", () => {
+  const roles = (decoded: object) => mapVerdict({ outcome: "inconclusive", enforcementLayer: "roles", decoded: decoded as never });
+  it("rejected: ConditionViolation with a non-Ok status, NoMembership, NotAuthorized naming an address", () => {
+    expect(roles(outer)).toBe("rejected");
+    expect(roles({ ...outer, status: "ParameterNotAllowed" })).toBe("rejected");
+    expect(roles(noMembership)).toBe("rejected");
+    expect(roles({ present: true, where: W, error: "NotAuthorized", selector: sel("NotAuthorized(address)"), args: ["1234"] })).toBe("rejected");
+  });
+  it("inconclusive: Roles' other errors", () => {
+    for (const e of ["ModuleTransactionFailed()", "CalldataOutOfBounds()", "FunctionSignatureTooShort()", "MalformedMultiEntrypoint()"]) {
+      expect(roles({ present: true, where: W, error: e.replace("()", ""), selector: sel(e), args: [] }), e).toBe("inconclusive");
+    }
+  });
+  it("inconclusive: invalid arguments, an Ok status, a name that does not match the selector, or a wrapped error", () => {
+    expect(roles({ ...outer, status: "Ok" })).toBe("inconclusive");
+    expect(roles({ ...outer, status: undefined })).toBe("inconclusive");
+    expect(roles({ ...outer, args: ["17"] })).toBe("inconclusive");
+    expect(roles({ ...noMembership, args: ["1"] })).toBe("inconclusive");
+    expect(roles({ present: true, where: W, error: "NotAuthorized", selector: sel("NotAuthorized(address)"), args: [(1n << 160n).toString()] })).toBe("inconclusive");
+    expect(roles({ present: true, where: W, error: "NotAuthorized", selector: sel("NotAuthorized(address)"), args: [] })).toBe("inconclusive");
+    expect(roles({ ...noMembership, selector: sel("ModuleTransactionFailed()") })).toBe("inconclusive");
+    expect(roles({ ...noMembership, wrappedInExecutionFailed: true })).toBe("inconclusive");
+  });
+  it("the recorded NoMembership and AllowanceExceeded rejections qualify", () => {
+    expect(isAuthorizationRejection(noMembership)).toBe(true);
+    expect(isAuthorizationRejection(outer)).toBe(true);
   });
 });
 

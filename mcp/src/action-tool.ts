@@ -2,7 +2,7 @@
 // action from the agent through Roles, at the fork's current block, judged by the unchanged
 // Solidity classifier with the expectation that the action executes. Recorded: an exact match on
 // the action and the whole evidence context, block included. Everything else: unsupported.
-import { type Address, type Hex, encodeAbiParameters, getAddress, keccak256 } from "viem";
+import { type Address, type Hex, encodeAbiParameters, getAddress, keccak256, toFunctionSelector } from "viem";
 import { L } from "../../inspector/src/literals.js";
 import { findRegistration } from "../../inspector/src/registry.js";
 import { getBlock } from "../../inspector/src/rpc.js";
@@ -35,15 +35,37 @@ export function parseAction(a: TestActionArgs["action"]): Action | string {
   return { to: getAddress(a.to), value, operation: 0, data: a.data.toLowerCase() as Hex };
 }
 
+const SEL = {
+  ConditionViolation: toFunctionSelector("ConditionViolation(uint8,bytes32)"),
+  NoMembership: toFunctionSelector("NoMembership()"),
+  NotAuthorized: toFunctionSelector("NotAuthorized(address)"),
+} as const;
+
+/**
+ * PR #49 review F1: only Roles' authorization errors, with valid decoded arguments, establish a
+ * permission rejection: ConditionViolation with a known status other than Ok, NoMembership, and
+ * NotAuthorized naming an address. Roles' other errors (ModuleTransactionFailed,
+ * CalldataOutOfBounds, FunctionSignatureTooShort, MalformedMultiEntrypoint) do not.
+ */
+export function isAuthorizationRejection(d: ControlRecord["decoded"]): boolean {
+  if (!d.present || d.where !== "outer revert of the Roles call" || d.wrappedInExecutionFailed) return false;
+  const sel = d.selector?.toLowerCase();
+  const args = d.args ?? [];
+  if (d.error === "ConditionViolation" && sel === SEL.ConditionViolation) return args.length === 2 && typeof d.status === "string" && d.status !== "Ok";
+  if (d.error === "NoMembership" && sel === SEL.NoMembership) return args.length === 0;
+  if (d.error === "NotAuthorized" && sel === SEL.NotAuthorized) return args.length === 1 && /^[0-9]+$/.test(args[0]!) && BigInt(args[0]!) < 1n << 160n;
+  return false;
+}
+
 /**
  * The classifier's verdict for an action the agent intends to execute, mapped by its own fields
- * only (F2). `rejected` needs layer roles, which the classifier sets only for an outer revert with
- * one of Roles' own errors, exact argument length and a known status; everything else is
- * inconclusive. No field is attributed.
+ * only (spec F2). `rejected` needs layer roles (set by the classifier only for an outer revert with
+ * one of Roles' own errors, exact argument length and a known status) and an authorization error
+ * (review F1); everything else is inconclusive. No field is attributed.
  */
 export function mapVerdict(r: Pick<ControlRecord, "outcome" | "enforcementLayer" | "decoded">): ActionResult {
   if (r.outcome === "authorized action succeeded" && r.enforcementLayer === "none") return "authorized-in-simulation";
-  if (r.outcome === "inconclusive" && r.enforcementLayer === "roles" && r.decoded.present && r.decoded.where === "outer revert of the Roles call") return "rejected";
+  if (r.outcome === "inconclusive" && r.enforcementLayer === "roles" && isAuthorizationRejection(r.decoded)) return "rejected";
   return "inconclusive";
 }
 
@@ -136,7 +158,7 @@ export function testActionRecorded(a: TestActionArgs) {
   // A recorded named control was classified against its own expectation; it is reported by the
   // same mapping, as what happened then, never as a decision about this transaction now.
   const result: ActionResult =
-    r.outcome === "authorized action succeeded" ? "authorized-in-simulation" : r.outcome === "expected rejection" && r.enforcementLayer === "roles" ? "rejected" : "inconclusive";
+    r.outcome === "authorized action succeeded" ? "authorized-in-simulation" : r.outcome === "expected rejection" && r.enforcementLayer === "roles" && isAuthorizationRejection(r.decoded) ? "rejected" : "inconclusive";
   return {
     mode: "recorded" as const,
     network: "local-fork",
