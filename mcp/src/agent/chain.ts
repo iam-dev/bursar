@@ -21,7 +21,8 @@ export async function forkChain(url: string, f: Fixture): Promise<{ chain: Chain
   const c = await checkFork(url);
   if (!c.ok) throw new Error(`not a confirmed local fork: ${c.reason}`);
   const reg = c.fork.registry.find((r) => r.safe.toLowerCase() === f.safe.toLowerCase());
-  if (!reg || reg.agent.toLowerCase() !== f.agent.toLowerCase() || reg.roleKey !== f.roleKey) throw new Error("not a registered fixture on this fork");
+  if (!reg || reg.agent.toLowerCase() !== f.agent.toLowerCase() || reg.roles.toLowerCase() !== f.roles.toLowerCase() || reg.roleKey !== f.roleKey)
+    throw new Error("not a registered fixture on this fork");
   const rpc = c.fork.rpc;
   await rpcRequest(rpc, "anvil_impersonateAccount", [f.agent]);
 
@@ -37,8 +38,12 @@ export async function forkChain(url: string, f: Fixture): Promise<{ chain: Chain
       return { number: BigInt(b.number).toString(), hash: b.hash };
     },
     buildSwap: async (amount) => buildSwap(url, f, amount) as ActionInput,
-    execute: async (a: ActionInput, amountIn: bigint): Promise<ExecutionReport> => {
+    execute: async (a: ActionInput, amountIn: bigint, expected): Promise<ExecutionReport> => {
       const before = { weth: await balance(L.contracts.weth.address), usdc: await balance(L.contracts.usdc.address), allowance: await allowance() };
+      // Review F2: recheck the simulated block immediately before sending, after the reads.
+      const now = await chain.currentBlock();
+      if (now.number !== expected.number || now.hash.toLowerCase() !== expected.hash.toLowerCase())
+        return { ok: false, txHash: null, blockNumber: null, checks: [{ check: "fork still at the simulated block", held: false, detail: `${expected.number} ${expected.hash} -> ${now.number} ${now.hash}` }] };
       const data = encodeFunctionData({ abi: roles, functionName: "execTransactionWithRole", args: [a.to, 0n, a.data, 0, f.roleKey, true] });
       let txHash: Hex | null = null;
       type Receipt = { status: Hex; blockNumber: Hex; from: Address; to: Address } | null;

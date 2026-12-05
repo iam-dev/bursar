@@ -17,7 +17,7 @@ it("the agent consults Bursar, revises after a rejection, makes one swap and one
   const f = { ...d, roleKey: L.preset.roleKey };
   const { chain } = await forkChain(url, f);
   const startUsdc = await chain.safeUsdc();
-  const goal = { safe: d.safe, agent: d.agent, targetUsdc: startUsdc + 10_000_000n, plannedInputWei: parseEther("0.08"), revisedInputWei: parseEther("0.01") };
+  const goal = { chainId: L.chainId, safe: d.safe, agent: d.agent, roles: d.roles, roleKey: L.preset.roleKey, targetUsdc: startUsdc + 10_000_000n, plannedInputWei: parseEther("0.08"), revisedInputWei: parseEther("0.01") };
   const client = await connect({ BURSAR_MCP_FORK_RPC: url });
   try {
     const outcome = await runAgent(goal, mcpTools(client), chain);
@@ -31,7 +31,7 @@ it("the agent consults Bursar, revises after a rejection, makes one swap and one
       upstreamForkBlock: String(L.pinnedBlock),
       recordedAt: new Date().toISOString(),
       decisionMaker: "deterministic, goal-driven rule (mcp/src/agent/decide.ts); no language model",
-      goal: { safe: goal.safe, agent: goal.agent, startUsdc: startUsdc.toString(), targetUsdc: goal.targetUsdc.toString(), plannedInputWei: goal.plannedInputWei.toString(), revisedInputWei: goal.revisedInputWei.toString() },
+      goal: { chainId: goal.chainId, safe: goal.safe, agent: goal.agent, roles: goal.roles, roleKey: goal.roleKey, startUsdc: startUsdc.toString(), targetUsdc: goal.targetUsdc.toString(), plannedInputWei: goal.plannedInputWei.toString(), revisedInputWei: goal.revisedInputWei.toString() },
       outcome: { trades: outcome.trades, noTradeDecisions: outcome.noTradeDecisions, claimedSuccess: outcome.claimedSuccess },
       steps: outcome.steps,
     };

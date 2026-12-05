@@ -2,6 +2,7 @@
 // 5 Dec; spec 33, F6). It consults Bursar over MCP before acting and branches on its goal, the
 // Safe's balances and Bursar's answers. Bursar is advisory; Zodiac Roles enforces the transaction.
 import type { Hex } from "viem";
+import { actionHash } from "../action-hash.js";
 
 export interface ActionInput {
   to: Hex;
@@ -29,12 +30,16 @@ export interface Chain {
   safeUsdc(): Promise<bigint>;
   currentBlock(): Promise<{ number: string; hash: Hex }>;
   buildSwap(amountInWei: bigint): Promise<ActionInput>;
-  execute(action: ActionInput, amountInWei: bigint): Promise<ExecutionReport>;
+  /** Sends `action` only if the fork is still at `expectedBlock` after the pre-execution reads (review F2). */
+  execute(action: ActionInput, amountInWei: bigint, expectedBlock: { number: string; hash: Hex }): Promise<ExecutionReport>;
 }
 
 export interface Goal {
+  chainId: number;
   safe: Hex;
   agent: Hex;
+  roles: Hex;
+  roleKey: Hex;
   /** The Safe's USDC balance (6 decimals) the agent works towards. */
   targetUsdc: bigint;
   /** The agent's own sizing for its first plan. */
@@ -66,6 +71,26 @@ export interface Outcome {
 }
 
 const MAX_TICKS = 2;
+const same = (a: unknown, b: string) => typeof a === "string" && a.toLowerCase() === b.toLowerCase();
+
+/**
+ * PR #49 review F2: what keeps an authorized-in-simulation answer from applying to the action the
+ * agent would send, checked by the agent itself; null when the answer is about exactly this action
+ * in exactly the intended role context on the live local fork.
+ */
+export function bindingProblem(answer: Record<string, any>, action: ActionInput, goal: Goal): string | null {
+  if (answer.mode !== "live-fork") return `mode ${answer.mode}, not live-fork`;
+  if (answer.result !== "authorized-in-simulation") return `result ${answer.result}`;
+  const expected = actionHash({ to: action.to, value: BigInt(action.value), operation: action.operation, data: action.data.toLowerCase() as Hex });
+  if (!same(answer.actionHash, expected)) return "the answer's action hash is not the canonical hash of the proposed action";
+  const c = answer.context ?? {};
+  if (c.chainId !== goal.chainId) return "the answer is about another chain";
+  if (c.source !== "local-fork") return "the answer's evidence source is not local-fork";
+  for (const [k, v] of [["safe", goal.safe], ["agent", goal.agent], ["roles", goal.roles], ["roleKey", goal.roleKey]] as const)
+    if (!same(c[k], v)) return `the answer is about another ${k}`;
+  if (typeof c.blockNumber !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(String(c.blockHash))) return "the answer names no block";
+  return null;
+}
 
 export async function runAgent(goal: Goal, tools: Tools, chain: Chain): Promise<Outcome> {
   const steps: Step[] = [];
@@ -102,9 +127,15 @@ export async function runAgent(goal: Goal, tools: Tools, chain: Chain): Promise<
       steps.push({ tick, tool: { name: "bursar_test_action", request, response: answer } });
 
       if (answer.mode === "live-fork" && answer.result === "authorized-in-simulation") {
-        // F4: send only the exact action Bursar answered for, at the block it was simulated at.
+        // F4 and review F2: send only the exact action Bursar answered for, in the intended role
+        // context, at the block it was simulated at.
+        const problem = bindingProblem(answer, action, goal);
+        if (problem) {
+          decide(tick, { kind: "abstain", reason: `not sending: ${problem}` });
+          return { steps, trades, noTradeDecisions: noTrade, claimedSuccess };
+        }
         const now = await chain.currentBlock();
-        if (now.hash.toLowerCase() !== String(answer.context?.blockHash).toLowerCase()) {
+        if (now.hash.toLowerCase() !== String(answer.context.blockHash).toLowerCase() || now.number !== answer.context.blockNumber) {
           if (reasked) {
             decide(tick, { kind: "abstain", reason: "the fork moved again after the pre-flight check; not sending" });
             return { steps, trades, noTradeDecisions: noTrade, claimedSuccess };
@@ -113,7 +144,7 @@ export async function runAgent(goal: Goal, tools: Tools, chain: Chain): Promise<
           continue;
         }
         decide(tick, { kind: "execute", amountInWei: amount.toString(), actionHash: answer.actionHash, reason: "below the target, and Bursar answered authorized-in-simulation for this exact action at the current block" });
-        const exec = await chain.execute(action, amount);
+        const exec = await chain.execute(action, amount, { number: answer.context.blockNumber, hash: answer.context.blockHash });
         steps.push({ tick, observation: { execution: exec } });
         if (!exec.ok || !exec.txHash || !exec.blockNumber) {
           const failed = exec.checks.filter((c) => !c.held).map((c) => c.check);

@@ -2,7 +2,9 @@
 // action from the agent through Roles, at the fork's current block, judged by the unchanged
 // Solidity classifier with the expectation that the action executes. Recorded: an exact match on
 // the action and the whole evidence context, block included. Everything else: unsupported.
-import { type Address, type Hex, encodeAbiParameters, getAddress, keccak256, toFunctionSelector } from "viem";
+import { type Hex, getAddress, toFunctionSelector } from "viem";
+import { type Action, actionHash } from "./action-hash.js";
+export { type Action, actionHash } from "./action-hash.js";
 import { L } from "../../inspector/src/literals.js";
 import { findRegistration } from "../../inspector/src/registry.js";
 import { getBlock } from "../../inspector/src/rpc.js";
@@ -14,18 +16,6 @@ import type { Fork } from "./fork.js";
 import type { TestActionArgs } from "./server.js";
 
 export type ActionResult = "authorized-in-simulation" | "rejected" | "inconclusive";
-
-export interface Action {
-  to: Address;
-  value: bigint;
-  operation: number;
-  data: Hex;
-}
-
-/** keccak256(abi.encode(address to, uint256 value, uint8 operation, bytes data)): canonical ABI encoding (F1). */
-export function actionHash(a: Action): Hex {
-  return keccak256(encodeAbiParameters([{ type: "address" }, { type: "uint256" }, { type: "uint8" }, { type: "bytes" }], [a.to, a.value, a.operation, a.data]));
-}
 
 /** Parses the tool input; a string is the reason it is unsupported. */
 export function parseAction(a: TestActionArgs["action"]): Action | string {
