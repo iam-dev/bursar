@@ -134,3 +134,17 @@ added to update it.
 `task/12-execution-evidence` branches from `task/11-interface` (PR #43), which branches from
 `task/10-inspector` (PR #42). After #42 is merged: main is merged into #43 (no rebase), CI rerun;
 then #12 is reconciled with its final dependencies the same way. No rebase or history rewriting.
+
+## Result (level C; 12.6 not started)
+
+| # | Commit | Evidence |
+| --- | --- | --- |
+| 12.0 | `a1ac31f`, amended in the next commit | Spec approved with F1 to F5; `docs/decisions.md`; issue #12 and Notion mirrored |
+| 12.1 | `62cac2b` | `Classifier.requireInfo`; `forge test --match-contract 'ClassifierInfo\|ClassifierTest'`: 28 passed |
+| 12.2 | `1e79d9d` | `src/sim/NamedControls.sol`, `SimRecords.buildNamed()`; `forge test --match-contract NamedControls`: 6 passed (offline: targets, selectors, the classifier's own differential check, #6 path component checks). `script/simulate.sh --selftest` records unchanged |
+| 12.3 | `8fbe3d7` (recorder), `cf5a0b3` (recording) | One run at commit `8fbe3d7`: configuration and six controls for demo and after-swap at block 65,890,303, hash `0xc8e7e8fe…f273`, state unchanged; demo and after-swap: authorized swap succeeded, transfer and approve rejected by `TargetAddressNotAllowed`, changed recipient and unapproved token by `ParameterNotAllowed`, over-allowance by `AllowanceExceeded` with the preset's allowance key in `info`. `app/test/recorded.test.ts`: 10 passed, including the existing rule giving "verified within scope" |
+| 12.4 | `00b2e91` | Model, execution card, level C banner, qualifier on the verification card, controls with records behind an expand; `npm test`: 70 passed |
+| 12.5 | `82123e5` | `npm run e2e`: 6 passed; screenshots `app/e2e/screenshots/recorded-execution.png`, `recorded-control-expanded.png`; build and bundle check passed |
+
+Not shown as evidence: the #6 signed records (other fixture and block; corroborating only). Live
+reads show no execution tests; level B waits for #9.
