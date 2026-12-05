@@ -63,6 +63,7 @@ ends at 3:45, video 3:49 with placeholder timing.
 | #21.5 | Scenes | Six scenes, each with the evidence label where recorded material is shown; screenshots only from `app/e2e/screenshots/` | stills at each scene |
 | #21.6 | Sync tool | `npm run sync` aligns a transcript (audio through whisper.cpp, or a word-timed JSON) to the script; the alignment test passes on a synthetic transcript with misheard, missing and extra words | `npm test` |
 | #21.8 | Review changes (above) | Stills reviewed for each changed scene; tests pass; re-rendered | `npm test`, `npm run stills`, `npm run render` |
+| #21.9 | Click-through presentation (builder request, 6 Dec) | `npm run present` shows the same scenes; each click plays one cue's animation and stops; speaker notes per step; checked in headless Chromium | `npm run present:build` |
 | #21.7 | Test render, README and AI-use log | A full placeholder render at 1080p exists and has been checked; `video/README.md` explains record → sync → render; AI-USE.md row | `npm run render` |
 
 No FEEDBACK.md subtask: this task does not change the Uniswap integration.
