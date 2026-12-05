@@ -8,13 +8,42 @@ describe("screen with recorded evidence (no RPC)", () => {
   it("Load example shows the recorded demo: label, plain summary, three separate cards", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Load example" }));
-    expect(screen.getByTestId("recorded-banner").textContent).toContain("Recorded local-fork evidence, not a live read.");
+    expect(screen.getByTestId("level").textContent).toContain("Level C · Recorded local-fork evidence");
+    expect(screen.getByTestId("recorded-banner").textContent).toContain("Not a live inspection of a public Safe.");
     expect(screen.getByTestId("source").textContent).toBe("Recorded local-fork evidence · not a live read");
     expect(screen.getByTestId("summary").textContent).toContain("may swap WETH for USDC");
     expect(screen.getByTestId("card-configuration-label").textContent).toBe("Matches preset");
-    expect(screen.getByTestId("card-execution-label").textContent).toBe("Not evaluated");
+    expect(screen.getByTestId("card-execution-label").textContent).toBe("All required outcomes established");
+    expect(screen.getByTestId("card-overall-label").textContent).toBe("Verified within scope");
+    // The qualifier is on the verification card itself, not in a banner or an expand.
+    const q = screen.getByTestId("card-overall-qualifier");
+    expect(q.textContent).toBe("At the recorded local-fork block only");
+    expect(q.closest("details")).toBeNull();
+    expect(screen.getAllByTestId(/^control-[a-z-]+-outcome$/).map((e) => e.textContent)).toEqual([
+      "authorized action succeeded",
+      "expected rejection",
+      "expected rejection",
+      "expected rejection",
+      "expected rejection",
+      "expected rejection",
+    ]);
+  });
+  it("each control's record is behind an expand, with the decoded reason and raw result", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Load example" }));
+    const over = screen.getByTestId("control-over-allowance");
+    const details = over.querySelector("details")!;
+    expect(details.open).toBe(false);
+    expect(details.textContent).toContain("ConditionViolation(AllowanceExceeded)");
+    expect(details.textContent).toContain("Expected allowance key");
+    expect(details.textContent).toContain("Raw result");
+  });
+  it("a case without recorded execution evidence is not verified", () => {
+    render(<App />);
+    fireEvent.click(screen.getByTestId("example-above-budget"));
+    expect(screen.getByTestId("card-execution-label").textContent).toBe("Not run");
     expect(screen.getByTestId("card-overall-label").textContent).toBe("Not verified");
-    expect(within(screen.getByTestId("card-overall")).getByText("no execution-test evidence")).toBeTruthy();
+    expect(screen.queryByTestId("controls")).toBeNull();
   });
   it("mismatch and unknown cases show their own state and describe nothing as authorized", () => {
     render(<App />);

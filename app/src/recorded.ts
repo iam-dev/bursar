@@ -2,6 +2,7 @@
 // shown with their provenance and never as a live read.
 import type { Address, Hex } from "viem";
 import type { InspectionResult } from "../../inspector/src/types.js";
+import type { RecordedExecution } from "./execution.js";
 import aboveBudget from "./recorded/above-budget.json";
 import afterSwap from "./recorded/after-swap.json";
 import demo from "./recorded/demo.json";
@@ -21,8 +22,11 @@ export interface RecordedInspection {
   recordedAt: string;
   identities: { safe: Address; roles: Address; roleKey: Hex; agent: Address; owner: Address };
   result: InspectionResult;
+  /** #12: the named controls, simulated in the same recording run at the same block; absent for cases without them. */
+  execution?: RecordedExecution;
 }
 
 export const RECORDED: readonly RecordedInspection[] = [demo, afterSwap, aboveBudget, periodic, unregistered] as unknown as RecordedInspection[];
 
 export const EXAMPLE = RECORDED[0]!;
+

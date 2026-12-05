@@ -2,10 +2,11 @@ import type { InspectionResult } from "../../../inspector/src/types.js";
 
 const statusText = { pass: "passed", fail: "failed", unknown: "unknown" } as const;
 
-function Rows({ rows }: { rows: [string, string | null | undefined][] }) {
+/** Key-value rows; empty values read "unknown", or are left out with `omitEmpty`. */
+export function Rows({ rows, omitEmpty = false }: { rows: [string, string | null | undefined][]; omitEmpty?: boolean }) {
   return (
     <dl className="kv">
-      {rows.map(([k, v]) => (
+      {rows.filter(([, v]) => !omitEmpty || (v !== null && v !== undefined && v !== "")).map(([k, v]) => (
         <div key={k}>
           <dt>{k}</dt>
           <dd className="mono">{v ?? "unknown"}</dd>

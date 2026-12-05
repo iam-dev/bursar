@@ -4,6 +4,7 @@ import { Evidence } from "./components/Evidence.js";
 import { ResultCard } from "./components/ResultCard.js";
 import { type ScreenModel, buildModel } from "./model.js";
 import type { Runner } from "./outcome.js";
+import { Controls } from "./components/Controls.js";
 import { EXAMPLE, RECORDED, type RecordedInspection } from "./recorded.js";
 
 type View =
@@ -31,7 +32,7 @@ export function App({ runner, liveLabel }: { runner?: Runner; liveLabel?: string
   const showRecorded = (rec: RecordedInspection) => {
     current.current++;
     setAddress(rec.result.inspected.safe);
-    setView({ kind: "result", model: buildModel(rec.result, rec) });
+    setView({ kind: "result", model: buildModel(rec.result, rec, rec.execution ?? null) });
   };
 
   const inspect = async () => {
@@ -125,7 +126,12 @@ export function App({ runner, liveLabel }: { runner?: Runner; liveLabel?: string
           <>
             {model.source.kind === "recorded-local-fork" && (
               <p className="banner" data-testid="recorded-banner">
-                <strong>Recorded local-fork evidence, not a live read.</strong> {model.source.detail}
+                {model.level && (
+                  <strong className="level" data-testid="level">
+                    {model.level.label}.{" "}
+                  </strong>
+                )}
+                {model.level?.detail} {model.source.detail}
               </p>
             )}
             <section className={`summary ${model.summary.established ? "" : "not-established"}`} data-testid="summary">
@@ -136,9 +142,10 @@ export function App({ runner, liveLabel }: { runner?: Runner; liveLabel?: string
             </section>
             <div className="cards">
               <ResultCard index="01" title="Configuration" card={model.configuration} testId="card-configuration" />
-              <ResultCard index="02" title="Execution tests" card={model.execution} testId="card-execution" />
+              <ResultCard index="02" title="Execution evidence" card={model.execution} testId="card-execution" />
               <ResultCard index="03" title="Role verification" card={model.overall} testId="card-overall" />
             </div>
+            {model.controls && <Controls controls={model.controls} />}
             <Evidence r={model.result} />
           </>
         )}

@@ -49,6 +49,29 @@ describe("recorded demonstration", () => {
     await p.screenshot({ path: new URL("recorded-demo.png", SHOTS).pathname, fullPage: true });
     await p.close();
   });
+
+  it("#12: level C banner, execution evidence, an expanded control and the verification qualifier", async () => {
+    const p = await page({ dev: false, offline: true });
+    await p.getByRole("button", { name: "Load example" }).click();
+    expect(await p.getByTestId("level").textContent()).toContain("Level C · Recorded local-fork evidence");
+    expect(await label(p, "card-execution")).toBe("All required outcomes established");
+    expect(await label(p, "card-overall")).toBe("Verified within scope");
+    expect(await p.getByTestId("card-overall-qualifier").textContent()).toBe("At the recorded local-fork block only");
+    expect(await p.getByTestId("card-overall-qualifier").isVisible()).toBe(true);
+    const outcomes = await p.getByTestId(/^control-[a-z-]+-outcome$/).allTextContents();
+    expect(outcomes).toEqual(["authorized action succeeded", ...Array(5).fill("expected rejection")]);
+    await p.screenshot({ path: new URL("recorded-execution.png", SHOTS).pathname, fullPage: true });
+    const over = p.getByTestId("control-over-allowance");
+    await over.getByText("Record").click();
+    expect(await over.textContent()).toContain("ConditionViolation(AllowanceExceeded)");
+    await over.scrollIntoViewIfNeeded();
+    await over.screenshot({ path: new URL("recorded-control-expanded.png", SHOTS).pathname });
+    // A modified case has no execution evidence and is not verified.
+    await p.getByTestId("example-above-budget").click();
+    expect(await label(p, "card-execution")).toBe("Not run");
+    expect(await label(p, "card-overall")).toBe("Not verified");
+    await p.close();
+  });
 });
 
 describe("live reads in the browser on the local fork (development mode)", () => {
