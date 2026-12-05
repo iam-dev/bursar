@@ -6,6 +6,8 @@
 
 > Product rationale and illustrative design — 3 December 2026. Not a report of completed implementation or verified onchain results.
 
+> **Update, 5 December 2026:** this rationale is kept as written on 3 December. The competitive validation against Zodiac's tooling and UniClaw was accepted on 5 December; see [`docs/decisions.md`](decisions.md#5-december-2026-phase-1-competitive-validation-accepted-for-the-hackathon-scope).
+
 ## The problem
 
 Giving autonomous agents financial authority requires more than configuring permissions. Treasury operators need to understand what deployed permissions actually authorize, whether supported restrictions behave as intended, and what remains unverified.
