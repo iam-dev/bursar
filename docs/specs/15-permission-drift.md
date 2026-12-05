@@ -3,7 +3,13 @@
 Issue: [#15](https://github.com/iam-dev/bursar/issues/15) · Notion: "Demo: before-and-after replay and
 permission drift" · Branch: `task/15-permission-drift` · Timebox: about two hours (builder, 5 Dec 18:01).
 
-Status: **draft, awaiting the builder's approval.** No implementation before approval.
+Status: **approved by the builder on 5 Dec 2026 with amendments F1 to F3** (below). Push and 15.1 authorized.
+
+Approved "done when" (clarification of the existing classification rules, not a scope reduction):
+End-to-end demo runs twice without manual fixes, including an owner-authorized permission change
+that moves the configuration result from "matches preset" to "permission mismatch" and invalidates
+the earlier verification. The demo can be reset to its documented starting state and replayed.
+"Unknown" remains reserved for unsupported or insufficiently established configurations.
 
 ## Goal
 
@@ -28,29 +34,37 @@ transaction; #9 stays outstanding.
 - A4. Before evidence is invalidated: the before configuration result and the before controls are
   from block N; under the existing evidence-context rule (`overallVerification`, `sameContext`)
   they cannot support the after configuration, and the overall result after is "not verified".
-- A5. Only the allowance changed: the inspector checks `roles-wiring`, `agent`, `grants`,
-  `approvals` and `other-roles` have the same status and detail before and after; membership,
-  scope word and condition pointer, ERC-20 and Permit2 approvals and Safe balances are unchanged.
+- A5. (F1) The allowance balance is the only **permission-policy** change: the inspector checks
+  `roles-wiring`, `agent`, `grants`, `approvals` and `other-roles` have the same status and detail
+  before and after; membership, scope word and condition pointer, ERC-20 and Permit2 approvals and
+  the Safe's WETH balance are unchanged. Account nonces, gas (ETH) balances, block metadata and the
+  allowance record's timestamp may legitimately change and are not compared.
 - A6. Starting balances and permissions documented (below), with a repeatable reset procedure.
-- A7. Two successful end-to-end replays from a fresh fork without manual fixes, with commands and
-  outputs recorded in the Result section.
+- A7. (F2) Two successful end-to-end replays from a fresh fork without manual fixes, with commands and
+  outputs recorded in the Result section. Each replay independently validates its own transaction
+  receipt, `SetAllowance` event, block hashes (before evidence at N, after at M), identities and
+  expected outcomes (A1 to A5). Only then are the two runs' normalized results compared; hashes and
+  timestamps are ignored in that cross-run comparison only.
 
 ## Decisions
 
 - D1. **Mismatch, not unknown.** The issue's "done when" says the permission change "moves the result
   to 'unknown'". Under the inspector's classification, a readable, supported configuration that
   differs from the preset is "permission mismatch"; "unknown" is kept for unsupported or unreadable
-  configurations (the existing periodic-refill record shows that case). The builder chose the
-  allowance raise and mismatch on 5 Dec. **To confirm by the builder:** the Notion "done when" and
-  the video line "the screen moves to unknown" are reworded to "permission mismatch". Claude does
-  not change the "done when" itself.
+  configurations (the existing periodic-refill record shows that case). **Builder decision, 5 Dec:**
+  approved; the Notion "done when", the GitHub criterion and the video line are updated to the
+  wording above. Video line: "The owner doubles the role's authorized input allowance. Bursar
+  detects the permission change, reports a mismatch and invalidates the earlier verification, even
+  though the treasury's funding and token approvals haven't changed." 
 - D2. The change is one owner call, `IRoles.setAllowance(key, 0.10 ether, 0, 0, 0, 0)`, through the
   Safe with the pre-approved owner signature (same pattern as #13's `buildRevocation()`). Roles
   stores `maxRefill = 0` as `type(uint128).max`, so the allowance stays one-off; only the balance
   is above the 0.05 WETH budget.
-- D3. The ERC-20 and Permit2 approvals stay at 0.05 WETH (owner-held, unchanged). The spendable
-  amount is still capped by them; Bursar's finding is about the role's configuration, not a claim
-  that 0.10 WETH can be spent. The card says so in one line.
+- D3. (F3) The Safe's WETH balance and the ERC-20 and Permit2 approvals stay at 0.05 WETH
+  (owner-held, unchanged). The card says that the raised role allowance does not raise the input
+  currently available, which the unchanged funding and approvals constrain to at most 0.05 WETH. It
+  does not say that a 0.05 WETH swap will execute. Bursar's finding is about the role's
+  configuration.
 - D4. No controls are re-run after the change: the after result is a configuration mismatch, which
   alone means "not verified". No new control type, no drift watcher, no expiry timer (mentor idea 3
   stays "detection on refresh only").
@@ -97,7 +111,9 @@ the recording, not only stated.
 - `app/record/record.test.ts`: `DRIFT` case → `app/src/recorded/drift.json`.
 - `app/src/model.ts` + a `Drift` card in the interface: statement
   "The owner raised the role's allowance from 0.05 WETH to 0.10 WETH. The configuration no longer
-  matches the preset; the earlier verification is no longer current." Recorded local-fork label.
+  matches the preset; the earlier verification is no longer current." A second line (F3):
+  "Funding and approvals are unchanged and still constrain input to at most 0.05 WETH." Recorded
+  local-fork label.
 - Tests: `app/test/model.test.ts`, `app/test/recorded.test.ts`, one e2e test with a screenshot.
 
 ## Subtasks
