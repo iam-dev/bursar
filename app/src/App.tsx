@@ -5,6 +5,7 @@ import { ResultCard } from "./components/ResultCard.js";
 import { type ScreenModel, buildModel } from "./model.js";
 import type { Runner } from "./outcome.js";
 import { Controls } from "./components/Controls.js";
+import { Drift } from "./components/Drift.js";
 import { Revocation } from "./components/Revocation.js";
 import { EXAMPLE, RECORDED, type RecordedInspection } from "./recorded.js";
 
@@ -147,6 +148,7 @@ export function App({ runner, liveLabel }: { runner?: Runner; liveLabel?: string
               <ResultCard index="03" title="Role verification" card={model.overall} testId="card-overall" />
             </div>
             {model.revocation && <Revocation v={model.revocation} />}
+            {model.drift && <Drift v={model.drift} />}
             {model.controls && <Controls controls={model.controls} />}
             <Evidence r={model.result} />
           </>
