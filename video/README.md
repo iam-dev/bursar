@@ -89,9 +89,9 @@ npm run present:build    # static copy in out/presenter/ (serve it over http, no
 ```
 
 Next: click, →, ↓, Space, PageDown (most clickers) · Back: ←, ↑, PageUp · Home/End · N: notes ·
-F: fullscreen · S: subtitles · L: live demo on/off.
+F: fullscreen · S: subtitles · L: interactive demo on/off.
 
-**Live demo.** After the Test section, the next click shows the real Bursar app inside the
+**Interactive demo — recorded local-fork evidence.** After the Test section, the next click shows the real Bursar app inside the
 presentation, with speaker notes on what to click (the recorded local-fork cases: the demo Safe, a
 control's decoded record, revocation or drift, and the unsupported periodic refill). "Back to
 slides" or → returns to the deck; "Open in a new tab" is there if the app cannot be framed. The app
@@ -104,7 +104,10 @@ cd app && npm ci && npm run dev    # http://localhost:5173
 ```
 
 Until the demo Safe is deployed on public Base (#9), "Inspect role" on the example address reads
-public Base and finds no demo Safe; show the recorded cases. Steps are the script's visual cues (`[[cue]]` in `segments.ts`), so
+public Base and finds no demo Safe; show the recorded cases. Do not present them as a public Base
+deployment or as live execution. Opening the demo (by click or L) pauses the presentation; a step
+interrupted mid-animation is replayed from its start on the next click. Both dev servers use fixed
+ports (`strictPort`): if 5173 or 5174 is taken, they stop with an error instead of moving. Steps are the script's visual cues (`[[cue]]` in `segments.ts`), so
 the presentation and the video stay in step.
 
 ## 5. Checks
