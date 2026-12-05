@@ -14,7 +14,9 @@
     "script:md": "tsx scripts/export-script.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "stills": "tsx scripts/stills.ts"
+    "stills": "tsx scripts/stills.ts",
+    "present": "vite presenter",
+    "present:build": "vite build presenter"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "5.3.0",
@@ -23,6 +25,7 @@
     "@remotion/captions": "4.0.548",
     "@remotion/cli": "4.0.548",
     "@remotion/install-whisper-cpp": "4.0.548",
+    "@remotion/player": "4.0.548",
     "@remotion/three": "4.0.548",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -30,11 +33,13 @@
     "three": "0.187.0"
   },
   "devDependencies": {
-    "@types/node": "^22.20.7",
+    "@types/node": "22.20.7",
     "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "@types/three": "0.187.0",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
+    "vite": "8.4.1",
     "vitest": "5.1.2"
   }
 }

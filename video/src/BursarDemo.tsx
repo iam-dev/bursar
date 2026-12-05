@@ -23,7 +23,9 @@ const SCENES: Record<SceneId, React.FC> = {
 
 if (TIMING_WARNING) console.warn(TIMING_WARNING);
 
-export const BursarDemo: React.FC = () => (
+export type BursarDemoProps = { subtitles?: boolean };
+
+export const BursarDemo: React.FC<BursarDemoProps> = ({ subtitles = true }) => (
   <AbsoluteFill style={{ background: C.deep }}>
     {SEGMENT_WINDOWS.map((w, i) => {
       const Scene = SCENES[SEGMENTS[i].scene];
@@ -35,7 +37,7 @@ export const BursarDemo: React.FC = () => (
         </Sequence>
       );
     })}
-    <Subtitles />
-    {TIMING.audioFile ? <Audio src={staticFile(TIMING.audioFile)} /> : null}
+    {subtitles ? <Subtitles /> : null}
+    {subtitles && TIMING.audioFile ? <Audio src={staticFile(TIMING.audioFile)} /> : null}
   </AbsoluteFill>
 );

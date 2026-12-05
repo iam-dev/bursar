@@ -69,6 +69,20 @@ Until a recording is synced, the video uses placeholder timing from the planned 
 If Remotion cannot download its headless browser, point it to a local Chrome or Chromium:
 `npm run render -- --browser-executable=/path/to/chrome`.
 
+## Live presentation (click-through)
+
+The same scenes as the video, advanced by the presenter: each click plays one step's animation at
+normal speed, then waits. Subtitles are off (you speak live); speaker notes show what to say.
+
+```bash
+npm run present          # http://localhost:5173
+npm run present:build    # static copy in out/presenter/ (serve it over http, not file://)
+```
+
+Next: click, →, ↓, Space, PageDown (most clickers) · Back: ←, ↑, PageUp · Home/End · N: notes ·
+F: fullscreen · S: subtitles. Steps are the script's visual cues (`[[cue]]` in `segments.ts`), so
+the presentation and the video stay in step.
+
 ## 5. Checks
 
 ```bash
