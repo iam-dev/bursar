@@ -156,7 +156,7 @@ designation, the simplification and the regenerated #12 records accepted. Correc
 mapped to recorded level C evidence only if its source is `local-fork`; any other source is
 inconclusive and prevents verification (regression test in `app/test/model.test.ts`; app tests: 72
 passed). Skipped optimizations in #42, #43 and #44 are deferred; the historical #5 records are kept.
-12.6 (level B) stays open, conditional on #9.
+12.6 (level B) stays open, conditional on #9. CI green on `9ff5ece` (the correction and this record).
 
 Not shown as evidence: the #6 signed records (other fixture and block; corroborating only). Live
 reads show no execution tests; level B waits for #9.
