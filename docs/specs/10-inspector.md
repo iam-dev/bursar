@@ -91,6 +91,7 @@ for the module list:
 | `ConsumeAllowance(key, consumed, newBalance)` | allowance balance after an execution |
 | `SetUnwrapAdapter(to, selector, adapter)` | unwrapper for `(to, selector)` |
 | `OwnershipTransferred`, `AvatarSet`, `TargetSet`, `RolesModSetup`, `Initialized` | module wiring |
+| `HashExecuted`, `HashInvalidated` | signature relay bookkeeping (a signed hash consumed or invalidated); no effect on any grant. Found in the mastercopy code at 10.1; added to the table then |
 | any other topic | unknown |
 
 **Effective authority** (`PermissionChecker._authorize`): a call by `m` under role `r` needs
