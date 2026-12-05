@@ -1,6 +1,6 @@
 # #10 Inspector: exact match, block number, scope of claim (spec)
 
-Drafted Sat 5 December 2026, about 01:10, by Claude Code. Amended about 01:45 after the builder
+Drafted Sat 5 December 2026, about 01:10, by Claude Code. Amended about 01:15 after the builder
 forwarded an independent ChatGPT review of the draft at `1504416` (conditional approval, eight
 required amendments F1 to F8; "Review amendments" maps each). **Status: approved with these
 amendments; implementation may start without a further approval round.** Issue:
