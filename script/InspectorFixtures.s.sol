@@ -88,7 +88,6 @@ contract InspectorFixtures is Script {
 
         _demo("demo");
         _demo("demo-copy");
-        _demo("revocation"); // #13: recorded before and after the owner revokes the agent's membership
         _afterSwap();
         _permit2Expired();
         _rescoped();
@@ -112,6 +111,9 @@ contract InspectorFixtures is Script {
         _contractAgent();
         _unwrapper();
         _erc20AboveBudget();
+        // #13, last so that every earlier fixture keeps its address: recorded before and after the
+        // owner revokes the agent's membership.
+        _demo("revocation");
 
         vm.writeJson(json, "inspector/.fixtures/fixtures.json");
     }

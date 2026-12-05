@@ -12,6 +12,7 @@ import { buildRegistry, readFixtures } from "../../inspector/test/fixtures.js";
 import type { Address } from "viem";
 import type { RecordedInspection } from "../src/recorded.js";
 import { simulateControls } from "./execution.js";
+import { recordRevocation } from "./revocation.js";
 
 // `controls`: #12 (spec 12, F2): the six named controls are simulated in this same run, at the block
 // the inspector read, and written next to the configuration result.
@@ -23,13 +24,18 @@ const CASES: { id: string; fixture: string; title: string; registered: boolean; 
   { id: "unregistered", fixture: "demo", title: "A Safe outside the supported demonstration", registered: false, expected: "unknown" },
 ];
 
+const REVOCATION = { id: "revocation", fixture: "revocation", title: "Demo Safe before and after the owner revoked the agent's membership" };
+
 it("records the demonstration results from the local fork", async () => {
   const rpc = httpRpc(inject("rpcUrl"));
   const registry = await buildRegistry(rpc);
   const fx = readFixtures();
   const commit = execSync("git rev-parse HEAD").toString().trim();
   const dirty = execSync("git status --porcelain -- ../inspector ../script ../src").toString().trim() !== "";
-  for (const c of CASES) {
+  // BURSAR_RECORD_ONLY=revocation records that case alone and leaves the other committed records
+  // (and their commits and blocks) as they are.
+  const only = process.env.BURSAR_RECORD_ONLY;
+  for (const c of only ? CASES.filter((x) => x.id === only) : CASES) {
     const reg: Registration[] = c.registered ? registry : [];
     const result = await inspect({ rpc, safe: fx[c.fixture]!.safe, registry: reg });
     expect(result.result, c.id).toBe(c.expected);
@@ -60,4 +66,26 @@ it("records the demonstration results from the local fork", async () => {
     }
     writeFileSync(new URL(`../src/recorded/${c.id}.json`, import.meta.url), `${JSON.stringify(out, null, 2)}\n`);
   }
+
+  if (only && only !== REVOCATION.id) return;
+  // #13: one fixture, before and after the owner's revocation (spec 13, F1). Recorded last: the
+  // revocation is mined on this anvil and moves its block on.
+  const entry = registry.find((r) => r.name === REVOCATION.fixture)!;
+  const f = { ...fx[REVOCATION.fixture]!, roleKey: entry.roleKey };
+  const { after, revocation } = await recordRevocation(inject("rpcUrl"), rpc, f, registry);
+  expect(after.result).toBe("permission mismatch");
+  expect(after.reasons.map((x) => x.code)).toContain("agent-not-member");
+  const out: RecordedInspection = {
+    kind: "recorded-local-fork",
+    ...REVOCATION,
+    registered: true,
+    commit,
+    inspectorSourceModified: dirty,
+    upstreamForkBlock: String(L.pinnedBlock),
+    recordedAt: new Date().toISOString(),
+    identities: { safe: entry.safe, roles: entry.roles, roleKey: entry.roleKey, agent: entry.agent, owner: entry.owner },
+    result: after,
+    revocation,
+  };
+  writeFileSync(new URL(`../src/recorded/${REVOCATION.id}.json`, import.meta.url), `${JSON.stringify(out, null, 2)}\n`);
 });
