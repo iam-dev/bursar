@@ -274,3 +274,15 @@ library for the two fork scripts, moving base contracts into `test/utils/`) stay
 
 Next, after the builder merges: #9 (deployment), #10 (inspector) and the functional
 demonstration. Deployment fingerprints are established from the final merged revision.
+
+## 5 December 2026: #9 deferred; #10 started first
+
+- **Decision (builder, in the Claude Code session, about 01:05 Netherlands time):** #9 is
+  deferred because the builder has no access to the mainnet wallet for now; work continues with
+  #10. #9 stays open on `task/9-deploy` (9.0 and 9.1 implemented with the review amendments at
+  `175dc04`; 9.2 waits for the owner and agent addresses; no broadcast authorized).
+- **Effect on #10:** built and tested against Safes deployed on a local fork of Base. Its
+  done-when ("matches preset on the demo Safe") is met on the fork until #9 deploys; the inspector
+  is then run on the mainnet demo Safe.
+- **Effect on the cut order:** none decided. "A working deployment" is on the never-cut list;
+  #9 must still be completed before submission.
