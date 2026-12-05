@@ -58,7 +58,7 @@ contract InspectorContractAgent {}
 /// preset's own owner calls, then changed in exactly one way. Writes the addresses to
 /// inspector/.fixtures/fixtures.json for the test harness.
 ///
-/// The safety boundary is the launcher (inspector/test/anvil.ts), not this contract: Solidity
+/// The safety boundary is the launcher (inspector/test/global-setup.ts), not this contract: Solidity
 /// cannot see which RPC it is talking to, and chain ID 8453 is also real Base. The launcher
 /// starts its own loopback anvil, confirms it is anvil forked at the pinned block, and uses
 /// anvil's unlocked development accounts (no private key is given to forge). Do not run this

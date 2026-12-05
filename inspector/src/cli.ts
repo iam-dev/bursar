@@ -15,7 +15,6 @@ function arg(name: string): string | undefined {
   return i >= 0 ? process.argv[i + 1] : undefined;
 }
 
-const rpc = (url: string) => httpRpc(url);
 
 export function summary(r: InspectionResult): string {
   const lines = [
@@ -63,8 +62,8 @@ async function main() {
   const second = arg("secondary-rpc");
   const block = arg("block");
   const result = await inspect({
-    rpc: rpc(url),
-    secondaryRpc: second ? rpc(second) : undefined,
+    rpc: httpRpc(url),
+    secondaryRpc: second ? httpRpc(second) : undefined,
     safe: getAddress(safe) as Address,
     block: block ? BigInt(block) : undefined,
     registry,

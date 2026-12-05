@@ -45,6 +45,13 @@ describe("matches preset", () => {
     expect(r.checks.map((c) => c.status).every((s) => s === "pass")).toBe(true);
     expect(r.otherRoles).toEqual([]);
     expect(r.block?.number).toMatch(/^\d+$/);
+    expect(r.block?.hash).toMatch(/^0x[0-9a-f]{64}$/);
+    expect(r.source).toBe("local-fork");
+    expect(r.inspected.roleKey).toBe(registry[0]!.roleKey);
+    expect(r.executionEvidence).toBe("not evaluated");
+    expect(r.overallVerification).toBe("not established");
+    expect(r.operationalState.effectiveAllowanceWei).toBe("50000000000000000");
+    expect(r.operationalState.storedAllowance?.balanceWei).toBe("50000000000000000");
   });
 
   it("demo after a 0.01 WETH swap by the agent: remaining 0.04 WETH", async () => {

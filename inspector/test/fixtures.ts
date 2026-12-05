@@ -15,7 +15,7 @@ export interface FixtureEntry {
   agent: Address;
 }
 
-export const FIXTURES_FILE = new URL("../.fixtures/fixtures.json", import.meta.url);
+const FIXTURES_FILE = new URL("../.fixtures/fixtures.json", import.meta.url);
 
 export function readFixtures(): Record<string, FixtureEntry> {
   return JSON.parse(readFileSync(FIXTURES_FILE, "utf8"));
@@ -38,11 +38,10 @@ export async function creationBlock(rpc: Eip1193, a: Address): Promise<bigint> {
   return lo;
 }
 
-export async function buildRegistry(rpc: Eip1193, names?: string[]): Promise<Registration[]> {
+export async function buildRegistry(rpc: Eip1193): Promise<Registration[]> {
   const fx = readFixtures();
   const out: Registration[] = [];
   for (const [name, e] of Object.entries(fx)) {
-    if (names && !names.includes(name)) continue;
     out.push({
       name,
       source: "local-fork",

@@ -47,13 +47,11 @@ export interface ReplayedState {
   owner: Address | null;
   avatar: Address | null;
   target: Address | null;
-  setupInitiator: Address | null;
   roles: Map<Hex, RoleState>;
   allowances: Map<Hex, AllowanceState>;
   defaultRoles: Map<Address, Hex>;
   unwrappers: Map<Hex, Address>;
   modules: Set<Address>;
-  eventCount: number;
 }
 
 const ZERO32 = `0x${"0".repeat(64)}` as Hex;
@@ -171,13 +169,11 @@ export function replay(logs: RawLog[]): ReplayedState {
     owner: null,
     avatar: null,
     target: null,
-    setupInitiator: null,
     roles: new Map(),
     allowances: new Map(),
     defaultRoles: new Map(),
     unwrappers: new Map(),
     modules: new Set(),
-    eventCount: logs.length,
   };
   const known = new Set(Object.values(L.events).map((e) => e.topic.toLowerCase()));
   for (const log of logs) {
@@ -185,7 +181,7 @@ export function replay(logs: RawLog[]): ReplayedState {
     let ev;
     try {
       ev = decodeEventLog({ abi: rolesEventsAbi, data: log.data, topics: log.topics as [Hex, ...Hex[]], strict: true });
-    } catch (e) {
+    } catch {
       throw new EvidenceError("malformed-event", `event at (${log.blockNumber}, ${log.logIndex}) does not decode`, log);
     }
     const k = (h: Hex) => h.toLowerCase() as Hex;
@@ -262,7 +258,6 @@ export function replay(logs: RawLog[]): ReplayedState {
         s.target = getAddress(ev.args.newTarget);
         break;
       case "RolesModSetup":
-        s.setupInitiator = getAddress(ev.args.initiator);
         s.avatar = getAddress(ev.args.avatar);
         s.target = getAddress(ev.args.target);
         break;

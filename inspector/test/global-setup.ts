@@ -8,9 +8,10 @@ import { existsSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { getAddress, keccak256, toBytes } from "viem";
 import type { TestProject } from "vitest/node";
+import { L } from "../src/literals.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
-const PIN = 65890000;
+const PIN = L.pinnedBlock;
 const DEV_OWNER = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
 let anvil: ChildProcess | undefined;
 

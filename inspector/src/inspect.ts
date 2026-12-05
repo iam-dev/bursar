@@ -3,7 +3,7 @@
 // execution result or an overall verdict. See docs/specs/10-inspector.md.
 import { type Address, type Hex, encodeAbiParameters, getAddress, hexToBigInt, keccak256, pad, toHex } from "viem";
 import { SENTINEL, permit2ReadAbi, poolReadAbi, rolesReadAbi, safeReadAbi, tokenReadAbi } from "./abi.js";
-import { type Condition, type RawLog, type ReplayedState, NO_ROLE, checkCreation, fetchLogs, replay, sameHistory, scopeKey } from "./history.js";
+import { type Condition, type ReplayedState, NO_ROLE, checkCreation, fetchLogs, replay, sameHistory, scopeKey } from "./history.js";
 import { L } from "./literals.js";
 import { type Registration, findRegistration } from "./registry.js";
 import { type Eip1193, EvidenceError, type PinnedBlock, PinnedReader, getBlock, rpcRequest } from "./rpc.js";
@@ -64,6 +64,22 @@ function mappingSlot(key: Hex, keyType: "address" | "bytes32", base: bigint): He
 function roleBase(roleKey: Hex): bigint {
   return hexToBigInt(mappingSlot(roleKey, "bytes32", BigInt(L.roles.rolesMappingSlot)));
 }
+
+/** The slot of a role's scope header for a scope key (target ‖ selector). */
+function scopeSlot(roleKey: Hex, key: Hex): Hex {
+  return mappingSlot(key, "bytes32", roleBase(roleKey) + BigInt(L.roles.roleStructOffsets.scopeConfig));
+}
+
+const POINTER_MASK = hexToBigInt(L.roles.scopeHeaderPointerMask);
+
+/** The pointer to the stored condition bytes, from a scope header. */
+function headerPointer(header: bigint): Address {
+  return getAddress(pad(toHex(header & POINTER_MASK), { size: 20 }));
+}
+
+const PRESET_SCOPE_KEY = scopeKey(L.preset.target, L.preset.selector);
+const isPresetTree = (c: Condition[]) => conditionsHash(c) === L.preset.conditionsHash.toLowerCase();
+const isOneOff = (a: { refill: bigint; period: bigint }) => a.refill === 0n && a.period === 0n;
 
 function wordAddress(w: Hex): Address {
   return getAddress(`0x${w.slice(-40)}`);
@@ -272,8 +288,7 @@ export async function inspect(o: InspectOptions): Promise<InspectionResult> {
     if (reg.source === "public-chain") {
       if (!o.secondaryRpc) fail("history-single-provider", "unknown", "public-chain evidence needs the history from a second provider");
       else {
-        let second: RawLog[];
-        second = await fetchLogs(o.secondaryRpc, R, reg.rolesCreationBlock, block!.number, block!.hash, o.logChunk);
+        const second = await fetchLogs(o.secondaryRpc, R, reg.rolesCreationBlock, block!.number, block!.hash, o.logChunk);
         if (!sameHistory(logs, second)) fail("history-providers-differ", "unknown", "the two providers returned different histories");
       }
     }
@@ -282,9 +297,11 @@ export async function inspect(o: InspectOptions): Promise<InspectionResult> {
   });
 
   const st = state as ReplayedState | null;
-  if (st) await crossCheck(f, reader, R, reg, st);
-  if (st) await roleChecks(f, reader, reg, st, otherRoles);
-  await operational(f, reader, reg, op, block);
+  if (st) {
+    await crossCheck(f, reader, R, reg, st);
+    await roleChecks(f, reader, reg, st, otherRoles);
+  }
+  await operational(f, reader, reg, op);
 
   // Block consistency at the end (F7).
   await f.run("block-consistency", "Inspected block unchanged during the inspection", async (fail) => {
@@ -308,8 +325,7 @@ async function crossCheck(f: Findings, reader: PinnedReader, R: Address, reg: Re
     if (!eq(owner, reg.safe) || !eq(avatar, reg.safe) || !eq(target, reg.safe))
       fail("roles-wiring", "mismatch", `owner ${owner}, avatar ${avatar}, target ${target}; expected the Safe for all three`);
     if (!eq(st.owner, owner) || !eq(st.avatar, avatar) || !eq(st.target, target)) fail("replay-storage-disagree", "unknown", "replayed wiring differs from the module's state");
-    const presetKey = scopeKey(L.preset.target, L.preset.selector);
-    const keys = new Set<Hex>([...st.unwrappers.keys(), presetKey]);
+    const keys = new Set<Hex>([...st.unwrappers.keys(), PRESET_SCOPE_KEY]);
     for (const key of keys) {
       const adapter = await reader.read(R, rolesReadAbi, "unwrappers", [key]);
       const replayed = st.unwrappers.get(key) ?? "0x0000000000000000000000000000000000000000";
@@ -343,15 +359,14 @@ async function crossCheck(f: Findings, reader: PinnedReader, R: Address, reg: Re
         n++;
       }
       const scopes = new Map(r?.scopes ?? []);
-      const pk = scopeKey(L.preset.target, L.preset.selector);
-      const keys = new Set<Hex>([...scopes.keys(), ...(rk === reg.roleKey.toLowerCase() ? [pk] : [])]);
+      const keys = new Set<Hex>([...scopes.keys(), ...(rk === reg.roleKey.toLowerCase() ? [PRESET_SCOPE_KEY] : [])]);
       for (const key of keys) {
-        const header = hexToBigInt(await reader.storage(R, mappingSlot(key, "bytes32", base + BigInt(off.scopeConfig))));
+        const header = hexToBigInt(await reader.storage(R, scopeSlot(rk, key)));
         const s = scopes.get(key);
         const count = header >> 240n;
         const options = (header >> 224n) & 0xffn;
         const wild = (header >> 216n) & 1n;
-        const pointer = header & ((1n << 160n) - 1n);
+        const pointer = header & POINTER_MASK;
         const ok = !s
           ? header === 0n
           : s.kind === "wildcard"
@@ -423,20 +438,17 @@ async function roleChecks(f: Findings, reader: PinnedReader, reg: Registration, 
         continue;
       }
       if (s.options !== L.preset.executionOptions) fail("execution-options", "mismatch", `execution options ${s.options}, expected ${L.preset.executionOptions} (none)`);
-      if (conditionsHash(s.conditions) !== L.preset.conditionsHash.toLowerCase()) fail("conditions-differ", "mismatch", "the condition tree is not the preset's");
+      if (!isPresetTree(s.conditions)) fail("conditions-differ", "mismatch", "the condition tree is not the preset's");
     }
     if (!effective.some((s) => scopeKey(s.target, s.selector) === presetKey)) fail("execute-not-scoped", "mismatch", "execute is not scoped for the role");
     // Stored bytes (the form the contract checks against), compared with the literal.
-    const base = roleBase(rk);
-    const header = await reader.storage(reg.roles, mappingSlot(presetKey, "bytes32", base + BigInt(L.roles.roleStructOffsets.scopeConfig)));
-    const mask = hexToBigInt(L.roles.scopeHeaderPointerMask);
+    const header = await reader.storage(reg.roles, scopeSlot(rk, presetKey));
     const h = hexToBigInt(header);
     if (h !== 0n) {
-      if (pad(toHex(h & ~mask & ((1n << 256n) - 1n)), { size: 32 }) !== L.roles.scopeHeaderWithoutPointer.toLowerCase())
+      if (pad(toHex(h & ~POINTER_MASK & ((1n << 256n) - 1n)), { size: 32 }) !== L.roles.scopeHeaderWithoutPointer.toLowerCase())
         fail("stored-header-differs", "mismatch", "the stored scope header is not the preset's (count 12, options none, not wildcarded)", header);
       else {
-        const pointer = getAddress(pad(toHex(h & mask), { size: 20 }));
-        if (!eq(await reader.code(pointer), L.preset.packedConditions)) fail("stored-conditions-differ", "mismatch", "the stored condition bytes are not the preset's");
+        if (!eq(await reader.code(headerPointer(h)), L.preset.packedConditions)) fail("stored-conditions-differ", "mismatch", "the stored condition bytes are not the preset's");
       }
     }
     return `router ${router} scoped; execute (${L.preset.selector}) with the preset's 12 conditions, options none; stored bytes equal the literal`;
@@ -456,7 +468,7 @@ async function roleChecks(f: Findings, reader: PinnedReader, reg: Registration, 
   await f.run("allowance", "Allowance: one-off, within the budget", async (fail) => {
     const a = st.allowances.get(reg.allowanceKey.toLowerCase() as Hex);
     if (!a) return fail("allowance-missing", "mismatch", "no allowance is set for the preset's key");
-    if (a.refill !== 0n || a.period !== 0n) fail("periodic-allowance", "unknown", `refill ${a.refill}, period ${a.period}: a periodic allowance is unsupported for the one-off preset`);
+    if (!isOneOff(a)) fail("periodic-allowance", "unknown", `refill ${a.refill}, period ${a.period}: a periodic allowance is unsupported for the one-off preset`);
     if (a.maxRefill !== MAX_UINT128) fail("allowance-max-refill", "unknown", `max refill ${a.maxRefill}: unsupported`);
     if (a.balance > BigInt(L.preset.budgetWei)) fail("allowance-above-budget", "mismatch", `balance ${a.balance} is above the budget ${L.preset.budgetWei}`);
     if (a.timestamp > reader.block.timestamp) fail("allowance-timestamp", "unknown", "allowance timestamp after the inspected block");
@@ -477,13 +489,12 @@ async function roleChecks(f: Findings, reader: PinnedReader, reg: Registration, 
         // The tree above comes from events. Its stored form can be established only when it is the
         // preset's tree (stored bytes depend on the tree alone, so they must equal the literal).
         // Any other tree is not decoded: its storage cannot be tied to its events, so unknown.
-        if (conditionsHash(s.conditions) !== L.preset.conditionsHash.toLowerCase()) {
+        if (!isPresetTree(s.conditions)) {
           fail("other-role-conditions-unverified", "unknown", `role ${k} has a condition tree for ${s.target} ${s.selector} other than the preset's; its stored form is not checked, so its permissions are not established`);
           continue;
         }
-        const header = hexToBigInt(await reader.storage(reg.roles, mappingSlot(scopeKey(s.target, s.selector), "bytes32", roleBase(k) + BigInt(L.roles.roleStructOffsets.scopeConfig))));
-        const pointer = getAddress(pad(toHex(header & ((1n << 160n) - 1n)), { size: 20 }));
-        if (header === 0n || !eq(await reader.code(pointer), L.preset.packedConditions))
+        const header = hexToBigInt(await reader.storage(reg.roles, scopeSlot(k, scopeKey(s.target, s.selector))));
+        if (header === 0n || !eq(await reader.code(headerPointer(header)), L.preset.packedConditions))
           fail("replay-storage-disagree", "unknown", `role ${k}: the stored condition bytes for ${s.target} ${s.selector} differ from its events`);
       }
     }
@@ -501,7 +512,7 @@ async function roleChecks(f: Findings, reader: PinnedReader, reg: Registration, 
 }
 
 /** Mutable operational state (F3): shown, never a reason for a match or a mismatch. */
-async function operational(f: Findings, reader: PinnedReader, reg: Registration, op: OperationalState, block: PinnedBlock) {
+async function operational(f: Findings, reader: PinnedReader, reg: Registration, op: OperationalState) {
   const warn = (code: string, message: string) => f.warnings.push({ code, message });
   try {
     const [refill, maxRefill, period, balance, timestamp] = await reader.read(reg.roles, rolesReadAbi, "allowances", [reg.allowanceKey]);
@@ -514,7 +525,7 @@ async function operational(f: Findings, reader: PinnedReader, reg: Registration,
     };
     // Effective allowance is established only for the supported one-off form (no refill, no
     // period); for anything else it stays unknown. No periodic calculation is attempted.
-    const oneOff = refill === 0n && period === 0n;
+    const oneOff = isOneOff({ refill, period });
     op.effectiveAllowanceWei = oneOff ? balance.toString() : null;
     if (!oneOff) warn("effective-allowance-unknown", "The allowance is periodic (unsupported): its effective amount is not established; only the stored record is shown.");
     else if (balance === 0n) warn("allowance-exhausted", "The allowance balance is zero: the swap is currently unavailable.");
@@ -523,7 +534,7 @@ async function operational(f: Findings, reader: PinnedReader, reg: Registration,
     const [amount, expiration] = await reader.read(L.contracts.permit2.address, permit2ReadAbi, "allowance", [reg.safe, L.contracts.weth.address, L.preset.target]);
     op.permit2ApprovalWei = amount.toString();
     op.permit2Expiration = expiration.toString();
-    op.permit2Expired = BigInt(expiration) < block.timestamp;
+    op.permit2Expired = BigInt(expiration) < reader.block.timestamp;
     if (op.permit2Expired) warn("permit2-expired", "The Permit2 approval to the router has expired: the swap is currently unavailable.");
     if (amount === 0n || erc20 === 0n) warn("approval-exhausted", "An approval is zero: the swap is currently unavailable.");
     const weth = await reader.read(L.contracts.weth.address, tokenReadAbi, "balanceOf", [reg.safe]);

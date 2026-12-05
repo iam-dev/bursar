@@ -41,9 +41,9 @@ export interface PinnedBlock {
   timestamp: bigint;
 }
 
-const WORD = /^0x[0-9a-fA-F]{64}$/; // a complete 32-byte word; shorter answers are malformed, never padded
-const BYTES = /^0x([0-9a-fA-F]{2})*$/;
 const HASH = /^0x[0-9a-fA-F]{64}$/;
+const WORD = HASH; // a storage word is a complete 32 bytes; shorter answers are malformed, never padded
+const BYTES = /^0x([0-9a-fA-F]{2})*$/;
 const QUANTITY = /^0x(0|[1-9a-fA-F][0-9a-fA-F]*)$/;
 
 function describe(e: unknown): string {
@@ -108,10 +108,6 @@ export class PinnedReader {
   async codeHash(address: Address): Promise<Hex | null> {
     const c = await this.code(address);
     return c === "0x" ? null : keccak256(c);
-  }
-
-  async balance(address: Address): Promise<bigint> {
-    return quantity(await rpcRequest(this.rpc, "eth_getBalance", [address, this.at()]), `balance of ${address}`);
   }
 
   async rawCall(to: Address, data: Hex): Promise<Hex> {
