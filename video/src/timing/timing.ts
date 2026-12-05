@@ -7,21 +7,29 @@ import { SCRIPT_WORDS } from './words';
 
 export const FPS = 30;
 
-const resolveTiming = (): { timing: Timing; warning: string | null } => {
-  const s = synced as Timing;
-  if (s.source !== 'synced') return { timing: placeholderTiming(SEGMENTS, SCRIPT_WORDS), warning: null };
+/**
+ * placeholder: no recording synced yet. synced: aligned to the recording. stale: a recording was
+ * synced, but the script changed since; placeholder timing is used WITHOUT the old audio (never a
+ * mix of the two), and the submission render refuses to run (scripts/render-submission.ts).
+ */
+export type TimingStatus = 'placeholder' | 'synced' | 'stale';
+
+export const resolveTiming = (s: Timing): { timing: Timing; status: TimingStatus; warning: string | null } => {
+  if (s.source !== 'synced') return { timing: placeholderTiming(SEGMENTS, SCRIPT_WORDS), status: 'placeholder', warning: null };
   if (s.scriptFingerprint !== fingerprint(SCRIPT_WORDS) || s.words.length !== SCRIPT_WORDS.length) {
     return {
-      timing: { ...placeholderTiming(SEGMENTS, SCRIPT_WORDS), audioFile: s.audioFile },
+      timing: placeholderTiming(SEGMENTS, SCRIPT_WORDS),
+      status: 'stale',
       warning:
-        'The script changed after the last sync: run `npm run sync -- --words sync/transcript.json` to re-align.',
+        'The script changed after the last sync: placeholder timing without narration is shown. Run `npm run sync -- --words sync/transcript.json` to re-align.',
     };
   }
-  return { timing: s, warning: null };
+  return { timing: s, status: 'synced', warning: null };
 };
 
-const resolved = resolveTiming();
+const resolved = resolveTiming(synced as Timing);
 export const TIMING: Timing = resolved.timing;
+export const TIMING_STATUS: TimingStatus = resolved.status;
 export const TIMING_WARNING = resolved.warning;
 
 export const msToFrame = (ms: number): number => Math.round((ms / 1000) * FPS);

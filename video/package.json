@@ -16,7 +16,9 @@
     "test": "vitest run",
     "stills": "tsx scripts/stills.ts",
     "present": "vite presenter",
-    "present:build": "vite build presenter"
+    "present:build": "vite build presenter",
+    "check:submission": "tsx scripts/render-submission.ts --check-only",
+    "render:submission": "tsx scripts/render-submission.ts"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "5.3.0",

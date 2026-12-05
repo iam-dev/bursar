@@ -17,9 +17,10 @@ import path from 'node:path';
 import { SEGMENTS } from '../src/script/segments';
 import { alignTranscript } from '../src/timing/align';
 import { fingerprint } from '../src/timing/fingerprint';
-import { readTranscript } from '../src/timing/importers';
+import { readTranscript, saveTranscript, type ReadResult } from '../src/timing/importers';
+import { sceneErrors, timingErrors } from '../src/timing/validate';
 import { TAGLINE_HOLD_MS } from '../src/timing/placeholder';
-import type { Timing, TranscriptToken } from '../src/timing/types';
+import type { Timing } from '../src/timing/types';
 import { SCRIPT_WORDS } from '../src/timing/words';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
@@ -38,7 +39,7 @@ const ffprobeDurationMs = (file: string): number => {
   return Math.round(parseFloat(out.trim()) * 1000);
 };
 
-const transcribeAudio = async (audio: string, model: string): Promise<TranscriptToken[]> => {
+const transcribeAudio = async (audio: string, model: string): Promise<unknown> => {
   const { installWhisperCpp, downloadWhisperModel, transcribe, toCaptions } = await import('@remotion/install-whisper-cpp');
   const whisperPath = path.join(ROOT, '.whisper');
   const version = '1.5.5';
@@ -54,7 +55,7 @@ const transcribeAudio = async (audio: string, model: string): Promise<Transcript
     tokenLevelTimestamps: true,
     language: 'en',
   });
-  return toCaptions({ whisperCppOutput: out }).captions.map((c) => ({ text: c.text, startMs: c.startMs, endMs: c.endMs }));
+  return toCaptions({ whisperCppOutput: out }).captions;
 };
 
 const main = async () => {
@@ -64,25 +65,23 @@ const main = async () => {
     console.error('Usage: npm run sync -- --audio <voice file> | --words <transcript.json>');
     process.exit(1);
   }
-  fs.mkdirSync(path.join(ROOT, 'sync'), { recursive: true });
   const offset = Number(opt('offset-ms') ?? 0);
+  if (!Number.isFinite(offset)) throw new Error(`--offset-ms must be a number of milliseconds, got "${opt('offset-ms')}"`);
+  if (audioArg && !fs.existsSync(audioArg)) throw new Error(`Audio file not found: ${audioArg}`);
+  fs.mkdirSync(path.join(ROOT, 'sync'), { recursive: true });
 
-  let tokens: TranscriptToken[];
-  let mergeOnLeadingSpace = false;
+  let read: ReadResult;
   let audioFile: string | null = null;
   let durationMs: number | null = null;
 
   if (wordsArg) {
     const raw = JSON.parse(fs.readFileSync(wordsArg, 'utf8'));
-    const read = readTranscript(raw);
-    tokens = read.tokens;
-    mergeOnLeadingSpace = read.format === 'remotion-captions';
+    read = readTranscript(raw);
     audioFile = raw?.audioFile ?? null;
-    durationMs = raw?.durationMs ?? null;
-    console.log(`Read ${tokens.length} timed words (${read.format}) from ${wordsArg}`);
+    durationMs = Number.isFinite(raw?.durationMs) ? raw.durationMs : null;
+    console.log(`Read ${read.tokens.length} timed words (${read.format}) from ${wordsArg}`);
   } else {
-    tokens = await transcribeAudio(path.resolve(audioArg!), opt('model') ?? 'medium.en');
-    mergeOnLeadingSpace = true;
+    read = readTranscript(await transcribeAudio(path.resolve(audioArg!), opt('model') ?? 'medium.en'));
   }
 
   if (audioArg && !flag('no-audio')) {
@@ -91,16 +90,18 @@ const main = async () => {
     fs.mkdirSync(path.join(ROOT, 'public'), { recursive: true });
     fs.copyFileSync(audioArg, path.join(ROOT, 'public', audioFile));
     durationMs = ffprobeDurationMs(audioArg);
-    fs.writeFileSync(
-      path.join(ROOT, 'sync/transcript.json'),
-      JSON.stringify({ audioFile, durationMs, captions: tokens }, null, 1),
-    );
-    console.log('Saved the transcript to sync/transcript.json (re-align later with --words sync/transcript.json)');
   }
   if (flag('no-audio')) audioFile = null;
 
-  const shifted = tokens.map((t) => ({ ...t, startMs: t.startMs + offset, endMs: t.endMs + offset }));
-  const result = alignTranscript(SCRIPT_WORDS, shifted, mergeOnLeadingSpace);
+  // Keep the transcript with its tokenization, so `--words sync/transcript.json` re-aligns identically.
+  const savedPath = path.join(ROOT, 'sync/transcript.json');
+  if (!wordsArg || path.resolve(wordsArg) !== savedPath) {
+    fs.writeFileSync(savedPath, JSON.stringify(saveTranscript(read, audioFile, durationMs), null, 1));
+    console.log('Saved the transcript to sync/transcript.json (re-align later with --words sync/transcript.json)');
+  }
+
+  const shifted = read.tokens.map((t) => ({ ...t, startMs: t.startMs + offset, endMs: t.endMs + offset }));
+  const result = alignTranscript(SCRIPT_WORDS, shifted, read.mergeOnLeadingSpace);
   const lastWordEnd = result.words[result.words.length - 1].endMs;
   const total = Math.max(durationMs ?? 0, lastWordEnd + TAGLINE_HOLD_MS);
 
@@ -111,7 +112,21 @@ const main = async () => {
     words: result.words,
     scriptFingerprint: fingerprint(SCRIPT_WORDS),
   };
-  fs.writeFileSync(path.join(ROOT, 'src/timing/synced.json'), JSON.stringify(timing) + '\n');
+  const errors = [...timingErrors(timing, SCRIPT_WORDS), ...sceneErrors(timing, SCRIPT_WORDS, SEGMENTS)];
+  if (errors.length) {
+    console.error('Not saved: the aligned timing is invalid:\n  ' + errors.join('\n  '));
+    process.exit(1);
+  }
+  const syncedPath = path.join(ROOT, 'src/timing/synced.json');
+  fs.writeFileSync(syncedPath, JSON.stringify(timing) + '\n');
+  // Local sync state references a git-ignored recording: keep git from staging it by accident.
+  try {
+    execFileSync('git', ['update-index', '--skip-worktree', syncedPath], { cwd: ROOT, stdio: 'ignore' });
+    console.log('src/timing/synced.json is local state now (git skip-worktree); to commit it on purpose run:');
+    console.log('  git update-index --no-skip-worktree video/src/timing/synced.json');
+  } catch {
+    console.log('Note: do not commit src/timing/synced.json unless the recording it references is committed too.');
+  }
 
   // Report
   const pct = ((100 * result.matched) / SCRIPT_WORDS.length).toFixed(1);
@@ -131,9 +146,9 @@ const main = async () => {
     console.log(`  ${s.title.padEnd(70)} ${at.toFixed(1).padStart(6)}s   (planned ${s.plannedStart}s)`);
   });
   const secs = total / 1000;
-  console.log(`\nVideo length: ${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}`);
-  if (secs > 240) console.log('WARNING: longer than 4:00, the maximum. Trim the recording; do not speed it up.');
-  if (secs < 120) console.log('WARNING: shorter than 2:00, the minimum.');
+  console.log(`\nVideo length: ${Math.floor(secs / 60)}:${(secs % 60).toFixed(1).padStart(4, '0')} (${secs.toFixed(1)} s)`);
+  if (secs > 240) console.log('WARNING: longer than 4:00, the maximum. Trim the recording; do not speed it up. `npm run render:submission` will refuse it.');
+  if (secs < 120) console.log('WARNING: shorter than 2:00, the minimum. `npm run render:submission` will refuse it.');
   console.log('Wrote src/timing/synced.json. Preview with `npm run studio`, then `npm run render`.');
 };
 

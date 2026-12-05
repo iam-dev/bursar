@@ -101,7 +101,8 @@ const App: React.FC = () => {
         <Player
           ref={player}
           component={BursarDemo}
-          inputProps={{ subtitles }}
+          // Always silent: the presenter speaks live, whatever the subtitle setting.
+          inputProps={{ subtitles, narration: false }}
           durationInFrames={DURATION_IN_FRAMES}
           fps={FPS}
           compositionWidth={1920}

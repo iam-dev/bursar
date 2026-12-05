@@ -8,11 +8,12 @@ record.
 Status: **draft, started before approval** because of the deadline (builder request in the project
 chat, 5 Dec about 23:48: "create a video presentation using threejs and remotion ... add subtitle with
 background on the word ... also write speaker scripts"). The builder reviews this spec together with
-the PR.
+the PR. This is a documented exception for the deadline, not a new standard: later tasks keep the
+spec-first workflow (PR 53 review, F10).
 
 ## Goal
 
-A 2 to 4 minute demo video (target 3:30, at least 720p, never sped up), narrated by the builder in
+A 2 to 4 minute demo video (target 3:40 to 3:50 after the 6 Dec review; placeholder cut 3:49; at least 720p, never sped up), narrated by the builder in
 their own voice (no AI voiceover). Visuals are built in Remotion, with Three.js scenes through
 `@remotion/three`, and use the real app screenshots in `app/e2e/screenshots/`. Subtitles highlight
 each spoken word with a background, timed to the builder's real recording.
@@ -20,7 +21,10 @@ each spoken word with a background, timed to the builder's real recording.
 Timeline (submission draft v0.3, section 5): problem 0:00 to 0:25 · inspect 0:25 to 1:05 · test,
 with about 15 s of the deterministic MCP agent, 1:05 to 2:10 · three findings 2:10 to 2:45 ·
 revocation and drift (recorded) 2:45 to 3:10 · architecture, limits, "Bursar. Verify before you
-delegate." 3:10 to 3:30.
+delegate." 3:10 to 3:30. As implemented after the 6 Dec review (about 140 words per minute): 0:00 to
+0:25 · 0:25 to 1:07 · 1:07 to 2:13 · 2:13 to 2:48 · 2:48 to 3:13 · 3:13 to 3:45, then a 4 s tagline
+hold: 3:49 with placeholder timing. With a recording, the length follows the voice and the
+submission render enforces 2:00 to 4:00.
 
 Accuracy rules for the video: Level C recorded local-fork evidence (Base fork block 65,890,000), not
 a public Base deployment; controls simulated from the agent's address, not signed by the agent's key;
@@ -64,6 +68,7 @@ ends at 3:45, video 3:49 with placeholder timing.
 | #21.6 | Sync tool | `npm run sync` aligns a transcript (audio through whisper.cpp, or a word-timed JSON) to the script; the alignment test passes on a synthetic transcript with misheard, missing and extra words | `npm test` |
 | #21.8 | Review changes (above) | Stills reviewed for each changed scene; tests pass; re-rendered | `npm test`, `npm run stills`, `npm run render` |
 | #21.9 | Click-through presentation (builder request, 6 Dec) | `npm run present` shows the same scenes; each click plays one cue's animation and stops; speaker notes per step; checked in headless Chromium | `npm run present:build` |
+| #21.10 | PR 53 review fixes F1 to F9 | Narration separate from subtitles (presenter silent); stale sync drops audio; interpolation bounded and ordered; saved transcripts keep tokenization; transcript and offset validation; `npm run render:submission` refuses placeholder, stale, silent or out-of-limit timing and checks the MP4 for audio; `sync/` ignored; synced state kept local | `npm test` (regression tests), `npm run check:submission` |
 | #21.7 | Test render, README and AI-use log | A full placeholder render at 1080p exists and has been checked; `video/README.md` explains record → sync → render; AI-USE.md row | `npm run render` |
 
 No FEEDBACK.md subtask: this task does not change the Uniswap integration.

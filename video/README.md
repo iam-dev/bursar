@@ -59,9 +59,18 @@ Shift everything if the subtitles run early or late: `--offset-ms 150` (or a neg
 ```bash
 npm run studio        # preview in the browser
 npm run stills        # one still per visual cue, in out/stills/
-npm run render        # 1920×1080, 30 fps, H.264, with the voice: out/bursar-demo.mp4
+npm run render        # preview render, any timing: out/bursar-demo.mp4
+npm run render:submission   # the submission video: out/bursar-demo-submission.mp4
 npm run render:720    # 1280×720 if a smaller file is needed
 ```
+
+`npm run render:submission` (or `npm run check:submission` for the checks alone) refuses to
+render unless a recording is synced, the script has not changed since the sync, the narration file
+exists, the length is 2:00 to 4:00, the word timing is in order and every scene starts after the
+previous one; afterwards it checks that the MP4 has an audio track and is within 2:00 to 4:00.
+
+After a sync, `src/timing/synced.json` and `sync/` are local state that reference your git-ignored
+recording; the sync step marks `synced.json` skip-worktree so it is not committed by accident.
 
 Until a recording is synced, the video uses placeholder timing from the planned timeline
 (3:49 with no voice, including a 4 second tagline hold), so the visuals and subtitles can be reviewed before recording.

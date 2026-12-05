@@ -37,6 +37,22 @@ export const mergeTokens = (tokens: TranscriptToken[], mergeOnLeadingSpace: bool
   });
 };
 
+/**
+ * Makes timing chronological in place: transcripts can overlap (one word starting before the
+ * previous one ends, or out of order). Each word starts no earlier than the one before, ends no
+ * earlier than it starts, and a word's end is cut at the next word's start.
+ */
+export const enforceOrder = (words: WordTime[]): void => {
+  for (let k = 0; k < words.length; k++) {
+    const w = words[k];
+    if (k > 0) w.startMs = Math.max(w.startMs, words[k - 1].startMs);
+    w.endMs = Math.max(w.endMs, w.startMs);
+  }
+  for (let k = 0; k + 1 < words.length; k++) {
+    words[k].endMs = Math.max(words[k].startMs, Math.min(words[k].endMs, words[k + 1].startMs));
+  }
+};
+
 const editDistance = (a: string, b: string): number => {
   const dp = Array.from({ length: b.length + 1 }, (_, j) => j);
   for (let i = 1; i <= a.length; i++) {
@@ -117,8 +133,10 @@ export const alignTranscript = (
     let from: number;
     let to: number;
     if (before !== null && after !== null) {
+      // Stay inside the gap between the neighbours; an overlapping or empty gap collapses to one
+      // instant rather than running past the next matched word.
       from = before;
-      to = Math.max(after, before + run.length * 80);
+      to = Math.max(before, after);
     } else if (before !== null) {
       from = before;
       to = before + total * perWeight;
@@ -137,6 +155,7 @@ export const alignTranscript = (
     });
   }
 
+  enforceOrder(words);
   return {
     words,
     matched: match.filter((x) => x >= 0).length,

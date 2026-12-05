@@ -23,9 +23,10 @@ const SCENES: Record<SceneId, React.FC> = {
 
 if (TIMING_WARNING) console.warn(TIMING_WARNING);
 
-export type BursarDemoProps = { subtitles?: boolean };
+/** Subtitles and narration are independent: the live presenter shows subtitles on request but is always silent. */
+export type BursarDemoProps = { subtitles?: boolean; narration?: boolean };
 
-export const BursarDemo: React.FC<BursarDemoProps> = ({ subtitles = true }) => (
+export const BursarDemo: React.FC<BursarDemoProps> = ({ subtitles = true, narration = true }) => (
   <AbsoluteFill style={{ background: C.deep }}>
     {SEGMENT_WINDOWS.map((w, i) => {
       const Scene = SCENES[SEGMENTS[i].scene];
@@ -38,6 +39,6 @@ export const BursarDemo: React.FC<BursarDemoProps> = ({ subtitles = true }) => (
       );
     })}
     {subtitles ? <Subtitles /> : null}
-    {subtitles && TIMING.audioFile ? <Audio src={staticFile(TIMING.audioFile)} /> : null}
+    {narration && TIMING.audioFile ? <Audio src={staticFile(TIMING.audioFile)} /> : null}
   </AbsoluteFill>
 );
