@@ -1,0 +1,29 @@
+{
+  "name": "bursar-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bursar #33: a local stdio MCP server with two read-only tools (bursar_inspect, bursar_test_action), and the #14 demonstration agent that consults it. Zodiac Roles enforces; Bursar's answers are evidence, not authorization.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run test/unit",
+    "agent": "vitest run --config agent.vitest.config.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "viem": "2.58.10",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "tsx": "4.21.0",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
