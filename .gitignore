@@ -159,3 +159,7 @@ out/
 cache/
 broadcast/
 sim-out/
+
+# Inspector (#10): local fixtures and build output
+inspector/.fixtures/
+inspector/node_modules/

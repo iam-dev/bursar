@@ -1,0 +1,28 @@
+{
+  "name": "bursar-inspector",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bursar #10 inspector: configuration match of one registered Safe + Zodiac Roles demonstration on Base, read at one block.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "bin": {
+    "bursar-inspect": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run test/unit"
+  },
+  "dependencies": {
+    "viem": "2.58.10"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}
