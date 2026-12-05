@@ -460,7 +460,7 @@ broadcast is authorized.
 | Swap integration | SwapRouter02 `exactInputSingle` | Universal Router |
 | Demonstrated network | Sepolia | Local Base fork (block 65,890,000); public Base pending #9 |
 | Permission design | Function-level restriction in the code read | Parameter conditions and a cumulative input allowance; approvals owner-held |
-| Primary demonstration | The agent executes a restricted swap | Inspect, test, verify, replan and revoke on the local fork |
+| Primary demonstration | The agent executes a restricted swap | Inspect, test, verify, replan, detect drift and revoke on the local fork |
 
 ### What Bursar adds (accepted)
 
@@ -509,9 +509,14 @@ Demonstrated Bursar capabilities, not claims that no other product offers them:
   verification criteria together in one workflow, accessible to both treasury operators and
   autonomous agents through MCP. When permissions change, earlier verification no longer applies.
   Bursar. Verify before you delegate."
-- Note from Claude Code, not a decision: the drift sentence relies on permission drift (#15), which
-  is not yet done; until it is, the evidence for it is the inspector's "permission mismatch" on a
-  modified configuration (#10).
+- Evidence for the drift sentence (corrected 5 December at the builder's review of PR #50; an
+  earlier note here wrongly said #15 was not done): permission drift (#15) is implemented, reviewed
+  and merged through PR #48 (merge commit `c7c3039`). The recorded before-and-after replay
+  `app/src/recorded/drift.json` shows "permission mismatch" after the owner raised the role's
+  allowance, so the earlier verification no longer applies (spec `docs/specs/15-permission-drift.md`,
+  test `test/PermissionDrift.t.sol`). This is local-fork evidence only (upstream Base block
+  65,890,000); not public Base. Issue #15 stays open until the builder closes it. The approved
+  narration is unchanged.
 
 ### AI assistance
 
