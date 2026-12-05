@@ -331,3 +331,18 @@ Carried forward:
 - Non-blocking, not done now: the Permit2 nonce in the operational state; the interface must take
   each check's status and the reasons as authoritative, not its detail text.
 
+
+## 5 December 2026: #10 simplification approved and #10 frozen; #11 stack chosen
+
+The builder reviewed the `/simplify` commit `34b8b4e` on PR #42 and approved it without further
+amendments. CI is green and GitHub reports the PR mergeable. The builder handles the merge and
+acceptance. Accepted: the shared helpers, the pinned literals, the dead-code removal and the
+consolidation of the duplicate test (43 to 42 tests, with the substantive assertions kept). The
+skipped optimisations (parallel or cached reads) are appropriate. **#10 is frozen:** no further
+simplification, refactoring or test expansion.
+
+For #11 the builder prefers **Vite + React + TypeScript + viem**, unless a concrete server-side
+requirement justifies Next.js. The spec comes before any scaffolding. The interface reuses the
+existing inspector and schema, and the priority is a polished, understandable demonstration of the
+three evidence results. Spec: `docs/specs/11-interface.md` (draft, with four open questions).
+Competitive validation remains outstanding.
