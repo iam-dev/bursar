@@ -9,6 +9,8 @@ import {ExperimentalWethUsdcPreset as P, SpikeParams as S} from "../src/presets/
 import {KnownErrors as K} from "../src/sim/KnownErrors.sol";
 import {NamedControls as N} from "../src/sim/NamedControls.sol";
 import {UniswapV3SingleHopPreset as U} from "../src/presets/UniswapV3SingleHopPreset.sol";
+import {RevokeMembership} from "../src/presets/RevokeMembership.sol";
+import {ISafe} from "../src/interfaces/ISafe.sol";
 import {
     Classifier,
     Outcome,
@@ -148,6 +150,34 @@ contract SimRecords is Script {
         vm.writeFile(string.concat(dir, "/calls.json"), out);
         vm.serializeUint("build", "blockNumber", block.number);
         vm.serializeUint("build", "allowanceBalance", balance);
+        vm.writeJson(vm.serializeUint("build", "timestamp", block.timestamp), string.concat(dir, "/build.json"));
+    }
+
+    /// @notice #13: the owner's revocation of the fixture agent's membership, as the Safe
+    /// transaction the fixture owner sends (RevokeMembership, the one encoder; pre-approved
+    /// signature r = owner, s = 0, v = 1, valid when the owner is the sender). Writes
+    /// <dir>/revocation.json {to, data}. Builds calldata only; the recording sends it on the
+    /// loopback anvil.
+    function buildRevocation() external {
+        _loadFixture();
+        address owner = vm.parseJsonAddress(vm.readFile(string.concat(dir, "/fixture.json")), ".owner");
+        U.OwnerCall memory c = RevokeMembership.call(roles, agent, roleKey);
+        bytes memory sig = abi.encodePacked(uint256(uint160(owner)), uint256(0), uint8(1));
+        bytes memory data =
+            abi.encodeCall(ISafe.execTransaction, (c.to, 0, c.data, 0, 0, 0, 0, address(0), payable(address(0)), sig));
+        vm.serializeAddress("revocation", "to", safe);
+        vm.writeJson(vm.serializeBytes("revocation", "data", data), string.concat(dir, "/revocation.json"));
+    }
+
+    /// @notice #13: the one control after revocation, with the deadline of the BEFORE build
+    /// (BURSAR_SIM_DEADLINE) so that its calldata is byte-identical to BEFORE's authorized swap.
+    function buildRevoked() external {
+        _loadFixture();
+        U.Params memory p = U.demoParams();
+        require(roleKey == p.roleKey, "the fixture's role is not the demonstration preset's role");
+        N.Control memory c = N.revoked(p, safe, vm.envUint("BURSAR_SIM_DEADLINE"));
+        vm.writeFile(string.concat(dir, "/calls.json"), string.concat("[", _serialize(c, false), "]"));
+        vm.serializeUint("build", "blockNumber", block.number);
         vm.writeJson(vm.serializeUint("build", "timestamp", block.timestamp), string.concat(dir, "/build.json"));
     }
 

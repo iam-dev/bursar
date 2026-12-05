@@ -97,6 +97,19 @@ library NamedControls {
         );
     }
 
+    /// @notice #13: the authorized swap again, by the same agent, after the owner removed its
+    /// membership. Calldata identical to `authorized-swap` for the same deadline; Roles must reject
+    /// it with NoMembership (observed in test/Revocation.t.sol). No baseline: nothing is attributed
+    /// to a changed field, because nothing in the call changed.
+    function revoked(U.Params memory p, address safe, uint256 deadline) internal pure returns (Control memory c) {
+        c.id = "revoked-swap";
+        c.scenario = "the authorized swap, repeated by the agent after the owner removed its membership";
+        c.target = U.ROUTER;
+        c.data = swap(p, safe, AMOUNT_IN, deadline);
+        c.kind = ExpectKind.RolesRejection;
+        c.selector = K.NO_MEMBERSHIP;
+    }
+
     /// @dev A copy of `p` with another input token; `p` itself (a memory reference) is left unchanged.
     function _withTokenIn(U.Params memory p, address tokenIn) private pure returns (U.Params memory q) {
         q = U.Params(p.roleKey, p.allowanceKey, tokenIn, p.fee, p.tokenOut, p.floorX36, p.budget);

@@ -88,6 +88,7 @@ contract InspectorFixtures is Script {
 
         _demo("demo");
         _demo("demo-copy");
+        _demo("revocation"); // #13: recorded before and after the owner revokes the agent's membership
         _afterSwap();
         _permit2Expired();
         _rescoped();
