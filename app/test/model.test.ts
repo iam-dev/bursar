@@ -145,6 +145,13 @@ describe("execution evidence that does not support verification", () => {
     expect(m.overall.verification.missing).toEqual(['control "Over the allowance": inconclusive, expected expected rejection']);
     expect(m.controls![3]!.cause).toContain("not about the same evidence context (different blockHash)");
   });
+  it("a record whose source is not local-fork is inconclusive and prevents verification", () => {
+    const x = base();
+    x.records[2]!.source = "selftest (no fork)";
+    const m = run(x);
+    expect(m.overall.verification.missing).toEqual(['control "Changed recipient": inconclusive, expected expected rejection']);
+    expect(m.controls![2]!.cause).toContain('record source is "selftest (no fork)", not "local-fork"');
+  });
   it("a node that reported another chain: inconclusive", () => {
     const x = base();
     x.records[1]!.observedChainId = 1;

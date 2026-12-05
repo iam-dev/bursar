@@ -61,6 +61,9 @@ export interface MappedRecord {
 
 const ESTABLISHED: readonly ExecutionOutcome[] = ["authorized action succeeded", "expected rejection"];
 
+/** Level C: a record simulated on a local fork, shown as recorded. Only that source maps to "recorded-local-fork". */
+const LEVEL_C_RECORD_SOURCE = "local-fork";
+
 const contextOf = (r: ControlRecord): EvidenceContext => ({
   source: "recorded-local-fork",
   chainId: r.chainId,
@@ -83,7 +86,14 @@ export function mapRecords(x: RecordedExecution): { evidence: ExecutionEvidence 
   const mapped = x.records.map((record) => {
     const diff = sameContext(context, contextOf(record));
     if (record.simulationBlock !== first.simulationBlock) diff.push("simulationBlock");
-    const off = record.observedChainId !== record.chainId ? "the node did not report the stated chain" : diff.length > 0 ? `different ${diff.join(", ")}` : null;
+    const off =
+      record.source !== LEVEL_C_RECORD_SOURCE
+        ? `record source is "${record.source}", not "${LEVEL_C_RECORD_SOURCE}"`
+        : record.observedChainId !== record.chainId
+          ? "the node did not report the stated chain"
+          : diff.length > 0
+            ? `different ${diff.join(", ")}`
+            : null;
     const outcome: ExecutionOutcome = off ? "inconclusive" : record.outcome;
     return {
       record,
