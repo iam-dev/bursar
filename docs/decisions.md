@@ -274,3 +274,60 @@ library for the two fork scripts, moving base contracts into `test/utils/`) stay
 
 Next, after the builder merges: #9 (deployment), #10 (inspector) and the functional
 demonstration. Deployment fingerprints are established from the final merged revision.
+
+## 5 December 2026: #9 deferred; #10 started first
+
+- **Decision (builder, in the Claude Code session, about 01:05 Netherlands time):** #9 is
+  deferred because the builder has no access to the mainnet wallet for now; work continues with
+  #10. #9 stays open on `task/9-deploy` (9.0 and 9.1 implemented with the review amendments at
+  `175dc04`; 9.2 waits for the owner and agent addresses; no broadcast authorized).
+- **Effect on #10:** built and tested against Safes deployed on a local fork of Base. Its
+  done-when ("matches preset on the demo Safe") is met on the fork until #9 deploys; the inspector
+  is then run on the mainnet demo Safe.
+- **Effect on the cut order:** none decided. "A working deployment" is on the never-cut list;
+  #9 must still be completed before submission.
+
+## 5 December 2026: #10 inspector spec conditionally approved
+
+- **Decision (builder, via a forwarded ChatGPT review of the spec at `1504416`):** conditional
+  approval; implementation may start after eight amendments, with no further approval round for
+  them. Recorded in `docs/specs/10-inspector.md`.
+- **Approach:** TypeScript + viem + Vitest for the inspector; Solidity for fixtures and
+  storage-layout reference tests; no Foundry at run time. Not a choice of interface framework.
+- **Scope:** only registered demonstrations can receive "matches preset"; an unregistered Safe is
+  "unknown" even when identical. Test fixtures are registered through a test-only registry.
+- **Amendments:** event-history completeness from the module's creation with stated provider
+  assumptions (second provider for a public-chain demonstration); replay semantics from the pinned
+  Roles source; fixed configuration separated from mutable operational state, with operational
+  limits shown prominently; expected identities from the registration and literals, never from the
+  inspected state; exact owner set and threshold; allowance-key independence across other roles;
+  block-hash-pinned reads; fingerprints aligned with #9.
+- **Branch:** `task/10-inspector`, started from `main` without the #9 draft spec.
+- #9 stays deferred and outstanding. No public broadcast is authorized. No interface, allowance
+  calculator, arbitrary Safe support or unrelated refactoring.
+
+## 5 December 2026: PR #42 (#10 inspector) conditionally approved; three corrections
+
+The builder forwarded a ChatGPT review of PR #42 at `36320ba`: conditional approval of the
+inspector, with three corrections before merge (made as #10.7): other roles' stored condition
+bytes (unknown unless the tree is the preset's and its stored bytes equal the literal; the agent's
+membership read from storage for every discovered role); stored versus effective allowance
+(effective only for the one-off form, otherwise unknown; no periodic calculation); complete 32-byte
+storage words only. Fork-based #10 evidence is accepted in principle; public-chain acceptance stays
+open until #9 is deployed and inspected. After the corrections and green CI, #10 stops growing and
+#11 (interface) is next. The cherry-picked commit message and the corrected times stay as they are.
+
+Carried forward:
+
+- **#9 public acceptance (before registering the mainnet demonstration):** two independent RPC
+  providers; both report Base and agree on the inspected block's number and hash; identical Roles
+  histories; block-hash-pinned historical reads supported; registry entry from the approved
+  deployment; public-chain inspection evidence recorded separately from fork evidence. The current
+  code compares two histories but does not yet check that the second provider is distinct or on
+  the same block hash.
+- **#13 revocation:** revoking a target does not delete its stored function scopes; they take
+  effect again if the target is scoped again (`target-revoked` and `rescoped` fixtures). Revoking
+  effective authority and deleting stored configuration are different things.
+- Non-blocking, not done now: the Permit2 nonce in the operational state; the interface must take
+  each check's status and the reasons as authoritative, not its detail text.
+
