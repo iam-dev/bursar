@@ -4,7 +4,7 @@ import { defineConfig } from "vitest/config";
 // Base at the pinned block with the inspector's own launcher (inspector/test/global-setup.ts:
 // loopback, anvil_nodeInfo check, fixtures deployed with anvil's development accounts) and need
 // anvil, forge and BASE_RPC_URL, like the inspector tests.
-const fork = !process.argv.includes("test/unit");
+const fork = !process.argv.some((a) => a.startsWith("test/unit"));
 export default defineConfig({
   resolve: { dedupe: ["viem"] },
   test: {
