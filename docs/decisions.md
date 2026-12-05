@@ -406,3 +406,115 @@ broadcast is authorized.
 - **Unchanged:** the VPS hosting change is accepted; public deployment acceptance stays outstanding
   under #11. After #42 merges, #43 then #12 are reconciled with main by merge, without rebase. #9 and
   competitive validation remain outstanding; no private key and no mainnet broadcast are authorized.
+
+## 5 December 2026: Phase 1 competitive validation accepted for the hackathon scope
+
+- **Decision (builder, external review made with ChatGPT, sent in the Claude Code session at about
+  22:25 Netherlands time):** the competitive assessment drafted by Claude Code is accepted with
+  wording amendments. Competitive validation is sufficient for the hackathon submission; it does not
+  establish market exclusivity or commercial demand, and neither is claimed. No product change, no
+  added integration and no further competitive research cycle. Feature freeze stays in effect.
+  `task/competitive-validation` is authorized as a documentation-only branch.
+- **Positioning:** Bursar is complementary infrastructure on top of Zodiac, not an alternative.
+  Its differentiation is an integrated verification workflow, not new permission enforcement,
+  inspection or simulation. Safe holds the funds, Zodiac Roles defines and enforces delegated
+  authority, Uniswap provides the supported financial action, and Bursar makes supported permission
+  evidence understandable and usable by operators and agents.
+
+### Sources, versions and limitations
+
+| Source | Version read | Read by |
+| --- | --- | --- |
+| Zodiac docs: [Roles overview](https://docs.zodiac.eco/developers/roles), [Permission an AI agent](https://docs.zodiac.eco/developers/roles/ai-agents), [Execute as a role member](https://docs.zodiac.eco/developers/roles/execution), [Security](https://docs.zodiac.eco/developers/security) | Pages marked "Last updated on December 4, 2026", fetched 5 December | Claude Code (full text); the builder cross-checked the indexed pages, several could not be retrieved directly |
+| UniClaw source, [lucasespinosa28/uniclaw](https://github.com/lucasespinosa28/uniclaw) | Commit `d7d4033ef07b84e9f1bb823904302e84bbac7cff` (7 February 2026): `README.md`, `app/lib/roles.ts`, `app/lib/constants.ts`, `skill/uniclaw/index.js`, `scripts/test-swap.ts`, `.github/workflows/ci.yml` | Claude Code (code read, not run) |
+| UniClaw submission, [ETHGlobal HackMoney 2026 showcase](https://ethglobal.com/showcase/uniclaw-4r2mh) | As shown on 5 December | The builder (the page refuses automated readers from the Claude Code session) |
+
+- `github.com/uniclaw-dev/uniclaw` shares the name but is an unrelated Slack-to-terminal agent
+  router with no Safe, Roles or Uniswap code; it is not compared.
+- Limitations: no competitor was run or tested; the UniClaw findings describe the one pinned
+  implementation read; the earlier research leads (Leash, Mandate Agents and others) were not
+  verified and are not compared; originality is not proven exhaustively; commercial demand is not
+  validated.
+
+### Material overlap, acknowledged
+
+- **Zodiac.** "Permission an AI agent" recommends a dedicated agent role, recipients pinned to the
+  Safe, allowances, testing against the real role on a fork or testnet (each `ConditionViolation`
+  treated as a permission decision), monitoring and a prepared, rehearsed revoke. The execution page
+  documents the Roles errors and `ConditionViolation` statuses. The Zodiac App shows, builds,
+  compares and applies permissions and compares a recorded call against current permissions.
+  Permission enforcement, inspection, comparison, simulation, allowances, parameter restrictions and
+  revocation are existing Zodiac capabilities that Bursar reuses or builds on.
+- **UniClaw** is a meaningful technical precedent: Safe, Zodiac Roles, Uniswap and an agent-facing
+  execution interface. In the pinned implementation read, the role is configured with
+  `scopeTarget` and `scopeAllowFunction(role, router, exactInputSingle, 0)` on Roles v1
+  (`app/lib/roles.ts:136-146`), with no parameter conditions or allowances in that code; the
+  recipient and minimum output are set by the agent CLI (`skill/uniclaw/index.js:333-343`). This
+  describes that implementation only. It is not a claim that UniClaw is insecure or that other
+  implementations lack these capabilities.
+
+| Dimension | UniClaw (commit `d7d4033`) | Bursar |
+| --- | --- | --- |
+| Primary purpose | Delegated agent trading | Financial permission verification |
+| Enforcement | Zodiac Roles v1 | Zodiac Roles v2, mastercopy 2.1.1 |
+| Swap integration | SwapRouter02 `exactInputSingle` | Universal Router |
+| Demonstrated network | Sepolia | Local Base fork (block 65,890,000); public Base pending #9 |
+| Permission design | Function-level restriction in the code read | Parameter conditions and a cumulative input allowance; approvals owner-held |
+| Primary demonstration | The agent executes a restricted swap | Inspect, test, verify, replan and revoke on the local fork |
+
+### What Bursar adds (accepted)
+
+Demonstrated Bursar capabilities, not claims that no other product offers them:
+
+1. **Exact preset matching:** inspect a supported role at a stated block and distinguish "matches
+   preset", "permission mismatch" and "unknown".
+2. **Reproducible execution evidence:** positive and negative controls at a stated block, with
+   expected outcomes established by decoded reasons and an explicit "inconclusive" state.
+3. **Explicit verification criteria:** configuration match, execution evidence and overall role
+   verification kept separate, with the scope-of-claim checks (owners, modules, other roles).
+4. **A concrete financial permission preset:** bounded Uniswap input authority and swap parameter
+   restrictions enforced onchain.
+5. **Agent-consumable evidence:** two read-only MCP tools (#33) and a deterministic, goal-driven
+   agent (#14) that receives a decoded rejection, revises its plan, executes a permitted swap and
+   then makes a no-trade decision (`mcp/evidence/agent-transcript-d65a7e4.json`, local fork).
+
+### Unresolved and limits, kept explicit
+
+- Contributions 1 to 3 are workflow on top of Zodiac's published practice, not new enforcement.
+- Roles conditions check calldata, not economic outcomes. Bursar's configured minimum-price
+  condition and the router's own checks must be distinguished from any broader protection against
+  trading losses, which Bursar does not provide. Zodiac recommends order-based venues (CoW Protocol)
+  for agents; Bursar uses a Uniswap router swap.
+- No exhaustive originality claim, no validated commercial demand, no wallet-security certification
+  and no guarantee against trading losses.
+- Related check: Zodiac's Security page names Roles mastercopy 2.1.0 as vulnerable (June 2026) and
+  2.1.1 as the version to deploy; Bursar pins 2.1.1 (`src/config/BaseAddresses.sol:13`,
+  `inspector/src/literals.json:20`).
+
+### Wording for the README, interface and video
+
+| Avoid | Use instead |
+| --- | --- |
+| First financial permission verifier | A specialized financial permission verifier |
+| Zodiac cannot verify permissions | Bursar builds on Zodiac's permission infrastructure |
+| Guarantees restricted agents are safe | Tests supported restrictions within a defined scope |
+| Prevents trading losses | Verifies supported input limits and swap conditions |
+| Continuous drift monitoring | Detects permission changes on inspection |
+| Proven commercial demand | Commercial demand remains unvalidated |
+
+- **Video:** the closing segment "why Zodiac alone does not show this" is replaced by "What Bursar
+  adds to existing permission infrastructure". Approved narration for the final 25 seconds:
+  "Safe holds the funds. Zodiac Roles enforces the permissions. Uniswap provides the financial
+  action. Bursar brings configuration inspection, reproducible execution tests and explicit
+  verification criteria together in one workflow, accessible to both treasury operators and
+  autonomous agents through MCP. When permissions change, earlier verification no longer applies.
+  Bursar. Verify before you delegate."
+- Note from Claude Code, not a decision: the drift sentence relies on permission drift (#15), which
+  is not yet done; until it is, the evidence for it is the inspector's "permission mismatch" on a
+  modified configuration (#10).
+
+### AI assistance
+
+Claude Code read the Zodiac pages and the UniClaw source, drafted the comparison and recorded this
+entry. The review and the decisions are the builder's, made with ChatGPT. Session recorded in
+`AI-USE.md`.
