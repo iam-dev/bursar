@@ -84,12 +84,27 @@ The same scenes as the video, advanced by the presenter: each click plays one st
 normal speed, then waits. Subtitles are off (you speak live); speaker notes show what to say.
 
 ```bash
-npm run present          # http://localhost:5173
+npm run present          # http://localhost:5174
 npm run present:build    # static copy in out/presenter/ (serve it over http, not file://)
 ```
 
 Next: click, →, ↓, Space, PageDown (most clickers) · Back: ←, ↑, PageUp · Home/End · N: notes ·
-F: fullscreen · S: subtitles. Steps are the script's visual cues (`[[cue]]` in `segments.ts`), so
+F: fullscreen · S: subtitles · L: live demo on/off.
+
+**Live demo.** After the Test section, the next click shows the real Bursar app inside the
+presentation, with speaker notes on what to click (the recorded local-fork cases: the demo Safe, a
+control's decoded record, revocation or drift, and the unsupported periodic refill). "Back to
+slides" or → returns to the deck; "Open in a new tab" is there if the app cannot be framed. The app
+URL is, in order: `?app=<url>` on the presenter's address, the URL typed in the notes panel (kept in
+this browser), `VITE_BURSAR_APP_URL` at build time, else `http://localhost:5173/`, the app's own dev
+server. Start it in a second terminal first:
+
+```bash
+cd app && npm ci && npm run dev    # http://localhost:5173
+```
+
+Until the demo Safe is deployed on public Base (#9), "Inspect role" on the example address reads
+public Base and finds no demo Safe; show the recorded cases. Steps are the script's visual cues (`[[cue]]` in `segments.ts`), so
 the presentation and the video stay in step.
 
 ## 5. Checks

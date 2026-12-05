@@ -43,3 +43,9 @@ export const buildSteps = (): Step[] => {
 };
 
 export const LAST_FRAME = DURATION_IN_FRAMES - 1;
+
+/** The live demo comes after the Test section, before "Understand": the step that starts that section. */
+export const liveDemoIndex = (steps: Step[]): number => {
+  const i = steps.findIndex((s) => s.segmentTitle.startsWith('4.'));
+  return i < 0 ? steps.length : i;
+};

@@ -4,15 +4,26 @@ import { createRoot } from 'react-dom/client';
 import '../src/fonts';
 import { BursarDemo } from '../src/BursarDemo';
 import { DURATION_IN_FRAMES, FPS } from '../src/timing/timing';
-import { buildSteps, LAST_FRAME } from './steps';
+import { LiveDemo, resolveAppUrl } from './LiveDemo';
+import { buildSteps, LAST_FRAME, liveDemoIndex } from './steps';
 
 /**
  * Bursar click-through presentation: the demo video's scenes, advanced by the presenter.
  *
  * Next: click, →, ↓, Space, PageDown (most clickers) · Back: ←, ↑, PageUp · Home/End: first/last
- * N: speaker notes on/off · F: fullscreen · S: subtitles on/off
+ * N: speaker notes on/off · F: fullscreen · S: subtitles on/off · L: live demo of the app on/off
+ * After the Test section a "Live demo" step shows the real Bursar app (URL: ?app=, the notes field,
+ * VITE_BURSAR_APP_URL, else http://localhost:5173/); the next click returns to the slides.
  * Each step plays its animation at normal speed, then waits. Notes show what to say for the step.
  */
+const LIVE_NOTES =
+  'Show the real app. 1) Under "Recorded cases", click "Demo Safe as configured". 2) Read "What can this agent ' +
+  'do?": WETH to USDC, 0.05 WETH, the Safe as the only recipient. 3) Point at the three results: configuration, ' +
+  'execution evidence, role verification. 4) Expand one control\'s "Record" to show the decoded reason. 5) Open ' +
+  'the revocation or the drift case, then "Modified: periodic refill (unsupported)" for unknown. Say that this is ' +
+  'recorded local-fork evidence (Level C), not a public Base deployment ("Inspect role" reads public Base, where ' +
+  'no demo Safe exists yet). Then click "Back to slides" or press →.';
+
 const App: React.FC = () => {
   const steps = useMemo(buildSteps, []);
   const player = useRef<PlayerRef>(null);
@@ -22,6 +33,10 @@ const App: React.FC = () => {
   const [notes, setNotes] = useState(true);
   const [subtitles, setSubtitles] = useState(false);
   const target = useRef<number | null>(null);
+  const liveIndex = useMemo(() => liveDemoIndex(steps), [steps]);
+  const [live, setLive] = useState(false);
+  const livePassed = useRef(false);
+  const [appUrl, setAppUrl] = useState(resolveAppUrl);
 
   const stopOf = useCallback((i: number) => (i < steps.length ? steps[i].stopFrame : LAST_FRAME), [steps]);
 
@@ -50,13 +65,25 @@ const App: React.FC = () => {
       p.seekTo(stopOf(clamped));
       setPlaying(false);
       setIndex(clamped);
+      setLive(false);
+      livePassed.current = clamped > liveIndex;
     },
-    [steps, stopOf],
+    [liveIndex, steps, stopOf],
   );
 
   const next = useCallback(() => {
     const p = player.current;
     if (!p) return;
+    if (live) {
+      // Back from the live demo to the slides.
+      setLive(false);
+      livePassed.current = true;
+      return;
+    }
+    if (!playing && index === liveIndex && !livePassed.current) {
+      setLive(true);
+      return;
+    }
     if (playing) {
       // A second press while a step plays skips to its end.
       goTo(index);
@@ -68,9 +95,20 @@ const App: React.FC = () => {
     setIndex(index + 1);
     setPlaying(true);
     p.play();
-  }, [goTo, index, playing, steps, stopOf]);
+  }, [goTo, index, live, liveIndex, playing, steps, stopOf]);
 
-  const back = useCallback(() => goTo(playing ? index - 1 : index - 1), [goTo, index, playing]);
+  const back = useCallback(() => {
+    if (live) {
+      setLive(false);
+      return;
+    }
+    if (!playing && index === liveIndex && livePassed.current) {
+      livePassed.current = false;
+      setLive(true);
+      return;
+    }
+    goTo(index - 1);
+  }, [goTo, index, live, liveIndex, playing]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -80,6 +118,7 @@ const App: React.FC = () => {
       else if (e.key === 'End') goTo(steps.length);
       else if (e.key === 'n' || e.key === 'N') setNotes((x) => !x);
       else if (e.key === 's' || e.key === 'S') setSubtitles((x) => !x);
+      else if (e.key === 'l' || e.key === 'L') setLive((x) => !x);
       else if (e.key === 'f' || e.key === 'F') {
         // Some embeds refuse fullscreen; the presentation still works in the window.
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -97,7 +136,11 @@ const App: React.FC = () => {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }} onClick={next}>
+      {live ? <LiveDemo url={appUrl} onBack={next} /> : null}
+      <div
+        style={{ flex: 1, minHeight: 0, display: live ? 'none' : 'flex', alignItems: 'center', justifyContent: 'center' }}
+        onClick={next}
+      >
         <Player
           ref={player}
           component={BursarDemo}
@@ -133,15 +176,39 @@ const App: React.FC = () => {
         >
           <div>
             <div style={{ color: '#9DB0C4', fontSize: 13, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-              {index === 0 ? 'Ready' : `Say now · step ${index} of ${steps.length} · ${current.segmentTitle}`}
+              {live ? 'Live demo · the real app' : index === 0 ? 'Ready' : `Say now · step ${index} of ${steps.length} · ${current.segmentTitle}`}
             </div>
-            <div style={{ marginTop: 6, fontSize: 21 }}>{index === 0 ? 'Press → or click to start.' : current.say}</div>
+            <div style={{ marginTop: 6, fontSize: live ? 17 : 21 }}>
+              {live ? LIVE_NOTES : index === 0 ? 'Press → or click to start.' : current.say}
+            </div>
           </div>
           <div style={{ color: '#9DB0C4' }}>
             <div style={{ fontSize: 13, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Next click</div>
-            <div style={{ marginTop: 6 }}>{upcoming ? upcoming.say : 'End of the presentation.'}</div>
+            <div style={{ marginTop: 6 }}>
+              {!live && index === liveIndex && !livePassed.current
+                ? 'Live demo of the app (then back to the slides).'
+                : upcoming
+                  ? upcoming.say
+                  : 'End of the presentation.'}
+            </div>
+            <label style={{ display: 'block', marginTop: 10, fontSize: 13 }}>
+              Live demo app URL:{' '}
+              <input
+                value={appUrl}
+                onChange={(e) => {
+                  setAppUrl(e.target.value);
+                  try {
+                    localStorage.setItem('bursar-app-url', e.target.value);
+                  } catch {
+                    /* storage may be unavailable */
+                  }
+                }}
+                onKeyDown={(e) => e.stopPropagation()}
+                style={{ width: 320, font: 'inherit', background: '#12263B', color: '#E8EEF4', border: '1px solid #24405C', borderRadius: 4, padding: '2px 6px' }}
+              />
+            </label>
             <div style={{ marginTop: 10, fontSize: 13 }}>
-              → / click / clicker: next · ←: back · N: notes · F: fullscreen · S: subtitles
+              → / click / clicker: next · ←: back · N: notes · F: fullscreen · S: subtitles · L: live demo
             </div>
           </div>
         </div>

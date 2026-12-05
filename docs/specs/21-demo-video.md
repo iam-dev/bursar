@@ -69,6 +69,7 @@ ends at 3:45, video 3:49 with placeholder timing.
 | #21.8 | Review changes (above) | Stills reviewed for each changed scene; tests pass; re-rendered | `npm test`, `npm run stills`, `npm run render` |
 | #21.9 | Click-through presentation (builder request, 6 Dec) | `npm run present` shows the same scenes; each click plays one cue's animation and stops; speaker notes per step; checked in headless Chromium | `npm run present:build` |
 | #21.10 | PR 53 review fixes F1 to F9 | Narration separate from subtitles (presenter silent); stale sync drops audio; interpolation bounded and ordered; saved transcripts keep tokenization; transcript and offset validation; `npm run render:submission` refuses placeholder, stale, silent or out-of-limit timing and checks the MP4 for audio; `sync/` ignored; synced state kept local | `npm test` (regression tests), `npm run check:submission` |
+| #21.11 | Live demo step in the presentation (builder request, 6 Dec) | After the Test section, one click shows the running app (configurable URL, default the app's local dev server `http://localhost:5173/`), with click-by-click notes and a way back to the slides; checked in headless Chromium against the running app | `npm run present:build` |
 | #21.7 | Test render, README and AI-use log | A full placeholder render at 1080p exists and has been checked; `video/README.md` explains record → sync → render; AI-USE.md row | `npm run render` |
 
 No FEEDBACK.md subtask: this task does not change the Uniswap integration.
