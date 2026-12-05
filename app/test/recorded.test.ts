@@ -31,7 +31,7 @@ describe.each(["demo", "after-swap"])("recorded execution evidence: %s", (id) =>
       expect(r.safe.toLowerCase()).toBe(config.identities.safe.toLowerCase());
       expect(r.roles.toLowerCase()).toBe(config.identities.roles.toLowerCase());
       expect(r.roleKey).toBe(config.identities.roleKey);
-      expect(r.value).toBe("0");
+      expect(r.value).toBe(0);
       expect(r.operation).toBe("call");
     }
   });

@@ -146,5 +146,10 @@ then #12 is reconciled with its final dependencies the same way. No rebase or hi
 | 12.4 | `00b2e91` | Model, execution card, level C banner, qualifier on the verification card, controls with records behind an expand; `npm test`: 70 passed |
 | 12.5 | `82123e5` | `npm run e2e`: 6 passed; screenshots `app/e2e/screenshots/recorded-execution.png`, `recorded-control-expanded.png`; build and bundle check passed |
 
+**After the /simplify pass (5 December):** the recorded bundle was regenerated in one run at `ae508c3`
+(same block 65,890,303, hash `0x97f386dc…e03b`) with the same six outcomes; execution evidence is now
+part of each case's recorded file (`RecordedInspection.execution`). App tests: 71 passed; browser
+tests: 6 passed.
+
 Not shown as evidence: the #6 signed records (other fixture and block; corroborating only). Live
 reads show no execution tests; level B waits for #9.

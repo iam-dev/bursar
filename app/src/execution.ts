@@ -31,7 +31,7 @@ export interface ControlRecord {
   roleKey: Hex;
   caller: Address;
   target: Address;
-  value: string;
+  value: number;
   operation: "call" | "delegatecall";
   calldata: Hex;
   expected: string;
