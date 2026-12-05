@@ -1,0 +1,6 @@
+node_modules/
+out/
+.whisper/
+# The builder's voice recording stays local unless they choose to commit it.
+public/voice.*
+sync/*.wav
