@@ -2,6 +2,7 @@ import type { Segment } from '../script/segments';
 import { fingerprint } from './fingerprint';
 import type { Timing } from './types';
 import type { ScriptWord } from './words';
+import { MIN_SCENE_FRAMES, segmentWindows } from './windows';
 
 export const MIN_MS = 120_000;
 export const MAX_MS = 240_000;
@@ -19,7 +20,7 @@ export const timingErrors = (t: Timing, words: ScriptWord[]): string[] => {
   return errors.slice(0, 20);
 };
 
-/** Each segment starts after the previous one and has room on screen. */
+/** Each segment starts after the previous one, and each rendered scene window (in frames) has room on screen. */
 export const sceneErrors = (t: Timing, words: ScriptWord[], segments: Segment[]): string[] => {
   const errors: string[] = [];
   let prev = -1;
@@ -29,6 +30,13 @@ export const sceneErrors = (t: Timing, words: ScriptWord[], segments: Segment[])
     const at = t.words[first.index]?.startMs ?? NaN;
     if (!(at > prev)) errors.push(`segment ${s.id} does not start after the previous segment`);
     prev = at;
+  });
+  if (errors.length) return errors;
+  // The windows the video actually renders, after the lead-in and rounding to frames (F15).
+  segmentWindows(t, words, segments).forEach((w, i, all) => {
+    if (i > 0 && !(w.startFrame > all[i - 1].startFrame)) errors.push(`scene ${w.id} does not start after scene ${all[i - 1].id} (frame ${w.startFrame})`);
+    if (w.endFrame - w.startFrame < MIN_SCENE_FRAMES)
+      errors.push(`scene ${w.id} is ${w.endFrame - w.startFrame} frames long (frames ${w.startFrame} to ${w.endFrame}); at least ${MIN_SCENE_FRAMES} needed`);
   });
   return errors;
 };

@@ -70,6 +70,20 @@ describe('F4: interpolation stays inside the gap and timing is chronological', (
     expect(sceneErrors({ ...placeholder, words: r.words }, SCRIPT_WORDS, SEGMENTS)).toEqual([]);
   });
 
+  it('F15: scene windows are checked in rendered frames, after lead-in and rounding', () => {
+    const firstOfEach = SEGMENTS.map((_, s) => SCRIPT_WORDS.find((w) => w.segment === s)!.index);
+    // Segment 3 starts 20 ms after segment 2: raw timestamps are in order, but the scene would be
+    // 1 frame long once the lead-in and rounding apply.
+    const words = placeholder.words.map((w) => ({ ...w }));
+    const s2 = words[firstOfEach[2]].startMs;
+    for (let i = firstOfEach[2]; i < firstOfEach[3]; i++) words[i] = { startMs: s2, endMs: s2 + 10 };
+    words[firstOfEach[3]] = { startMs: s2 + 20, endMs: s2 + 30 };
+    const t = { ...placeholder, words };
+    expect(t.words[firstOfEach[3]].startMs).toBeGreaterThan(t.words[firstOfEach[2]].startMs);
+    expect(sceneErrors(t, SCRIPT_WORDS, SEGMENTS).join('\n')).toMatch(/scene \w+ is \d+ frames long/);
+    expect(sceneErrors(placeholder, SCRIPT_WORDS, SEGMENTS)).toEqual([]);
+  });
+
   it('enforceOrder fixes a reversed pair', () => {
     const w = [
       { startMs: 1000, endMs: 1500 },

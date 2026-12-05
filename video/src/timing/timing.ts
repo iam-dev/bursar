@@ -4,8 +4,10 @@ import { placeholderTiming } from './placeholder';
 import synced from './synced.json';
 import type { Timing } from './types';
 import { SCRIPT_WORDS } from './words';
+import { msToFrame, segmentWindows, type SegmentWindow } from './windows';
 
-export const FPS = 30;
+export { FPS, msToFrame } from './windows';
+export type { SegmentWindow } from './windows';
 
 /**
  * placeholder: no recording synced yet. synced: aligned to the recording. stale: a recording was
@@ -32,22 +34,8 @@ export const TIMING: Timing = resolved.timing;
 export const TIMING_STATUS: TimingStatus = resolved.status;
 export const TIMING_WARNING = resolved.warning;
 
-export const msToFrame = (ms: number): number => Math.round((ms / 1000) * FPS);
-
-/** Lead-in before a segment's first word, so a scene is on screen before it is talked about. */
-const LEAD_MS = 350;
-
-export type SegmentWindow = { id: string; startFrame: number; endFrame: number };
-
-/** Scene windows follow the voice: a segment starts just before its first word and lasts until the next one starts. */
-export const SEGMENT_WINDOWS: SegmentWindow[] = SEGMENTS.map((segment, s) => {
-  const first = SCRIPT_WORDS.find((w) => w.segment === s)!;
-  const start = s === 0 ? 0 : Math.max(0, TIMING.words[first.index].startMs - LEAD_MS);
-  return { id: segment.id, startFrame: msToFrame(start), endFrame: 0 };
-});
-SEGMENT_WINDOWS.forEach((w, s) => {
-  w.endFrame = s + 1 < SEGMENT_WINDOWS.length ? SEGMENT_WINDOWS[s + 1].startFrame : msToFrame(TIMING.durationMs);
-});
+/** Scene windows follow the voice (see windows.ts); the same function the sync and submission checks use. */
+export const SEGMENT_WINDOWS: SegmentWindow[] = segmentWindows(TIMING, SCRIPT_WORDS, SEGMENTS);
 
 export const DURATION_IN_FRAMES = msToFrame(TIMING.durationMs);
 
