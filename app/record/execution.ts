@@ -8,12 +8,15 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { type Address, type Hex, encodeFunctionData, parseAbi } from "viem";
+import { permit2ReadAbi, rolesReadAbi, tokenReadAbi } from "../../inspector/src/abi.js";
 import { L } from "../../inspector/src/literals.js";
+import { type Eip1193, getBlock, quantity, rpcRequest } from "../../inspector/src/rpc.js";
+import type { FixtureEntry } from "../../inspector/test/fixtures.js";
 import type { ControlRecord } from "../src/execution.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const HEX = /^0x([0-9a-fA-F]{2})*$/;
-const DEV_OWNER = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
+const nonceAbi = parseAbi(["function nonce() view returns (uint256)"]);
 
 interface Normalised {
   kind: "result" | "revert" | "infra";
@@ -22,18 +25,11 @@ interface Normalised {
   observedChainId: number;
 }
 
-async function post(url: string, method: string, params: unknown[]): Promise<unknown> {
-  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
-  return r.json();
-}
-
-async function result(url: string, method: string, params: unknown[]): Promise<unknown> {
-  const j = (await post(url, method, params)) as { result?: unknown; error?: { message: string } };
-  if (j.error || j.result === undefined) throw new Error(`${method}: ${j.error?.message ?? "no result"}`);
-  return j.result;
-}
-
-/** The JSON-RPC envelope checks of script/simulate.sh normalise(), for one eth_call reply. */
+/**
+ * The JSON-RPC envelope checks of script/simulate.sh normalise(), for one raw eth_call reply. The
+ * raw reply is needed (a revert's data is in the error object), so this one request bypasses the
+ * inspector's client.
+ */
 export function normalise(body: unknown, observedChainId: number): Normalised {
   const infra = (cause: string): Normalised => ({ kind: "infra", data: "", cause, observedChainId });
   if (typeof body !== "object" || body === null || (body as { jsonrpc?: unknown }).jsonrpc !== "2.0") return infra("malformed RPC response");
@@ -49,6 +45,11 @@ export function normalise(body: unknown, observedChainId: number): Normalised {
   return infra(`RPC error ${String(b.error.code ?? "?")}: ${String(b.error.message ?? "").slice(0, 120)}`);
 }
 
+async function rawCall(url: string, params: unknown[]): Promise<unknown> {
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params }) });
+  return r.json();
+}
+
 function forge(args: string[], env: Record<string, string>) {
   const p = spawnSync("forge", ["script", "script/SimRecords.s.sol", "--tc", "SimRecords", ...args], {
     cwd: ROOT,
@@ -59,36 +60,30 @@ function forge(args: string[], env: Record<string, string>) {
   if (p.status !== 0) throw new Error(`forge ${args.join(" ")} failed: ${(p.stderr?.toString() + p.stdout?.toString()).slice(-2000)}`);
 }
 
-const ERC20 = parseAbi(["function balanceOf(address) view returns (uint256)", "function allowance(address,address) view returns (uint256)"]);
-const SAFE_ABI = parseAbi(["function nonce() view returns (uint256)"]);
-const ROLES_ABI = parseAbi(["function allowances(bytes32) view returns (uint128,uint128,uint64,uint128,uint64)"]);
-const PERMIT2_ABI = parseAbi(["function allowance(address,address,address) view returns (uint160,uint48,uint48)"]);
-
-/** Everything a read-only call must leave alone (simulate.sh state()). */
-async function state(url: string, f: Fixture): Promise<string[]> {
-  const C = L.contracts;
-  const call = async (label: string, to: Address, data: Hex) => `${label} ${String(await result(url, "eth_call", [{ to, data }, "latest"]))}`;
-  const block = (await result(url, "eth_getBlockByNumber", ["latest", false])) as { number: string; hash: string };
-  return [
-    `block ${block.number} ${block.hash}`,
-    await call("safe WETH", C.weth.address as Address, encodeFunctionData({ abi: ERC20, functionName: "balanceOf", args: [f.safe] })),
-    await call("safe USDC", C.usdc.address as Address, encodeFunctionData({ abi: ERC20, functionName: "balanceOf", args: [f.safe] })),
-    await call("agent USDC", C.usdc.address as Address, encodeFunctionData({ abi: ERC20, functionName: "balanceOf", args: [f.agent] })),
-    await call("agent WETH", C.weth.address as Address, encodeFunctionData({ abi: ERC20, functionName: "balanceOf", args: [f.agent] })),
-    await call("roles allowance", f.roles, encodeFunctionData({ abi: ROLES_ABI, functionName: "allowances", args: [L.preset.allowanceKey as Hex] })),
-    await call("permit2 allowance", C.permit2.address as Address, encodeFunctionData({ abi: PERMIT2_ABI, functionName: "allowance", args: [f.safe, C.weth.address as Address, C.universalRouter.address as Address] })),
-    await call("erc20 allowance to Permit2", C.weth.address as Address, encodeFunctionData({ abi: ERC20, functionName: "allowance", args: [f.safe, C.permit2.address as Address] })),
-    await call("safe nonce", f.safe, encodeFunctionData({ abi: SAFE_ABI, functionName: "nonce" })),
-    `agent nonce ${String(await result(url, "eth_getTransactionCount", [f.agent, "latest"]))}`,
-    `owner nonce ${String(await result(url, "eth_getTransactionCount", [DEV_OWNER, "latest"]))}`,
-  ];
+export interface Fixture extends FixtureEntry {
+  roleKey: Hex;
 }
 
-export interface Fixture {
-  safe: Address;
-  roles: Address;
-  roleKey: Hex;
-  agent: Address;
+/** Everything a read-only call must leave alone (simulate.sh state()), as [label, value] pairs. */
+async function state(rpc: Eip1193, f: Fixture): Promise<[string, string][]> {
+  const C = L.contracts;
+  const call = (to: Address, data: Hex) => rpcRequest(rpc, "eth_call", [{ to, data }, "latest"]);
+  const balance = (token: Address, owner: Address) => call(token, encodeFunctionData({ abi: tokenReadAbi, functionName: "balanceOf", args: [owner] }));
+  const reads: [string, Promise<unknown>][] = [
+    ["block", getBlock(rpc, "latest").then((b) => `${b.number} ${b.hash}`)],
+    ["safe WETH", balance(C.weth.address, f.safe)],
+    ["safe USDC", balance(C.usdc.address, f.safe)],
+    ["agent WETH", balance(C.weth.address, f.agent)],
+    ["agent USDC", balance(C.usdc.address, f.agent)],
+    ["roles allowance", call(f.roles, encodeFunctionData({ abi: rolesReadAbi, functionName: "allowances", args: [L.preset.allowanceKey] }))],
+    ["permit2 allowance", call(C.permit2.address, encodeFunctionData({ abi: permit2ReadAbi, functionName: "allowance", args: [f.safe, C.weth.address, C.universalRouter.address] }))],
+    ["erc20 allowance to Permit2", call(C.weth.address, encodeFunctionData({ abi: tokenReadAbi, functionName: "allowance", args: [f.safe, C.permit2.address] }))],
+    ["safe nonce", call(f.safe, encodeFunctionData({ abi: nonceAbi, functionName: "nonce" }))],
+    ["agent nonce", rpcRequest(rpc, "eth_getTransactionCount", [f.agent, "latest"])],
+    ["owner nonce", rpcRequest(rpc, "eth_getTransactionCount", [f.owner, "latest"])],
+  ];
+  const values = await Promise.all(reads.map(([, v]) => v));
+  return reads.map(([label], i) => [label, String(values[i])]);
 }
 
 export interface Simulation {
@@ -96,42 +91,37 @@ export interface Simulation {
   stateChecked: string[];
 }
 
-export async function simulateControls(url: string, id: string, f: Fixture, block: { number: string | bigint; hash: Hex }): Promise<Simulation> {
+export async function simulateControls(url: string, rpc: Eip1193, id: string, f: Fixture, block: { number: string | bigint; hash: Hex }): Promise<Simulation> {
   const dir = `${ROOT}sim-out/execution-${id}`;
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(`${dir}/responses`, { recursive: true });
-  const latest = (await result(url, "eth_getBlockByNumber", ["latest", false])) as { number: string; hash: string };
-  if (BigInt(latest.number) !== BigInt(block.number) || latest.hash.toLowerCase() !== block.hash.toLowerCase())
-    throw new Error(`the node is not at the inspected block ${block.number} ${block.hash}`);
+  const latest = await getBlock(rpc, "latest");
+  if (latest.number !== BigInt(block.number) || latest.hash.toLowerCase() !== block.hash.toLowerCase()) throw new Error(`the node is not at the inspected block ${block.number} ${block.hash}`);
   writeFileSync(`${dir}/fixture.json`, JSON.stringify(f));
 
   forge(["--sig", "buildNamed()", "--rpc-url", url, "--no-storage-caching"], { BURSAR_SIM_DIR: dir });
   const build = JSON.parse(readFileSync(`${dir}/build.json`, "utf8")) as { blockNumber: number };
-  if (BigInt(build.blockNumber) !== BigInt(block.number)) throw new Error(`controls were built at block ${build.blockNumber}, not ${block.number}`);
-  const calls = JSON.parse(readFileSync(`${dir}/calls.json`, "utf8")) as { controlId: string; rolesCalldata: Hex; value: number; operation: number }[];
+  if (BigInt(build.blockNumber) !== latest.number) throw new Error(`controls were built at block ${build.blockNumber}, not ${latest.number}`);
+  const calls = JSON.parse(readFileSync(`${dir}/calls.json`, "utf8")) as { controlId: string; rolesCalldata: Hex }[];
 
-  const before = await state(url, f);
-  const chain = Number(BigInt((await result(url, "eth_chainId", [])) as string));
-  for (const c of calls) {
-    const n =
+  const before = await state(rpc, f);
+  const chain = Number(quantity(await rpcRequest(rpc, "eth_chainId", []), "chain ID"));
+  // The calls are independent and pinned to one block hash; the responses are written once all have answered.
+  const responses = await Promise.all(
+    calls.map(async (c) =>
       chain !== L.chainId
         ? { kind: "infra", data: "", cause: `wrong chain ID: node reports ${chain}`, observedChainId: chain }
-        : normalise(await post(url, "eth_call", [{ from: f.agent, to: f.roles, data: c.rolesCalldata }, { blockHash: block.hash }]), chain);
-    writeFileSync(`${dir}/responses/${c.controlId}.json`, JSON.stringify(n));
-  }
-  const after = await state(url, f);
-  if (JSON.stringify(before) !== JSON.stringify(after)) throw new Error(`state changed during read-only simulation:\n${before.join("\n")}\n---\n${after.join("\n")}`);
+        : normalise(await rawCall(url, [{ from: f.agent, to: f.roles, data: c.rolesCalldata }, { blockHash: block.hash }]), chain),
+    ),
+  );
+  calls.forEach((c, i) => writeFileSync(`${dir}/responses/${c.controlId}.json`, JSON.stringify(responses[i])));
+  const after = await state(rpc, f);
+  if (JSON.stringify(before) !== JSON.stringify(after)) throw new Error(`state changed during read-only simulation:\n${JSON.stringify(before)}\n---\n${JSON.stringify(after)}`);
 
   writeFileSync(
     `${dir}/context.json`,
-    JSON.stringify({ source: "local-fork", chainId: L.chainId, forkBlock: L.pinnedBlock, simulationBlock: Number(block.number), blockHash: block.hash, controlCount: calls.length }),
+    JSON.stringify({ source: "local-fork", chainId: L.chainId, forkBlock: L.pinnedBlock, simulationBlock: Number(latest.number), blockHash: latest.hash, controlCount: calls.length }),
   );
   forge(["--sig", "classify()"], { BURSAR_SIM_DIR: dir, BURSAR_RECORDS_OUT: `${dir}/records.json` });
-  const raw = JSON.parse(readFileSync(`${dir}/records.json`, "utf8")) as Omit<ControlRecord, "value" | "operation">[];
-  const records = raw.map((r, i) => {
-    const c = calls[i]!;
-    if (c.controlId !== r.controlId) throw new Error("records are not in call order");
-    return { ...r, value: String(c.value), operation: c.operation === 0 ? "call" : "delegatecall" } as ControlRecord;
-  });
-  return { records, stateChecked: before.map((s) => s.split(" 0x")[0]!.replace(/ \d.*$/, "")) };
+  return { records: JSON.parse(readFileSync(`${dir}/records.json`, "utf8")) as ControlRecord[], stateChecked: before.map(([label]) => label) };
 }

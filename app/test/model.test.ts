@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { buildModel } from "../src/model.js";
-import { RECORDED, RECORDED_EXECUTION } from "../src/recorded.js";
+import { RECORDED } from "../src/recorded.js";
 
 const rec = (id: string) => RECORDED.find((r) => r.id === id)!;
-const model = (id: string) => buildModel(rec(id).result, rec(id), RECORDED_EXECUTION[id] ?? null);
+const model = (id: string) => buildModel(rec(id).result, rec(id), rec(id).execution ?? null);
 
 describe("recorded evidence provenance (F1)", () => {
   it("every recording names its commit, block and identities, from an actual run", () => {
@@ -87,7 +87,7 @@ describe("screen model", () => {
 // key) are tested in Solidity (test/Classifier.t.sol, test/ClassifierInfo.t.sol). Here: a record
 // with such an outcome, or an incompatible or incomplete bundle, never yields a verified role.
 describe("execution evidence that does not support verification", () => {
-  const base = () => structuredClone(RECORDED_EXECUTION.demo!);
+  const base = () => structuredClone(rec("demo").execution!);
   const run = (x: ReturnType<typeof base>) => buildModel(rec("demo").result, rec("demo"), x);
   const set = (x: ReturnType<typeof base>, id: string, outcome: string, cause: string) => {
     const r = x.records.find((y) => y.controlId === id)!;
@@ -151,7 +151,7 @@ describe("execution evidence that does not support verification", () => {
     expect(run(x).overall.label).toBe("Not verified");
   });
   it("after-swap execution evidence against the demo configuration: incompatible", () => {
-    const m = buildModel(rec("demo").result, rec("demo"), RECORDED_EXECUTION["after-swap"]!);
+    const m = buildModel(rec("demo").result, rec("demo"), rec("after-swap").execution!);
     expect(m.overall.verification.missing[0]).toMatch(/^execution evidence is about a different (safe|roles)/);
   });
   it("modified cases stay not verified", () => {

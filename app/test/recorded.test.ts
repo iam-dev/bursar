@@ -2,26 +2,20 @@
 // recording run, about the same context, with the outcomes the named controls require.
 import { describe, expect, it } from "vitest";
 import { L } from "../../inspector/src/literals.js";
-import afterSwapExecution from "../src/recorded/after-swap.execution.json";
-import demoExecution from "../src/recorded/demo.execution.json";
-import { type RecordedExecution, executionEvidence } from "../src/execution.js";
+import { mapRecords } from "../src/execution.js";
 import { configurationEvidence } from "../src/model.js";
 import { RECORDED } from "../src/recorded.js";
 import { NAMED_CONTROLS, overallVerification } from "../src/verification.js";
 
-const BUNDLES: [string, RecordedExecution][] = [
-  ["demo", demoExecution as unknown as RecordedExecution],
-  ["after-swap", afterSwapExecution as unknown as RecordedExecution],
-];
+it("execution evidence is recorded for demo and after-swap only", () => {
+  expect(RECORDED.filter((r) => r.execution).map((r) => r.id)).toEqual(["demo", "after-swap"]);
+});
 
-describe.each(BUNDLES)("recorded execution evidence: %s", (id, x) => {
+describe.each(["demo", "after-swap"])("recorded execution evidence: %s", (id) => {
   const config = RECORDED.find((r) => r.id === id)!;
+  const x = config.execution!;
 
-  it("comes from the same recording run as the configuration result", () => {
-    expect(x.commit).toBe(config.commit);
-    expect(x.recordedAt).toBe(config.recordedAt);
-    expect(x.upstreamForkBlock).toBe(config.upstreamForkBlock);
-    expect(x.sourceModified).toBe(false);
+  it("comes from a recording run without modified sources", () => {
     expect(config.inspectorSourceModified).toBe(false);
   });
 
@@ -72,7 +66,7 @@ describe.each(BUNDLES)("recorded execution evidence: %s", (id, x) => {
   });
 
   it("passes the existing verification rule together with its configuration result", () => {
-    const v = overallVerification(configurationEvidence(config.result, "recorded-local-fork"), executionEvidence(x));
+    const v = overallVerification(configurationEvidence(config.result, "recorded-local-fork"), mapRecords(x).evidence);
     expect(v).toEqual({ result: "verified within scope", missing: [] });
   });
 });

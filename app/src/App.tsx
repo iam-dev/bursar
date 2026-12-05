@@ -5,7 +5,7 @@ import { ResultCard } from "./components/ResultCard.js";
 import { type ScreenModel, buildModel } from "./model.js";
 import type { Runner } from "./outcome.js";
 import { Controls } from "./components/Controls.js";
-import { EXAMPLE, RECORDED, RECORDED_EXECUTION, type RecordedInspection } from "./recorded.js";
+import { EXAMPLE, RECORDED, type RecordedInspection } from "./recorded.js";
 
 type View =
   | { kind: "idle" }
@@ -32,7 +32,7 @@ export function App({ runner, liveLabel }: { runner?: Runner; liveLabel?: string
   const showRecorded = (rec: RecordedInspection) => {
     current.current++;
     setAddress(rec.result.inspected.safe);
-    setView({ kind: "result", model: buildModel(rec.result, rec, RECORDED_EXECUTION[rec.id] ?? null) });
+    setView({ kind: "result", model: buildModel(rec.result, rec, rec.execution ?? null) });
   };
 
   const inspect = async () => {

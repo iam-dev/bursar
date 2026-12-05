@@ -2,7 +2,7 @@
 // (script/SimRecords.s.sol classify()) for the six named controls, and their mapping to the typed
 // verification rule. The screen renders these records; it never derives an outcome itself.
 import type { Address, Hex } from "viem";
-import type { ExecutionEvidence, ExecutionOutcome } from "./verification.js";
+import { type ControlResult, type EvidenceContext, type ExecutionEvidence, type ExecutionOutcome, sameContext } from "./verification.js";
 
 export interface DecodedResult {
   present: boolean;
@@ -44,49 +44,52 @@ export interface ControlRecord {
   cause: string;
 }
 
+/** Execution evidence recorded in the same run as a configuration result (RecordedInspection.execution). */
 export interface RecordedExecution {
-  kind: "recorded-local-fork";
-  id: string;
-  commit: string;
-  sourceModified: boolean;
-  upstreamForkBlock: string;
-  recordedAt: string;
   method: string;
   /** What the recorder compared before and after the calls; all unchanged, or nothing was written. */
   stateChecked: string[];
   records: ControlRecord[];
 }
 
+/** A record as the typed rule sees it, with the reason shown next to its outcome. */
+export interface MappedRecord {
+  record: ControlRecord;
+  result: ControlResult;
+  cause: string;
+}
+
 const ESTABLISHED: readonly ExecutionOutcome[] = ["authorized action succeeded", "expected rejection"];
 
-/** Why a record cannot count as evidence about the bundle's context, or null. */
-function offContext(r: ControlRecord, first: ControlRecord): string | null {
-  if (r.observedChainId !== r.chainId) return "the node did not report the stated chain";
-  for (const k of ["chainId", "simulationBlock"] as const) if (r[k] !== first[k]) return `different ${k}`;
-  for (const k of ["blockHash", "safe", "roles", "roleKey", "caller"] as const) if (r[k].toLowerCase() !== first[k].toLowerCase()) return `different ${k}`;
-  return null;
-}
+const contextOf = (r: ControlRecord): EvidenceContext => ({
+  source: "recorded-local-fork",
+  chainId: r.chainId,
+  safe: r.safe,
+  roles: r.roles,
+  roleKey: r.roleKey,
+  agent: r.caller,
+  blockHash: r.blockHash,
+});
 
 /**
- * The typed rule's input. The context comes from the records themselves; a record that is not
- * about that same context, chain, block and agent counts as inconclusive. `reasonEstablished` is
- * true only for the two outcomes the classifier gives with an established cause.
+ * The typed rule's input, in one pass. The context comes from the records themselves; a record
+ * about another context, or from a node that reported another chain, counts as inconclusive.
+ * `reasonEstablished` is true only for the two outcomes the classifier gives with an established cause.
  */
-export function executionEvidence(x: RecordedExecution): ExecutionEvidence | null {
+export function mapRecords(x: RecordedExecution): { evidence: ExecutionEvidence | null; mapped: MappedRecord[] } {
   const first = x.records[0];
-  if (!first) return null;
-  return {
-    context: { source: x.kind, chainId: first.chainId, safe: first.safe, roles: first.roles, roleKey: first.roleKey, agent: first.caller, blockHash: first.blockHash },
-    controls: x.records.map((r) => {
-      const off = offContext(r, first) !== null;
-      const outcome: ExecutionOutcome = off ? "inconclusive" : r.outcome;
-      return { control: r.controlId, outcome, reasonEstablished: !off && ESTABLISHED.includes(outcome) };
-    }),
-  };
-}
-
-/** The reason shown next to a record's outcome, including a context problem the mapping found. */
-export function recordCause(r: ControlRecord, x: RecordedExecution): string {
-  const off = x.records[0] ? offContext(r, x.records[0]) : null;
-  return off ? `not about the same evidence context (${off}); ${r.cause}` : r.cause;
+  if (!first) return { evidence: null, mapped: [] };
+  const context = contextOf(first);
+  const mapped = x.records.map((record) => {
+    const diff = sameContext(context, contextOf(record));
+    if (record.simulationBlock !== first.simulationBlock) diff.push("simulationBlock");
+    const off = record.observedChainId !== record.chainId ? "the node did not report the stated chain" : diff.length > 0 ? `different ${diff.join(", ")}` : null;
+    const outcome: ExecutionOutcome = off ? "inconclusive" : record.outcome;
+    return {
+      record,
+      result: { control: record.controlId, outcome, reasonEstablished: !off && ESTABLISHED.includes(outcome) },
+      cause: off ? `not about the same evidence context (${off}); ${record.cause}` : record.cause,
+    };
+  });
+  return { evidence: { context, controls: mapped.map((m) => m.result) }, mapped };
 }

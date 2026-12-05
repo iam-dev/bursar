@@ -9,7 +9,7 @@ import { L } from "../../inspector/src/literals.js";
 import type { Registration } from "../../inspector/src/registry.js";
 import { httpRpc } from "../../inspector/src/rpc.js";
 import { buildRegistry, readFixtures } from "../../inspector/test/fixtures.js";
-import type { RecordedExecution } from "../src/execution.js";
+import type { Address } from "viem";
 import type { RecordedInspection } from "../src/recorded.js";
 import { simulateControls } from "./execution.js";
 
@@ -47,23 +47,17 @@ it("records the demonstration results from the local fork", async () => {
       identities: { safe: entry.safe, roles: entry.roles, roleKey: entry.roleKey, agent: entry.agent, owner: entry.owner },
       result,
     };
+    if (c.controls) {
+      const i = result.inspected;
+      if (!result.block || !i.roleKey || !i.roles || !i.agent) throw new Error(`${c.id}: no role or block to simulate at`);
+      const sim = await simulateControls(inject("rpcUrl"), rpc, c.id, { safe: i.safe, roles: i.roles, roleKey: i.roleKey, agent: i.agent as Address, owner: entry.owner }, result.block);
+      for (const r of sim.records) expect(r.blockHash.toLowerCase(), `${c.id} ${r.controlId}: same block as the configuration`).toBe(result.block.hash.toLowerCase());
+      out.execution = {
+        method: "Read-only eth_call from the agent address through the Roles module, every control at the block the configuration was read at. Simulated from the agent address; not signed by the agent's key.",
+        stateChecked: sim.stateChecked,
+        records: sim.records,
+      };
+    }
     writeFileSync(new URL(`../src/recorded/${c.id}.json`, import.meta.url), `${JSON.stringify(out, null, 2)}\n`);
-    if (!c.controls) continue;
-    if (!result.block || !result.inspected.roleKey || !result.inspected.roles || !result.inspected.agent) throw new Error(`${c.id}: no role or block to simulate at`);
-    const i = result.inspected;
-    const sim = await simulateControls(inject("rpcUrl"), c.id, { safe: i.safe, roles: i.roles!, roleKey: i.roleKey!, agent: i.agent! as `0x${string}` }, result.block);
-    for (const r of sim.records) expect(r.blockHash.toLowerCase(), `${c.id} ${r.controlId}: same block as the configuration`).toBe(result.block.hash.toLowerCase());
-    const execution: RecordedExecution = {
-      kind: "recorded-local-fork",
-      id: c.id,
-      commit,
-      sourceModified: dirty,
-      upstreamForkBlock: String(L.pinnedBlock),
-      recordedAt: out.recordedAt,
-      method: "Read-only eth_call from the agent address through the Roles module, every control at the block the configuration was read at. Simulated from the agent address; not signed by the agent's key.",
-      stateChecked: sim.stateChecked,
-      records: sim.records,
-    };
-    writeFileSync(new URL(`../src/recorded/${c.id}.execution.json`, import.meta.url), `${JSON.stringify(execution, null, 2)}\n`);
   }
 });

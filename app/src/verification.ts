@@ -53,12 +53,30 @@ export interface ExecutionEvidence {
 
 export type OverallVerification = { result: "verified within scope"; missing: [] } | { result: "not verified"; missing: string[] };
 
-function sameContext(a: EvidenceContext, b: EvidenceContext): string[] {
+/** The context fields in which `a` and `b` differ; empty when they are the same evidence context. */
+export function sameContext(a: EvidenceContext, b: EvidenceContext): string[] {
   const diff: string[] = [];
   if (a.source !== b.source) diff.push("source");
   if (a.chainId !== b.chainId) diff.push("chainId");
   for (const k of ["safe", "roles", "roleKey", "agent", "blockHash"] as const) if (a[k].toLowerCase() !== b[k].toLowerCase()) diff.push(k);
   return diff;
+}
+
+export type NamedControl = (typeof NAMED_CONTROLS)[number];
+
+/**
+ * One named control against the reported results: its single result, and what keeps it from
+ * counting (null when it has the expected outcome with an established reason). The overall rule
+ * and the screen both use this, so the two cannot disagree.
+ */
+export function controlStatus(named: NamedControl, controls: readonly ControlResult[]): { result: ControlResult | null; problem: string | null } {
+  const reported = controls.filter((c) => c.control === named.id);
+  if (reported.length === 0) return { result: null, problem: `control "${named.label}" was not run` };
+  if (reported.length > 1) return { result: null, problem: `control "${named.label}" was reported more than once` };
+  const r = reported[0]!;
+  if (r.outcome !== named.expected) return { result: r, problem: `control "${named.label}": ${r.outcome}, expected ${named.expected}` };
+  if (!r.reasonEstablished) return { result: r, problem: `control "${named.label}": reason not established` };
+  return { result: r, problem: null };
 }
 
 export function overallVerification(configuration: ConfigurationEvidence, execution: ExecutionEvidence | null): OverallVerification {
@@ -77,14 +95,8 @@ export function overallVerification(configuration: ConfigurationEvidence, execut
       if (diff.length > 0) missing.push(`execution evidence is about a different ${diff.join(", ")}`);
     }
     for (const named of NAMED_CONTROLS) {
-      const reported = execution.controls.filter((c) => c.control === named.id);
-      if (reported.length === 0) missing.push(`control "${named.label}" was not run`);
-      else if (reported.length > 1) missing.push(`control "${named.label}" was reported more than once`);
-      else {
-        const r = reported[0]!;
-        if (r.outcome !== named.expected) missing.push(`control "${named.label}": ${r.outcome}, expected ${named.expected}`);
-        else if (!r.reasonEstablished) missing.push(`control "${named.label}": reason not established`);
-      }
+      const { problem } = controlStatus(named, execution.controls);
+      if (problem) missing.push(problem);
     }
   }
   return missing.length === 0 ? { result: "verified within scope", missing: [] } : { result: "not verified", missing };
