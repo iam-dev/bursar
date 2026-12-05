@@ -11,8 +11,8 @@ import { buildSteps, LAST_FRAME, liveDemoIndex } from './steps';
  * Bursar click-through presentation: the demo video's scenes, advanced by the presenter.
  *
  * Next: click, →, ↓, Space, PageDown (most clickers) · Back: ←, ↑, PageUp · Home/End: first/last
- * N: speaker notes on/off · F: fullscreen · S: subtitles on/off · L: live demo of the app on/off
- * After the Test section a "Live demo" step shows the real Bursar app (URL: ?app=, the notes field,
+ * N: speaker notes on/off · F: fullscreen · S: subtitles on/off · L: interactive demo of the app on/off
+ * After the Test section an "Interactive demo" step shows the real Bursar app (URL: ?app=, the notes field,
  * VITE_BURSAR_APP_URL, else http://localhost:5173/); the next click returns to the slides.
  * Each step plays its animation at normal speed, then waits. Notes show what to say for the step.
  */
@@ -71,19 +71,34 @@ const App: React.FC = () => {
     [liveIndex, steps, stopOf],
   );
 
+  /**
+   * Open the interactive demo (F11): the player is paused first. A step interrupted mid-animation
+   * is rewound to its start, so the next click after returning plays it again in full.
+   */
+  const openLive = useCallback(() => {
+    const p = player.current;
+    if (p && playing) {
+      target.current = null;
+      p.pause();
+      const resume = Math.max(0, index - 1);
+      p.seekTo(stopOf(resume));
+      setIndex(resume);
+      setPlaying(false);
+    }
+    setLive(true);
+  }, [index, playing, stopOf]);
+
+  /** Back to the slides, at the position the demo was opened from. */
+  const closeLive = useCallback(() => {
+    setLive(false);
+    if (index === liveIndex) livePassed.current = true;
+  }, [index, liveIndex]);
+
   const next = useCallback(() => {
     const p = player.current;
     if (!p) return;
-    if (live) {
-      // Back from the live demo to the slides.
-      setLive(false);
-      livePassed.current = true;
-      return;
-    }
-    if (!playing && index === liveIndex && !livePassed.current) {
-      setLive(true);
-      return;
-    }
+    if (live) return closeLive();
+    if (!playing && index === liveIndex && !livePassed.current) return openLive();
     if (playing) {
       // A second press while a step plays skips to its end.
       goTo(index);
@@ -95,7 +110,7 @@ const App: React.FC = () => {
     setIndex(index + 1);
     setPlaying(true);
     p.play();
-  }, [goTo, index, live, liveIndex, playing, steps, stopOf]);
+  }, [closeLive, goTo, index, live, liveIndex, openLive, playing, steps, stopOf]);
 
   const back = useCallback(() => {
     if (live) {
@@ -104,11 +119,11 @@ const App: React.FC = () => {
     }
     if (!playing && index === liveIndex && livePassed.current) {
       livePassed.current = false;
-      setLive(true);
+      openLive();
       return;
     }
     goTo(index - 1);
-  }, [goTo, index, live, liveIndex, playing]);
+  }, [goTo, index, live, liveIndex, openLive, playing]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -118,7 +133,7 @@ const App: React.FC = () => {
       else if (e.key === 'End') goTo(steps.length);
       else if (e.key === 'n' || e.key === 'N') setNotes((x) => !x);
       else if (e.key === 's' || e.key === 'S') setSubtitles((x) => !x);
-      else if (e.key === 'l' || e.key === 'L') setLive((x) => !x);
+      else if (e.key === 'l' || e.key === 'L') (live ? closeLive() : openLive());
       else if (e.key === 'f' || e.key === 'F') {
         // Some embeds refuse fullscreen; the presentation still works in the window.
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -129,7 +144,7 @@ const App: React.FC = () => {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [back, goTo, next, steps.length]);
+  }, [back, closeLive, goTo, live, next, openLive, steps.length]);
 
   const current = steps[Math.max(0, index - 1)];
   const upcoming = steps[index];
@@ -176,7 +191,7 @@ const App: React.FC = () => {
         >
           <div>
             <div style={{ color: '#9DB0C4', fontSize: 13, letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-              {live ? 'Live demo · the real app' : index === 0 ? 'Ready' : `Say now · step ${index} of ${steps.length} · ${current.segmentTitle}`}
+              {live ? 'Interactive demo · recorded local-fork evidence' : index === 0 ? 'Ready' : `Say now · step ${index} of ${steps.length} · ${current.segmentTitle}`}
             </div>
             <div style={{ marginTop: 6, fontSize: live ? 17 : 21 }}>
               {live ? LIVE_NOTES : index === 0 ? 'Press → or click to start.' : current.say}
@@ -186,13 +201,13 @@ const App: React.FC = () => {
             <div style={{ fontSize: 13, letterSpacing: '0.08em', textTransform: 'uppercase' }}>Next click</div>
             <div style={{ marginTop: 6 }}>
               {!live && index === liveIndex && !livePassed.current
-                ? 'Live demo of the app (then back to the slides).'
+                ? 'Interactive demo of the app, recorded local-fork evidence (then back to the slides).'
                 : upcoming
                   ? upcoming.say
                   : 'End of the presentation.'}
             </div>
             <label style={{ display: 'block', marginTop: 10, fontSize: 13 }}>
-              Live demo app URL:{' '}
+              Interactive demo app URL:{' '}
               <input
                 value={appUrl}
                 onChange={(e) => {
@@ -208,7 +223,7 @@ const App: React.FC = () => {
               />
             </label>
             <div style={{ marginTop: 10, fontSize: 13 }}>
-              → / click / clicker: next · ←: back · N: notes · F: fullscreen · S: subtitles · L: live demo
+              → / click / clicker: next · ←: back · N: notes · F: fullscreen · S: subtitles · L: interactive demo
             </div>
           </div>
         </div>

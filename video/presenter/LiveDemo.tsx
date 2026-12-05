@@ -3,7 +3,7 @@ import React from 'react';
 const DEFAULT_APP_URL = 'http://localhost:5173/';
 
 /**
- * The app URL for the live demo: `?app=<url>` in the presenter's address, then the URL typed in
+ * The app URL for the interactive demo: `?app=<url>` in the presenter's address, then the URL typed in
  * the notes (kept in this browser), then VITE_BURSAR_APP_URL at build time, then the app's local
  * dev server (`cd app && npm run dev`).
  */
@@ -24,7 +24,7 @@ export const resolveAppUrl = (): string => {
   return env || DEFAULT_APP_URL;
 };
 
-/** The live demo: the real Bursar app in the presentation, with a way out to a tab and back to the slides. */
+/** The interactive demo: the real Bursar app (its evidence is recorded local-fork evidence, Level C, until #9) in the presentation, with a way out to a tab and back to the slides. */
 export const LiveDemo: React.FC<{ url: string; onBack: () => void }> = ({ url, onBack }) => (
   <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', background: '#071321' }}>
     <div
@@ -37,7 +37,7 @@ export const LiveDemo: React.FC<{ url: string; onBack: () => void }> = ({ url, o
         fontSize: 15,
       }}
     >
-      <b style={{ fontSize: 18 }}>Live demo</b>
+      <b style={{ fontSize: 18 }}>Interactive demo — recorded local-fork evidence</b>
       <span style={{ color: '#9DB0C4', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{url}</span>
       <span style={{ flex: 1 }} />
       <a href={url} target="_blank" rel="noreferrer" style={{ color: '#7FB2EA' }}>

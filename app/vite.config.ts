@@ -6,7 +6,8 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   plugins: [react()],
   resolve: { dedupe: ["viem"] },
-  server: { fs: { allow: [".."] } },
+  // Fixed port: the presentation's interactive demo step opens http://localhost:5173/ (fail, not move).
+  server: { port: 5173, strictPort: true, fs: { allow: [".."] } },
   build: { sourcemap: false },
   test: {
     environment: "jsdom",
