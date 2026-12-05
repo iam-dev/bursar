@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildModel } from "../src/model.js";
+import { DRIFT_STATEMENT, buildModel } from "../src/model.js";
 import { RECORDED } from "../src/recorded.js";
 
 const rec = (id: string) => RECORDED.find((r) => r.id === id)!;
@@ -202,3 +202,35 @@ describe("revocation", () => {
     expect(m.overall.label).toBe("Not verified");
   });
 });
+
+describe("drift", () => {
+  const r = () => rec("drift");
+  it("AFTER is the current verdict: permission mismatch and not verified; no controls after the change", () => {
+    const m = model("drift");
+    expect(m.configuration.tone).toBe("mismatch");
+    expect(m.overall.label).toBe("Not verified");
+    expect(m.controls).toBeNull();
+    expect(m.execution).toMatchObject({ tone: "neutral", label: "Not run after the change" });
+    expect(m.drift!.statement).toBe(DRIFT_STATEMENT);
+    expect(m.drift!.after.reasons).toEqual(["allowance-above-budget"]);
+    expect([m.drift!.before.allowance, m.drift!.after.allowance]).toEqual(["0.05 WETH", "0.1 WETH"]);
+  });
+  it("BEFORE was verified at its own block, and that verification does not carry over (A4)", () => {
+    const v = model("drift").drift!;
+    expect(v.before.overall.label).toBe("Verified within scope");
+    expect(Number(v.after.block.replace(/,/g, ""))).toBeGreaterThan(Number(v.before.block.replace(/,/g, "")));
+    expect(v.invalidated).toContain("execution evidence is about a different blockHash");
+  });
+  it("the BEFORE controls, given directly for the AFTER state, never verify it", () => {
+    const m = buildModel(r().result, { ...r(), drift: undefined }, r().drift!.before.execution);
+    expect(m.overall.label).toBe("Not verified");
+  });
+  it("says funding and approvals still constrain input to at most 0.05 WETH, without an execution claim (F3)", () => {
+    const c = model("drift").drift!.constraint;
+    expect(c).toContain("at most 0.05 WETH");
+    expect(c).toContain("does not raise the input currently available");
+    // Case-sensitive: "Safe" is the product name; "safe" as a claim is not allowed.
+    expect(c).not.toMatch(/[Gg]uarantee|will execute|\bsafe\b|[Ss]ecure/);
+  });
+});
+

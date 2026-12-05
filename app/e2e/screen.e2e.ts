@@ -95,6 +95,28 @@ describe("#13 recorded revocation", () => {
   });
 });
 
+describe("#15 recorded permission drift", () => {
+  it("shows the same role before and after the owner raised the allowance: matches preset, then permission mismatch", async () => {
+    const p = await page({ dev: false, offline: true });
+    await p.getByTestId("example-drift").click();
+    expect(await p.getByTestId("level").textContent()).toContain("Level C · Recorded local-fork evidence");
+    expect(await label(p, "card-configuration")).toBe("Permission mismatch");
+    expect(await label(p, "card-execution")).toBe("Not run after the change");
+    expect(await label(p, "card-overall")).toBe("Not verified");
+    expect(await p.getByTestId("drift-statement").textContent()).toContain("from 0.05 WETH to 0.10 WETH");
+    expect(await p.getByTestId("drift-before").textContent()).toContain("Verified within scope");
+    expect(await p.getByTestId("drift-transaction").textContent()).toContain("not on public Base");
+    expect(await p.getByTestId("drift-after").textContent()).toContain("allowance-above-budget");
+    expect(await p.getByTestId("drift-constraint").textContent()).toContain("at most 0.05 WETH");
+    expect(await p.getByTestId("drift-invalidated").textContent()).toContain("different blockHash");
+    expect(await p.getByTestId("controls").count()).toBe(0);
+    await p.getByTestId("drift-transaction").locator("summary").click();
+    expect(await p.getByTestId("drift-transaction").textContent()).toContain("ExecutionSuccess");
+    await p.screenshot({ path: new URL("recorded-drift.png", SHOTS).pathname, fullPage: true });
+    await p.close();
+  });
+});
+
 describe("live reads in the browser on the local fork (development mode)", () => {
   const cases = [
     { fixture: "demo", config: "Matches preset", shot: "live-demo.png" },

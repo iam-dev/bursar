@@ -6,6 +6,7 @@ import { L } from "../../inspector/src/literals.js";
 import type { InspectionResult } from "../../inspector/src/types.js";
 import { type ControlRecord, type MappedRecord, type RecordedExecution, mapRecords } from "./execution.js";
 import type { RecordedInspection } from "./recorded.js";
+import type { DriftTransaction } from "./drift.js";
 import type { RevocationTransaction } from "./revocation.js";
 import { type ConfigurationEvidence, type EvidenceSource, type ExecutionEvidence, type ExecutionOutcome, NAMED_CONTROLS, type OverallVerification, controlStatus, overallVerification } from "./verification.js";
 
@@ -49,6 +50,19 @@ export interface RevocationView {
   unchanged: string[];
 }
 
+/** #15: the recorded permission-drift transition; the screen's current verdict is the AFTER one. */
+export interface DriftView {
+  statement: string;
+  /** F3: the unchanged funding and approvals, in plain words. */
+  constraint: string;
+  before: { block: string; hash: string; overall: Card; allowance: string };
+  transaction: DriftTransaction;
+  after: { block: string; hash: string; overall: Card; allowance: string; reasons: string[] };
+  /** A4: why the BEFORE evidence does not count for the AFTER state, in the existing rule's own words. */
+  invalidated: string[];
+  unchanged: string[];
+}
+
 export interface ScreenModel {
   source: { kind: EvidenceSource; label: string; detail: string };
   summary: { established: boolean; lines: string[] };
@@ -58,6 +72,7 @@ export interface ScreenModel {
   controls: ControlView[] | null;
   overall: Card & { verification: OverallVerification };
   revocation: RevocationView | null;
+  drift: DriftView | null;
   result: InspectionResult;
 }
 
@@ -210,6 +225,41 @@ function revocationModel(rec: RecordedInspection, after: InspectionResult, after
   };
 }
 
+export const DRIFT_STATEMENT = "The owner raised the role's allowance from 0.05 WETH to 0.10 WETH. The configuration no longer matches the preset; the earlier verification is no longer current.";
+
+/** The AFTER execution card for drift: no controls were run after the change (spec 15, D4). */
+function driftExecutionCard(beforeBlock: string): Card {
+  return {
+    tone: "neutral",
+    label: "Not run after the change",
+    lines: [
+      `The named controls were run at block ${beforeBlock}, before the change. They are not evidence for the changed configuration.`,
+      "A configuration that does not match the preset is not verified, whatever the controls show; they were not re-run.",
+    ],
+  };
+}
+
+function driftModel(rec: RecordedInspection, after: InspectionResult, overall: Card): DriftView {
+  const d = rec.drift!;
+  const before = buildModel(d.before.result, { ...rec, drift: undefined }, d.before.execution);
+  const beforeEvidence = mapRecords(d.before.execution).evidence;
+  // A4: the existing rule, applied to the AFTER configuration with the BEFORE controls.
+  const carried = overallVerification(configurationEvidence(after, "recorded-local-fork"), beforeEvidence);
+  const n = (x: string) => Number(x).toLocaleString("en-US");
+  const weth = (wei: string) => `${formatEther(BigInt(wei))} WETH`;
+  const c = d.constraints;
+  const limit = [c.safeWeth, c.erc20Approval, c.permit2Approval].map(BigInt).reduce((a, b) => (b < a ? b : a));
+  return {
+    statement: DRIFT_STATEMENT,
+    constraint: `The Safe's funding (${weth(c.safeWeth)}), its ERC-20 approval (${weth(c.erc20Approval)}) and its Permit2 approval (${weth(c.permit2Approval)}) are unchanged and still constrain input to at most ${weth(String(limit))}. The raised allowance does not raise the input currently available; no swap of any amount is shown to execute.`,
+    before: { block: n(d.before.result.block?.number ?? "0"), hash: d.before.result.block?.hash ?? "", overall: before.overall, allowance: weth(d.transaction.allowanceBalance.before) },
+    transaction: d.transaction,
+    after: { block: n(after.block?.number ?? "0"), hash: after.block?.hash ?? "", overall, allowance: weth(d.transaction.allowanceBalance.after), reasons: after.reasons.map((x) => x.code) },
+    invalidated: carried.result === "verified within scope" ? [] : carried.missing,
+    unchanged: [...d.unchanged.reads.map(([label]) => label), ...d.unchanged.checks.map((x) => `inspector check "${x}"`)],
+  };
+}
+
 export function buildModel(r: InspectionResult, recorded: RecordedInspection | null, execution: RecordedExecution | null = null): ScreenModel {
   if (recorded?.revocation && execution === null) execution = recorded.revocation.after;
   const source = sourceOf(r, recorded);
@@ -219,17 +269,23 @@ export function buildModel(r: InspectionResult, recorded: RecordedInspection | n
   const { evidence, mapped } = execution ? mapRecords(execution) : { evidence: null, mapped: [] };
   const verification = overallVerification(configurationEvidence(r, source.kind), evidence);
   const revoked = !!recorded?.revocation;
+  const drifted = !!recorded?.drift;
   const controls = evidence && !revoked ? controlViews(evidence, mapped) : null;
   const overall = overallCard(verification, !!recorded, r);
   return {
     source,
     summary: summary(r),
     configuration,
-    execution: revoked ? revokedSwapCard(mapped.find((m) => m.record.controlId === "revoked-swap") ?? null) : executionCard(controls, mapped[0]?.record.simulationBlock ?? null, !!recorded),
+    execution: revoked
+      ? revokedSwapCard(mapped.find((m) => m.record.controlId === "revoked-swap") ?? null)
+      : drifted && execution === null
+        ? driftExecutionCard(Number(recorded!.drift!.before.result.block?.number ?? "0").toLocaleString("en-US"))
+        : executionCard(controls, mapped[0]?.record.simulationBlock ?? null, !!recorded),
     level: recorded ? LEVEL_C : null,
     controls,
     overall,
     revocation: revoked ? revocationModel(recorded!, r, evidence, mapped, overall) : null,
+    drift: drifted ? driftModel(recorded!, r, overall) : null,
     result: r,
   };
 }

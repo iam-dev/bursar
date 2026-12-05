@@ -107,3 +107,36 @@ describe("recorded revocation (spec 13, F1 to F4)", () => {
     expect(rv.unchanged.checks).toEqual(expect.arrayContaining(["grants", "allowance", "approvals"]));
   });
 });
+
+describe("recorded drift (spec 15, A1 to A5, F1, F3)", () => {
+  const x = RECORDED.find((r) => r.id === "drift")!;
+  const d = x.drift!;
+  it("before and after inspect the same Safe, Roles module, role and agent; after is at the transaction's block (A1)", () => {
+    const b = d.before.result.inspected;
+    const a = x.result.inspected;
+    expect([a.safe, a.roles, a.roleKey, a.agent]).toEqual([b.safe, b.roles, b.roleKey, b.agent]);
+    expect(d.before.result.result).toBe("matches preset");
+    expect(BigInt(x.result.block!.number)).toBeGreaterThan(BigInt(d.before.result.block!.number));
+    expect(d.transaction.blockHash).toBe(x.result.block!.hash);
+    for (const r of d.before.execution.records) expect(r.blockHash).toBe(d.before.result.block!.hash);
+  });
+  it("the transaction is a local-fork owner transaction that set exactly this allowance to 0.10 WETH, one-off (A2)", () => {
+    const t = d.transaction;
+    expect(t.network).toBe("local-fork");
+    expect(t.from.toLowerCase()).toBe(x.identities.owner.toLowerCase());
+    expect(t.to.toLowerCase()).toBe(x.identities.safe.toLowerCase());
+    expect(t.safeExecution).toBe("ExecutionSuccess");
+    expect(t.setAllowance).toMatchObject({ balance: "100000000000000000", refill: "0", period: "0" });
+    expect(t.allowanceBalance).toEqual({ before: "50000000000000000", after: "100000000000000000" });
+  });
+  it("after is permission mismatch from allowance-above-budget, not unknown (A3)", () => {
+    expect(x.result.result).toBe("permission mismatch");
+    expect(x.result.reasons.map((r) => r.code)).toEqual(["allowance-above-budget"]);
+  });
+  it("the allowance is the only permission-policy change; funding and approvals still at 0.05 WETH (F1, F3)", () => {
+    expect(d.unchanged.reads.map(([l]) => l)).toEqual(expect.arrayContaining(["safe WETH", "permit2 allowance", "erc20 allowance to Permit2"]));
+    expect(d.unchanged.reads.map(([l]) => l)).not.toContain("roles allowance");
+    expect(d.unchanged.checks).toEqual(["roles-wiring", "agent", "grants", "approvals", "other-roles"]);
+    expect(d.constraints).toEqual({ safeWeth: "50000000000000000", erc20Approval: "50000000000000000", permit2Approval: "50000000000000000" });
+  });
+});
