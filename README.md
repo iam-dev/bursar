@@ -273,12 +273,13 @@ AI output was reviewed before it was kept. The full record is [`AI-USE.md`](AI-U
 
 - **Before kickoff** (November 2026 to 3 December 18:00 Netherlands time): planning, research and
   branding only, with ChatGPT and Claude: idea validation, task list and execution plan, competitive
-  analysis, brand strategy, visual brand guide, wordmark artwork and copy. No project code was
-  written before kickoff.
+  analysis, brand strategy, visual brand guide and copy. A retired logo is described on the board as
+  AI-generated; the tools behind the retired poster and the wordmark artwork are still to be
+  confirmed. No project code was written before kickoff.
 - **After kickoff:** Claude Code wrote most of the code, tests, scripts and documents in this
   repository under the builder's review, task by task (spec first, one branch and pull request per
-  task); ChatGPT was used for reviews and some drafts, which the builder relayed. Every session is a
-  row in the build log.
+  task); ChatGPT was used for reviews and some drafts (among them `docs/WHY-BURSAR.md` and its
+  illustrations), which the builder relayed. Every session is a row in the build log.
 - **Open items, for the builder to confirm:** disclosure of the pre-kickoff planning and branding
   work to ETHGlobal, and ETHGlobal's answer on Classic track eligibility, are not yet recorded as
   done in [`AI-USE.md`](AI-USE.md#disclosure-status). No organizer approval is claimed here.
