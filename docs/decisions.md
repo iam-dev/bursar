@@ -581,9 +581,22 @@ Builder's review of the draft specs, about 03:25 Netherlands time.
 
 ## 6 December 2026: Classic track eligibility confirmed (records reconciled)
 
-- **Builder confirmation, 6 Dec about 06:35:** Classic track eligibility is confirmed by ETHGlobal,
+- **Builder confirmation, 6 Dec about 06:23:** Classic track eligibility is confirmed by ETHGlobal,
   as recorded on 4 Dec in [`docs/kickoff-gate.md`](kickoff-gate.md) (item 1: the builder asked
   ETHGlobal, disclosed the pre-kickoff work and was confirmed eligible).
 - **Supersedes** the "Still open" line in "Prize selection, Uniswap Foundation only (#18)" above and
   the "eligibility confirmation" priority under "#16 approved; #34 designed and deferred; #19 not
   approved". Those entries are kept as written. `AI-USE.md` "Disclosure status" is ticked.
+
+## 6 December 2026: documentation audit (#16.7); hosting and deployment status clarified
+
+- **Hosting (builder, 5 Dec, restated):** the public interface will be hosted on the builder's VPS, planned
+  at `bursarprotocol.xyz` (nameservers at Cloudflare; not live yet). `app/vercel.json` is kept
+  unchanged: it is unused for this deployment and there is no demonstrated reason to remove it.
+  Static-host notes: `docs/specs/11-interface.md`.
+- **#9 status:** the launcher is on the unmerged branch `task/9-deploy`; nothing has been broadcast.
+  The builder plans to run plan, rehearsal and broadcast from their own machine on 6 Dec (about
+  09:00). This entry authorizes no public transaction.
+- **Records reconciled without erasing history:** `docs/kickoff-gate.md` (current-status note above
+  its first write-up), `AI-USE.md` (disclosure wording; times recovered from commits or marked
+  uncertain), `CLAUDE.md` (factual corrections only). Spec: [`docs/specs/16-docs-audit.md`](specs/16-docs-audit.md).

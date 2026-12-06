@@ -51,4 +51,4 @@ Hackathon feasibility is a hypothesis worth testing; commercial demand is not ye
 - [Execution plan](https://app.notion.com/p/4231bb1b70ea8140876df2b74dc80483)
 - [Project coding context](../CLAUDE.md)
 
-Drafted with ChatGPT on 3 December 2026 from the project discussion; diagrams recreated as SVG illustrations. No implementation changes or live tests were performed. Record this session in AI-USE.md when integrating the files.
+Drafted with ChatGPT on 3 December 2026 from the project discussion; diagrams recreated as SVG illustrations. No implementation changes or live tests were performed. The session is recorded in [`AI-USE.md`](../AI-USE.md).

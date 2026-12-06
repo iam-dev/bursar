@@ -138,8 +138,9 @@ bound above (computed without the model, restarted at each owner reset from the 
 only), and the Safe's WETH balance. Each spend is sorted into *rejected by Roles*, *allowed and
 executed*, or *allowed but failed downstream*; the three are never merged. Sequences in which
 everything is rejected are kept. A scripted sixty-step sequence asserts minimum counts for
-rejections, executed swaps, forced failures, exact-amount sends and exact probes. Breaking the model on purpose (no cap; a failure that moves the grid) made all three
-tests fail, so they are not satisfied trivially.
+rejections, executed swaps, forced failures, exact-amount sends and exact probes. Breaking the model
+on purpose (no cap; a failure that moves the grid) made all three tests fail, so they are not
+satisfied trivially.
 
 ## More than one role (cross-role isolation)
 

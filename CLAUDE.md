@@ -1,12 +1,14 @@
 # Bursar: context for Claude Code
 
-Bursar is a solo entry for **ETHGlobal Agentic Markets** (3 to 6 December 2026). It is a verifier
+Bursar is a solo entry for **ETHGlobal Agentic Markets** (3 to 6 December 2026; judging continues
+after the deadline). It is a verifier
 for autonomous agents' financial permissions: given a Safe on Base with a Zodiac Roles
 configuration, it **inspects** what the agent's role authorizes, **tests** whether the restrictions
 hold, and shows what is **verified, inconclusive or unsupported**.
 
 Stack: **Safe** (treasury/smart account) + **Zodiac Roles** (permission config and enforcement) +
-**Bursar** (inspection and live testing of one supported deployed role). Swap integration:
+**Bursar** (inspection of one supported role and execution tests of it, so far on a local Base fork;
+the public deployment of the demo Safe is #9, not done yet). Swap integration:
 **Uniswap**. Network: **Base**. Bursar complements Zodiac; it does not replace it.
 
 Source of truth for scope and tasks: the Notion workspace "Bursar". Scope is frozen. Do not add
@@ -56,7 +58,8 @@ not a change to the phases, gates or cut order below.
 **Phase 1 competitive validation** (added to the Execution plan on 4 December): alongside the
 technical gate, compare the planned workflow with Zodiac's tooling and UniClaw. Record concrete
 added workflow value and unresolved overlap in `docs/decisions.md`. Escalate material overlap to
-the builder before any scope change; do not decide it on the builder's behalf.
+the builder before any scope change; do not decide it on the builder's behalf. Done: accepted for
+the hackathon scope on 5 December (`docs/decisions.md`).
 
 ## Hard deadlines (Netherlands time, Europe/Amsterdam)
 
@@ -82,17 +85,22 @@ integration. Do not start Phase 1 feature work until the builder has worked thro
 Do not assume or invent any answer: an item is done only when the builder records the answer
 (in `docs/kickoff-gate.md` or the Notion task "Kickoff gate: first-hour compliance check").
 
-- [ ] Classic track eligibility confirmed by ETHGlobal, given the disclosed pre-kickoff planning and branding work
-- [ ] Official deadline confirmed and the real working window calculated
-- [ ] Solo participation confirmed
-- [ ] Uniswap track requirements read: API, router version, required files and forms
-- [ ] Accepted deployment networks checked
-- [ ] Repository created at kickoff; commit history starts here
-- [ ] AI-use log started (`AI-USE.md`), so attribution is recorded as work happens
-- [ ] Video and judging requirements re-read
+Status: all eight items were recorded as done by the builder on 4 December
+(`docs/kickoff-gate.md`).
 
-Related open item on the Notion home page: disclose earlier conceptual, planning and branding work
-(retired and current visual concepts) to ETHGlobal and ask about Classic track eligibility.
+- [x] Classic track eligibility confirmed by ETHGlobal, given the disclosed pre-kickoff planning and branding work
+- [x] Official deadline confirmed and the real working window calculated
+- [x] Solo participation confirmed
+- [x] Uniswap track requirements read: API, router version, required files and forms
+- [x] Accepted deployment networks checked
+- [x] Repository created at kickoff; commit history starts here
+- [x] AI-use log started (`AI-USE.md`), so attribution is recorded as work happens
+- [x] Video and judging requirements re-read
+
+Disclosure of the earlier conceptual, planning and branding work to ETHGlobal: done, and Classic
+track eligibility confirmed (recorded 4 December, confirmed again by the builder on 6 December;
+`AI-USE.md`, `docs/decisions.md`). This is not organizer approval of any specific pre-kickoff
+artwork; that stays open until the builder records it.
 
 ## Build phases and gates
 
@@ -108,6 +116,8 @@ Do not start a phase until the previous gate passes.
 Router fallback: if the Uniswap API route fails by hour 4, check the fallback against the Uniswap
 track rules, then switch to the single-swap router (any part of the Uniswap stack, v2/v3/v4,
 qualifies for the prize; the API is not required, per the prize text checked 2 December).
+Decided 4 December: Universal Router 2.1.2, command `0x00`; the fallback was not needed
+(`docs/decisions.md`).
 
 **Uniswap exit condition:** if no qualifying Uniswap route fits the frozen scope, aim for general
 judging only, record that decision in `docs/decisions.md`, and do not spend a day forcing the
@@ -116,7 +126,8 @@ integration.
 **End-of-Phase-1 decision point:** at the end of Phase 1, the builder decides whether live
 simulation on arbitrary (pasted) Safes stays in scope. It is the most original part and the first
 substantial thing to go. Record the decision in `docs/decisions.md`; do not make it on the
-builder's behalf.
+builder's behalf. Decided 4 December: pasted Safes dropped for the MVP; live reads on the demo Safe
+(`docs/decisions.md`).
 
 ## Definition of done (every item needs a passing test or visible evidence)
 
@@ -200,9 +211,11 @@ function. Document the preset so it can be reused and compared byte-for-byte by 
 - Front end: one screen answering "what can my agent do, how much, and what was verified". Plain
   words first, evidence behind an expand. Needs an example-address button and clear states for
   loading, wrong network, bad address, slow RPC timeout and inconclusive results.
-  (Framework is not chosen on the board; *guess*: Next.js/Vite + viem. Confirm before scaffolding.)
+  Implemented in `app/` with React 19, Vite, TypeScript and viem (chosen 5 December,
+  `docs/decisions.md`).
 - Minimal agent loop: the agent decides whether to trade and makes one legitimate swap inside its
-  role. Budget about three hours. (*Guess*: an LLM call drives the decision; confirm which model/provider.)
+  role. Budget about three hours. Implemented as a deterministic, goal-driven rule with no
+  language model, through the MCP server in `mcp/`.
 - README must link to the exact lines that implement each claim and each partner integration.
 
 ## Wording rules (UI, README, video)
@@ -214,7 +227,8 @@ function. Document the preset so it can be reused and compared byte-for-byte by 
 
 ## Cut order when time runs short (cut from the top)
 
-1. ENS, result export, multiple roles (optional P2)
+1. ENS, result export, multiple roles (optional P2). ENS cut and export and multiple roles deferred
+   on 6 December (`docs/decisions.md`).
 2. Live simulation, one level at a time: A) live on a pasted Safe, B) live on the demo Safe only,
    C) recorded fork-test results. Always label which level is shown.
 3. Elaborate before-and-after presentation (keep a plain version)
@@ -233,16 +247,18 @@ is needed; whatever level is kept, label it in the interface.
 - README: what it does, limits, quickstart, reproducible test commands, AI-use disclosure, line links per partner.
 - Uniswap prize: `FEEDBACK.md` in the repo; Uniswap Developer Feedback Form submitted with a link
   to it; README points to the exact contracts and lines.
-- ENS (only if kept): names resolve on Sepolia or Mainnet; live demo link.
-- Select up to three partner prizes, each with a clear explanation of the integration; every
-  required file and form for each selected prize complete.
+- Partner prizes: the builder selected one, the Uniswap Foundation, on 6 December; ENS is cut and
+  not entered (`docs/decisions.md`). Every required file and form for the selected prize complete,
+  with a clear explanation of the integration.
 - Video: 2 to 4 minutes, own voice, at least 720p, no AI voiceover.
 
 ## Secrets and keys
 
 - Read secrets only from environment variables (see `.env.example`). Never print, log or commit them.
 - `.env` is git-ignored. Use throwaway keys funded only with demo amounts; never a personal wallet.
-- Anything prefixed `NEXT_PUBLIC_` is bundled into browser JavaScript and is public. Never put a
-  private key or an unrestricted RPC credential there: use a public endpoint or a browser-restricted
-  key (domain allowlist, rate limit), and keep privileged RPC URLs server-side.
+- Anything prefixed `VITE_` (the app uses `VITE_BURSAR_RPC_PRIMARY` and
+  `VITE_BURSAR_RPC_SECONDARY`) is bundled into browser JavaScript and is public; the same holds for
+  any other browser-bundled prefix. Never put a private key or an unrestricted RPC credential there:
+  use a public endpoint or a browser-restricted key (domain allowlist, rate limit), and keep
+  privileged RPC URLs server-side.
 - Never broadcast a mainnet transaction without the builder's explicit go-ahead in the session.

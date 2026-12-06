@@ -177,8 +177,7 @@ only the WETH to USDC role has execution-test evidence.
   and fuzzes one and two words. Every variant was rejected with nothing changed, failed inside
   with nothing changed, or was the bounded swap (the Safe's input within the allowance, output to
   the Safe at or above the floor, nothing else moved). In the fixed sweep: 258 variants, 201
-  rejected, 33 failed inside, 24 the bounded swap. This replaces the 7.4r reviewer's scratch
-  tests, which were not kept. It is sampled evidence, not a proof about every encoding.
+  rejected, 33 failed inside, 24 the bounded swap. It is sampled evidence, not a proof about every encoding.
 - Calldata of one to three bytes is stopped by Roles with `FunctionSignatureTooShort`, and a
   malformed nested length by a revert without data (#6, C8b). Bursar's classifier returns
   inconclusive for both, not an expected rejection (`test_shortCalldataDoesNotExecute`; #6 C8b).

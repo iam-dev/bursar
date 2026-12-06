@@ -1,8 +1,10 @@
 # Bursar demo video
 
 The ETHGlobal demo video (#21), built with [Remotion](https://www.remotion.dev) and Three.js
-(`@remotion/three`). The narration is the builder's own voice; there is no AI voiceover. Subtitles
-highlight each spoken word with a background and are timed to the recording.
+(`@remotion/three`). The narration will be the builder's own voice, with no AI voiceover. It is not
+recorded yet: the current render is silent, with placeholder timing from the speaker script. Subtitles
+highlight each spoken word with a background; once the voice-over is recorded and synced they follow
+the recording.
 
 - Speaker script: [`SPEAKER-SCRIPT.md`](SPEAKER-SCRIPT.md), generated from
   [`src/script/segments.ts`](src/script/segments.ts), which is the single source for what is said,
@@ -149,7 +151,7 @@ npm run render:submission:sfx   # narration + effects   -> out/bursar-demo-submi
 
 Both exports are normalized in two passes to -15 LUFS integrated, -1.5 dBTP, and the script fails
 if the result is outside -16 to -14 LUFS or above -1 dBTP. Listen to both; the narration-only file
-is the safe default. If your recording is very quiet, the effects sit relatively higher: lower
+is the default. If your recording is very quiet, the effects sit relatively higher: lower
 `SFX_GAIN_DB` in `src/Sfx.tsx`.
 
 ## 5. Checks

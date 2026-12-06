@@ -16,12 +16,16 @@ An agent that trades for a treasury usually holds a role on the treasury's Safe,
 Roles. The operator then needs to know three things: what does this role actually authorize, do its
 restrictions hold when the agent tries something it should not, and what has *not* been checked?
 
-Bursar answers those questions for one supported role. It inspects the deployed role at a stated
-block and compares it exactly with a documented preset. It runs positive and negative controls from
-the agent's address and decodes why each one succeeded or was rejected. It then reports three
-separate results, and gives "verified within scope" only when all of them hold. Anything it cannot
-establish stays **unknown** or **inconclusive**, never a pass. The same evidence is available to the
-agent itself, through two MCP tools.
+Bursar answers those questions for one supported role on a registered demonstration Safe. It
+inspects the deployed role at a stated block and compares it exactly with a documented preset. It
+runs positive and negative controls from the agent's address and decodes why each one succeeded or
+was rejected. It then reports three separate results, and gives "verified within scope" only when
+all of them hold. Anything it cannot establish stays **unknown** or **inconclusive**, never a pass.
+The same evidence is available to the agent itself, through two MCP tools.
+
+It is not a general verifier for any Safe address. Today the demonstration Safe exists on a local
+Base fork and is shown as recorded evidence. The interface can connect to public Base RPC endpoints,
+but no public demonstration Safe is registered yet (#9), so no public role has been inspected.
 
 Bursar builds on Zodiac's permission infrastructure. Safe holds the funds, Zodiac Roles enforces the
 permissions and Uniswap provides the financial action. Bursar brings configuration inspection,
@@ -31,8 +35,8 @@ reproducible execution tests and explicit verification criteria together in one 
 
 | What | Status |
 | --- | --- |
-| Video (2 to 4 minutes) | Pending (#21) |
-| Public interface | Pending (#11): hosting on the builder's VPS |
+| Video (2 to 4 minutes) | Pending (#21): rendered with placeholder timing; voice-over not yet recorded, not uploaded |
+| Public interface | Pending (#11): hosting on the builder's VPS, planned at bursarprotocol.xyz; not live yet |
 | Demo Safe on public Base | Pending (#9): no public deployment yet, no public transaction |
 | Local-fork evidence | Available now, in this repository (below) |
 
@@ -102,7 +106,7 @@ Bursar exposes its evidence to agents through a local MCP server (stdio), with t
 | `bursar_inspect` | The three results for the role of one supported Safe, with block, role and evidence mode |
 | `bursar_test_action` | One exact proposed action (`to`, `value`, `data`, `operation`) simulated from the agent through the Roles module: authorized-in-simulation, rejected (decoded Roles error), inconclusive or unsupported |
 
-Evidence modes: `live-fork` (a loopback anvil fork at the pinned block, with a registered
+Evidence modes: `live-fork` (a loopback anvil fork of Base from the pinned block, with a registered
 demonstration Safe), `recorded` (only an exact match with a recorded scenario, labelled as such) and
 `unsupported`. The server never signs or sends a transaction. Calling Bursar is an opt-in pre-flight
 check by the agent; Zodiac Roles still enforces.
@@ -117,7 +121,8 @@ balances and then decides not to trade again: one trade, one no-trade decision.
 ## Quickstart
 
 Requirements: **Node.js 20.19 or later**, **Foundry 1.5.1**, `jq`, and `git`. The recorded run in
-[`docs/spikes/17-testrun.txt`](docs/spikes/17-testrun.txt) used forge and anvil 1.5.1, Node.js 22.23.5 and npm 10.9.9.
+[`docs/spikes/17-testrun.txt`](docs/spikes/17-testrun.txt) used forge and anvil 1.5.1, Node.js
+22.23.5 and npm 10.9.9.
 
 ```bash
 git clone --recurse-submodules https://github.com/iam-dev/bursar.git
@@ -127,9 +132,10 @@ git clone --recurse-submodules https://github.com/iam-dev/bursar.git
 cd bursar
 ```
 
-### Without network access
+### Without an RPC
 
-Run each block from the repository root. After dependencies are installed, these need no RPC.
+Run each block from the repository root. Installing dependencies and the first `forge build`
+(compiler download) need network access; after that, these need no RPC.
 
 ```bash
 forge build
@@ -144,19 +150,27 @@ cd app && npm ci && npx vitest run && npm run build
 ```
 
 ```bash
+cd inspector && npm ci
+```
+
+```bash
 cd mcp && npm ci && npm run test:unit
 ```
+
+The MCP server imports the inspector and the app's recording code, so `inspector/` and `app/` need
+their dependencies installed before the MCP tests run.
 
 `script/demo.sh` prints the committed simulation records. The app tests use recorded evidence and a
 fake RPC provider.
 
 ### With a Base mainnet RPC
 
-Run each block from the repository root. Fork tests read Base mainnet state at the pinned block through `BASE_RPC_URL`. Keep the URL private;
+Run each block from the repository root. Fork tests read Base mainnet state at the pinned block
+through `BASE_RPC_URL`. Keep the URL private;
 nothing here sends a transaction to Base.
 
 ```bash
-export BASE_RPC_URL=<your Base mainnet RPC URL>
+export BASE_RPC_URL="YOUR_BASE_MAINNET_RPC_URL"
 ```
 
 ```bash
@@ -175,8 +189,10 @@ cd inspector && npm ci && npx vitest run
 cd mcp && npm ci && npx vitest run && BURSAR_AGENT_OUT=/tmp/agent-transcript.json npm run agent
 ```
 
-`script/simulate.sh` rewrites the committed records in `docs/spikes/05-*.json`; restore them with
-`git checkout -- docs/spikes` afterwards. The agent run starts its own local anvil fork; set
+`script/simulate.sh` rewrites the committed record `docs/spikes/05-simulation-records.json` (and
+`--selftest` rewrites `docs/spikes/05-selftest-records.json`). To restore the committed version, run
+`git checkout -- docs/spikes/05-simulation-records.json`; this discards any local edits to that file,
+so commit or copy your own changes first. The agent run starts its own local anvil fork; set
 `BURSAR_AGENT_OUT` outside the repository so the committed transcript is kept.
 
 ### Run the interface and the MCP server
@@ -185,27 +201,60 @@ cd mcp && npm ci && npx vitest run && BURSAR_AGENT_OUT=/tmp/agent-transcript.jso
 cd app && npm run dev
 ```
 
-The page lists the recorded local-fork cases. A live inspection reads public Base RPC endpoints;
+Open http://localhost:5173/#/inspect: the inspector lists the recorded local-fork cases (the front
+page is at `/`). A live inspection reads public Base RPC endpoints;
 until #9, no demonstration Safe exists there.
 
-The MCP server is the local `mcp/` package (not published to npm yet). Configure your MCP client to
-start it the way the repository's own client does
-([`mcp/src/agent/client.ts`](mcp/src/agent/client.ts)): command `mcp/node_modules/.bin/tsx`,
-argument `src/main.ts`, working directory `mcp/`. Without `BURSAR_MCP_FORK_RPC` it answers from
-recorded evidence or as unsupported.
+The MCP server is the local `mcp/` package (not published to npm yet). Install the `app/`,
+`inspector/` and `mcp/` dependencies first, then add it to your MCP client's configuration (stdio).
+Use absolute paths: replace `/ABSOLUTE/PATH/TO/bursar` with your checkout's path.
+
+```json
+{
+  "mcpServers": {
+    "bursar": {
+      "command": "/ABSOLUTE/PATH/TO/bursar/mcp/node_modules/.bin/tsx",
+      "args": ["/ABSOLUTE/PATH/TO/bursar/mcp/src/main.ts"]
+    }
+  }
+}
+```
+
+Tested on 6 Dec with the MCP SDK's stdio client, started from an unrelated directory: both tools
+listed and `bursar_inspect` answered in recorded mode
+([`docs/spikes/16-docs-audit-checks.txt`](docs/spikes/16-docs-audit-checks.txt)). The repository's
+own client ([`mcp/src/agent/client.ts`](mcp/src/agent/client.ts)) starts the same server with an
+absolute command, `src/main.ts` and the working directory `mcp/`. Without
+`BURSAR_MCP_FORK_RPC` it answers from recorded evidence or as unsupported.
 
 ## Evidence
 
-Recorded test run (17.1): Foundry 233 tests in 30 suites, inspector 42, app 88, MCP server 62 and one agent run, all passed, plus the simulation and its self-test (tested commit `746fdd7`, code identical to `2db429f`; Base fork block 65,890,000; summary in
-[`docs/spikes/17-testrun.txt`](docs/spikes/17-testrun.txt)). CI runs the same suites on every push
-([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+Recorded test run (17.1): Foundry 233 tests in 30 suites, inspector 42, app 88, MCP server 62 and
+one agent run, all passed, plus the simulation and its self-test (tested commit `746fdd7`, code
+identical to `2db429f`; Base fork block 65,890,000; summary in
+[`docs/spikes/17-testrun.txt`](docs/spikes/17-testrun.txt)). CI runs these suites on every push
+([`.github/workflows/ci.yml`](.github/workflows/ci.yml)); the app suite has grown since, and CI
+now also runs the front page's browser checks. Latest on `main`: CI run
+[47611466505](https://github.com/iam-dev/bursar/actions/runs/47611466505) on commit `be61d1e`,
+all passed: Foundry 233 in 30 suites, inspector 42, app 119, front-page browser checks 17, MCP
+server 62, one agent run.
+
+Four kinds of execution evidence are kept apart. None of them is execution on public Base.
+
+| Kind | Mechanism | Where |
+| --- | --- | --- |
+| Unsigned simulations | read-only `eth_call` from the agent address | the interface's six controls ([`app/src/recorded/`](app/src/recorded)) |
+| Foundry fork tests | calls as the agent address with `vm.prank`, not signed | `test/*.t.sol` |
+| Signed local-fork controls | eight transactions signed with anvil's public development key on a loopback fork, chain ID 31337 | [`docs/spikes/06-signed-records.json`](docs/spikes/06-signed-records.json) |
+| MCP agent execution | one transaction mined on a local fork from the agent address through Anvil account impersonation (`anvil_impersonateAccount`, `eth_sendTransaction`), not signed with a key | [`mcp/src/agent/chain.ts`](mcp/src/agent/chain.ts), [`mcp/evidence/agent-transcript-d65a7e4.json`](mcp/evidence/agent-transcript-d65a7e4.json) |
 
 | Claim | Evidence (local fork) |
 | --- | --- |
 | An authorized swap by the agent succeeds | [`test/PositiveControl.t.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/test/PositiveControl.t.sol#L10-L31) |
-| Prohibited actions revert for the relevant restriction, reason decoded | [`test/NamedControls.t.sol`](test/NamedControls.t.sol), recorded controls in [`app/src/recorded/demo.json`](app/src/recorded/demo.json) |
-| The live configuration matches the preset exactly; modified ones do not | Inspector: [result rule](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/inspector/src/inspect.ts#L172-L180); recorded cases in [`app/src/recorded/`](app/src/recorded/) |
-| Sequential spending cannot exceed the allowance, including after refills and failed executions | [`test/AllowanceSequenceFuzz.t.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/test/AllowanceSequenceFuzz.t.sol#L295-L338) |
+| Prohibited actions revert for the relevant restriction, reason decoded | Fork tests from the agent address: [`test/CallLevelControls.t.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/test/CallLevelControls.t.sol) (transfer, `approve`, others) and [`test/ParameterControls.t.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/test/ParameterControls.t.sol) (over-allowance, unapproved token, others), run against the product preset; rejection attributed to the right layer: [`test/Attribution.t.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/test/Attribution.t.sol); the six controls as unsigned simulations with decoded reasons: [`app/src/recorded/demo.json`](app/src/recorded/demo.json) (definitions in [`test/NamedControls.t.sol`](test/NamedControls.t.sol)) |
+| Prohibited actions also fail as transactions signed with the agent key (local fork, chain ID 31337): seven controls with the expected revert data, plus the authorized swap | [`script/signed-controls.sh`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/script/signed-controls.sh), records in [`docs/spikes/06-signed-records.json`](docs/spikes/06-signed-records.json) |
+| The live configuration matches the preset exactly; modified ones do not | Inspector: [result rule](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/inspector/src/inspect.ts#L175-L181); recorded cases in [`app/src/recorded/`](app/src/recorded/) |
+| Sequential spending cannot exceed the allowance, including after refills and failed executions | [`test/AllowanceSequenceFuzz.t.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/test/AllowanceSequenceFuzz.t.sol#L295-L334) |
 | The agent cannot create or widen token approvals | Token-approval control above; approvals made by the owner in [`ownerCalls`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/src/presets/UniswapV3SingleHopPreset.sol#L134-L163) |
 | Changing the onchain configuration changes the result (drift) | [`test/PermissionDrift.t.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/test/PermissionDrift.t.sol#L77-L125), recorded replay [`app/src/recorded/drift.json`](app/src/recorded/drift.json) |
 | A previously authorized swap fails after revocation | [`test/Revocation.t.sol`](https://github.com/iam-dev/bursar/blob/2db429f68fdfa3487e46c99ffb52429791a1d3f2/test/Revocation.t.sol#L99-L151), recorded replay [`app/src/recorded/revocation.json`](app/src/recorded/revocation.json) |
@@ -278,8 +327,9 @@ AI output was reviewed before it was kept. The full record is [`AI-USE.md`](AI-U
   confirmed. No project code was written before kickoff.
 - **After kickoff:** Claude Code wrote most of the code, tests, scripts and documents in this
   repository under the builder's review, task by task (spec first, one branch and pull request per
-  task); ChatGPT was used for reviews and some drafts (among them `docs/WHY-BURSAR.md` and its
-  illustrations), which the builder relayed. Every session is a row in the build log.
+  task); ChatGPT was used for reviews and some drafts (among them the original `README.md` draft,
+  `docs/WHY-BURSAR.md` and its illustrations), which the builder relayed. Every session is a row in
+  the build log.
 - **Disclosure and eligibility:** the builder disclosed the pre-kickoff planning and branding work
   to ETHGlobal and received confirmation of Classic track eligibility (recorded 4 December in
   [`docs/kickoff-gate.md`](docs/kickoff-gate.md), confirmed again by the builder on 6 December;

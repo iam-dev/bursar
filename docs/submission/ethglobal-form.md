@@ -1,17 +1,21 @@
 # Bursar — ETHGlobal Agentic Markets 2026: submission text
 
-Version: 0.4 — v0.3 (revised after the second independent review) with the corrections from the
-Claude Code check of 6 December 2026, about 06:15, against `main` at `be61d1e`
+Version: 0.6 — v0.5 with the independent review amendments of 6 December 2026 (#16.7.8)
 
 Evidence baseline: Claude Code re-review of main at 2db429f, 5 December 2026; check of v0.3 against
-`main` at `be61d1e`, 6 December 2026. No independent test rerun in this revision. Public deployment
+`main` at `be61d1e`, 6 December 2026. Claude Code reran the README quickstart from a clean clone
+for #16.7 ([`docs/spikes/16-docs-audit-checks.txt`](../spikes/16-docs-audit-checks.txt)); that is
+the implementation side's rerun. The independent review of 6 December (ChatGPT, relayed by the
+builder) inspected the documents, CI and records but did not rerun tests. Public deployment
 and hosted URL remain unconfirmed. Select the applicable deployment wording before submission.
 
 Changes from v0.3 (6 December):
 
-- Uniswap implementation link re-pinned to `2db429f`, lines 99–117 (at `7d5cf24`, line 99 is a
-  blank closing brace; `conditions()` starts at line 101). Same link as
-  [`uniswap-prize.md`](uniswap-prize.md).
+- Uniswap implementation link re-pinned to `2db429f`, lines 99–117, to match the README and
+  [`uniswap-prize.md`](uniswap-prize.md). **Correction (v0.5):** v0.4 gave the reason as "at
+  `7d5cf24`, line 99 is a blank closing brace". That was wrong: the original v0.3 link was valid
+  (`conditions()` is at line 99 at `7d5cf24`; the file is unchanged between the two commits). The
+  re-pin changes nothing but the commit in the URL.
 - Demonstration URL: domain `bursarprotocol.xyz` named; hosting is pending (Notion task "Host the
   frontend on the VPS at bursarprotocol.xyz").
 - Checklist and pre-submission notes updated for work merged since v0.3: README (#17 closed),
@@ -20,6 +24,10 @@ Changes from v0.3 (6 December):
   Prizes) listed explicitly (review of PR #65, F2).
 - Section 8: Classic track eligibility confirmed by the builder; `AI-USE.md` and
   `docs/decisions.md` brought in line with `docs/kickoff-gate.md`.
+
+Changes in v0.5 (documentation audit, #16.7): the corrected re-pin reason above; the video
+timeline replaced by the rendered script's; the obsolete v0.3 review notes removed from section 8;
+evidence kinds told apart (section 8); the unsourced "live judging" line removed.
 
 Everything else is the builder's v0.3 text, unchanged.
 
@@ -44,7 +52,7 @@ As autonomous agents gain authority over onchain funds, treasury operators need 
 
 Bursar is a financial permission verification tool for autonomous agents. Permission systems define what an agent should be allowed to do. Bursar examines what those permissions actually authorize.
 
-- Inspect: Examine a Safe’s Zodiac Roles configuration, including authorized contracts, functions, token pairs, recipients and input allowances. Identify whether the role matches the supported preset, differs from it or remains unknown.
+- Inspect: Examine a registered demonstration Safe’s Zodiac Roles configuration, including authorized contracts, functions, token pairs, recipients and input allowances. Identify whether the role matches the supported preset, differs from it or remains unknown.
 - Test: Examine six execution controls: one authorized swap and five prohibited actions — token transfer, changed recipient, over-allowance, token approval and unapproved token. Distinguish expected restriction rejections, unexpected outcomes and inconclusive evidence.
 - Understand: Review configuration matching, execution-test evidence and overall role verification as separate findings.
 
@@ -53,6 +61,8 @@ Safe holds the funds, Zodiac Roles enforces permissions and Uniswap provides the
 Permission drift and revocation are demonstrated through recorded fork evidence. A Model Context Protocol (MCP) server exposes verification evidence to agents through two read-only tools. A deterministic goal-driven agent demonstrates how that evidence can inform a revised plan, a permitted swap and a decision not to trade.
 
 Verification is limited to the inspected role, supported restrictions and observed evidence at the stated block. Unsupported configurations, mismatches and missing or inconclusive evidence cannot produce a verified result. Authorized input is not a maximum-loss estimate. Bursar does not certify wallet security or protect against trading losses.
+
+Before kickoff, AI tools assisted with research, planning and branding. Implementation began after kickoff. The pre-kickoff work was disclosed to ETHGlobal, and the full record is in AI-USE.md.
 
 Verify before you delegate.
 
@@ -64,7 +74,7 @@ The supported permission preset restricts a role to a single V3 exact-input swap
 
 A TypeScript inspector compares role configurations against the supported preset. Foundry tests on a pinned Base fork exercise authorized and prohibited actions, cumulative allowance sequences, revocation and permission drift. Decoded Roles errors establish whether negative controls were rejected for the intended restriction. Unrelated or unexplained failures are inconclusive; unexpected successful prohibited actions are verification failures. The interface states that each control was simulated from the agent’s address and was not signed by the agent’s key.
 
-The React 19 and Vite frontend uses viem and supports live configuration reads. The recorded execution evidence and live reads are distinct. An MCP server exposes read-only evidence to a deterministic agent; the demo does not use an LLM.
+The React 19 and Vite frontend uses viem. It can read a registered Safe’s configuration live from public Base RPC endpoints, but no public demonstration Safe is registered yet, so the demonstration uses recorded local-fork evidence. Recorded execution evidence and live reads are distinct. An MCP server exposes read-only evidence to a deterministic agent; the demo does not use an LLM.
 
 Overall role verification requires an exact configuration match, all required execution outcomes with established reasons, and completed scope checks. A configuration match alone or passing execution tests alone is insufficient.
 
@@ -157,21 +167,36 @@ Before submission: `FEEDBACK.md` is finalised and the draft status removed (#18.
 
 ## 5. Video
 
-Target 3:30; maximum 4:00; own voice, at least 720p per project plan. Do not speed up footage.
+Maximum 4:00; own voice, at least 720p per project plan. Do not speed up footage.
 
-| Time | Content |
+The rendered video follows [`video/src/script/segments.ts`](../../video/src/script/segments.ts)
+(planned times from [`video/SPEAKER-SCRIPT.md`](../../video/SPEAKER-SCRIPT.md), 522 words). With
+placeholder timing the render is 3:49 (3:45 of narration plus a 4 second tagline hold); after the
+voice-over is synced the length follows the recording. Check the final export is 1080p and under
+four minutes.
+
+| Planned time | Content |
 | --- | --- |
-| 0:00–0:25 | Problem: delegated authority needs understandable evidence |
-| 0:25–1:05 | Inspect role, permitted actions and authorized input |
-| 1:05–2:10 | Show authorized and prohibited controls; include 15 seconds of deterministic MCP agent demonstration |
-| 2:10–2:45 | Explain the three findings and evidence boundaries |
-| 2:45–3:10 | Show revocation or drift; identify recorded evidence |
-| 3:10–3:30 | Architecture, limitations and closing tagline |
+| 0:00–0:25 | Problem: delegated authority needs evidence |
+| 0:25–1:07 | Inspect: the role, its permitted actions and the authorized input |
+| 1:07–2:13 | Test: authorized and prohibited controls, and the agent |
+| 2:13–2:48 | Understand: three separate findings and the evidence boundaries |
+| 2:48–3:13 | Revocation and drift (recorded evidence) |
+| 3:13–3:45 | Architecture, limits and closing |
 
 Closing: Bursar. Verify before you delegate.
 
-(Internal note: the built video follows its own script, `video/src/segments.ts`, at 3:49 with
-placeholder timing; check the final export is 1080p and under four minutes.)
+**Proposed pre-kickoff disclosure for the video (awaiting builder approval; the approved script is
+not changed).** ETHGlobal's rules, as reported by the builder's independent review of 6 December,
+ask for pre-existing work to be disclosed in the repository history, the video and the description.
+Proposed line, spoken over the closing architecture beat (about 6 seconds):
+
+> "Before kickoff, I used AI tools for research, planning and branding. All code was written after
+> kickoff, and the full record is in AI-USE.md."
+
+If approved, add it to `video/src/script/segments.ts`, regenerate `SPEAKER-SCRIPT.md`, check the
+subtitles and timing, and confirm the length stays between 2 and 4 minutes. Check the wording and
+any artwork permission against the organizer correspondence first.
 
 ## 6. Future opportunities
 
@@ -188,23 +213,40 @@ Suggested selections, subject to builder’s actual intentions and available opt
 - [ ] Confirm branding permissions and upload logo, cover and at least three genuine screenshots.
 - [ ] Confirm tech stack and AI-use log.
 - [ ] Select Classic and qualifying Uniswap prize; leave ENS unselected.
-- [ ] Record and upload demo video.
+- [ ] Decide on the proposed video disclosure line (section 5); then record and upload the demo video.
 - [ ] Verify public repository, commit history, final claims and evidence links.
 - [ ] Submit project.
 
-Internal target: Sunday 6 December 2026, 16:00 Amsterdam time. Official deadline per project plan: 18:00. Live judging round 2 per review: Monday 7 December, 18:00 Amsterdam time.
+Internal target: Sunday 6 December 2026, 16:00 Amsterdam time. Official deadline per project plan: 18:00.
 
-## 8. Independent review notes (not public submission copy)
+## 8. Notes for the builder (not public submission copy)
 
-This revision retains the accepted v0.2 changes and incorporates F1–F4 and the minor findings from submission-v0.2-review.md. Screenshot live reads are local-fork development evidence; controls are simulated and unsigned; the hosted live-read claim is conditional on confirming the actual public build; the pre-kickoff disclosure is stated directly for builder confirmation. Select Base only in the network field. Classic eligibility was confirmed on 4 December per the review of docs/kickoff-gate.md; no eligibility explanation is needed in the form. Do not paste internal notes, conditional headings or this section into ETHGlobal. The Uniswap permalink remains valid per the re-review; re-pin if the preset changes.
+Do not paste internal notes, conditional headings or this section into ETHGlobal. Select Base only
+in the network field.
 
-**Eligibility (v0.4):** confirmed by the builder on 6 December; `AI-USE.md` and `docs/decisions.md`
-now agree with `docs/kickoff-gate.md`.
+- **Eligibility:** Classic track eligibility was recorded as confirmed on 4 December in
+  `docs/kickoff-gate.md` and confirmed again by the builder on 6 December; `AI-USE.md` and
+  `docs/decisions.md` agree. No eligibility explanation is needed in the form. Eligibility is not
+  approval of any specific pre-kickoff artwork (section 2).
+- **Kinds of evidence, kept apart in every claim:**
+  - *Unsigned simulations:* the interface's six controls are read-only `eth_call`s from the agent
+    address on a local Base fork, "not signed by the agent's key" (recorded in
+    `app/src/recorded/*.json`).
+  - *Foundry fork tests:* calls as the agent address with `vm.prank`; not signed.
+  - *Signed local-fork controls:* `script/signed-controls.sh` sends eight controls as transactions
+    signed with anvil's public development key on a loopback fork (chain ID 31337), recorded in
+    `docs/spikes/06-signed-records.json`.
+  - *MCP agent execution:* the agent's one swap was mined on a local fork from the agent address
+    through Anvil account impersonation (`anvil_impersonateAccount`, then `eth_sendTransaction`;
+    `mcp/src/agent/chain.ts`), not signed with a key
+    (`mcp/evidence/agent-transcript-d65a7e4.json`).
+  - *Public-chain execution:* none. Level B wording covers public configuration reads only;
+    execution evidence stays recorded fork evidence.
+- **Uniswap permalink:** valid; re-pin only if the preset changes.
+- **Status (6 December, about 07:00):** README done (#17 closed); `FEEDBACK.md` done, feedback form
+  open (#18.6); public deployment not done (#9; the builder plans it for 09:00); hosting at
+  bursarprotocol.xyz not done; video rendered with placeholder timing, voice-over open (#21).
+  Builder inputs still open: design tools (section 3) and the feedback rating (section 4).
 
-The second review still identifies five open P0s: README (#17), FEEDBACK.md and feedback form (#18), deployment decision (#9; no broadcast), hosted demo URL, and video. Level C remains the default until public deployment is confirmed. This draft does not claim those blockers have been resolved. No test counts are invented. The reviewer should check the final commit, screenshots, organizer approvals, technical claims and submission fields. No GitHub, Notion or ETHGlobal changes were made by preparing this document.
-
-(v0.4 status of those five: README done (#17 closed); `FEEDBACK.md` done, form open; deployment
-planned for 6 December 09:00 by the builder; hosting at bursarprotocol.xyz in progress; video built,
-voice recording open.)
-
-Sources: original bursar-submission-review.md, independent submission-draft-review.md, second independent submission-v0.2-review.md, repository README, CLAUDE.md and AI-USE.md, and supplied ETHGlobal form screenshots.
+Sources: the builder's v0.3 (written from three independent reviews that are not in this
+repository), the repository README, `CLAUDE.md`, `AI-USE.md` and the documentation audit (#16.7).
