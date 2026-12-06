@@ -136,3 +136,21 @@ footer { margin-top: 36px; padding-top: 14px; border-top: 1px solid #dde4ec; col
 .evidence .ev-bad { color: var(--red); }
 .evidence .ev-ok { color: var(--green); }
 .evidence > p { margin: 0; }
+
+/* #57.3 live Three.js hero (presentation only). */
+.h3-stage { position: relative; aspect-ratio: 16 / 9; min-height: 380px; max-height: 560px; width: 100%; overflow: hidden; border-radius: 12px; background: radial-gradient(120% 90% at 50% 30%, #10243a 0%, #071321 70%); color: #9db0c4; }
+.h3-stage canvas, .h3-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.h3-tag { position: absolute; transform: translateY(-50%); pointer-events: none; white-space: nowrap; font-size: 0.85rem; line-height: 1.4; color: #9db0c4; opacity: 0; transition: opacity 0.25s; text-align: center; }
+.h3-tag .h3-strong { display: block; color: #eef3f8; font-weight: 600; font-size: 0.92rem; }
+.h3-tag .h3-sub, .h3-tag .h3-state { display: block; }
+.h3-tag .h3-state { color: #4cc79a; }
+.h3-tag .h3-mono { font-family: var(--mono); color: #eef3f8; }
+.h3-chip { background: rgba(7, 19, 33, 0.85); border: 1px solid #24405c; border-radius: 8px; padding: 6px 10px; }
+.h3-bad .h3-strong { color: #f08a7e; }
+.h3-ok .h3-strong { color: #4cc79a; }
+.h3-cap { position: absolute; left: 0; right: 0; bottom: 12px; margin: 0; padding: 0 16px; text-align: center; color: #c8d5e2; font-size: clamp(0.95rem, 2vw, 1.3rem); font-weight: 500; transition: opacity 0.3s; }
+.h3-narrow .h3-tag { font-size: 0.75rem; }
+.h3-narrow .h3-tag .h3-strong { font-size: 0.8rem; }
+.h3-narrow .h3-chip { padding: 4px 8px; }
+@media (max-width: 700px) { .h3-tag .h3-sub, .h3-pool { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .h3-tag, .h3-cap { transition: none; } }
