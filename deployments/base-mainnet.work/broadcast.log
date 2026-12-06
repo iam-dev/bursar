@@ -1,0 +1,82 @@
+two endpoints agree: chain ID 8453, block 66821405 = 0x962fdc2ee654188a342aa30414a5c2ff200647919264566a5cc59b0bbeff3f5b (this does not authenticate either endpoint)
+== pre-checks ==
+pre-checks passed at block 66821444
+spot price, USDC per WETH (not an execution price): 1412
+base fee, wei per gas: 5009982
+fee cap, wei per gas: 100000000
+funding, wei: 30000000000000000
+maximum L2 execution expenditure, wei (gas limits x fee cap; capped): 455000000000000
+L1 data fee, wei (estimate from the gas price oracle; NOT capped): 95649703323
+owner balance required, wei (funding + max L2 + 2 x L1 estimate; not a strict cap on total cost): 30455191299406646
+owner balance, wei: 46014200000000000
+owner balance: SUFFICIENT
+== the eleven transactions ==
+
+step 1/11  to 0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67  value 0 wei  gas limit 600000
+  submitted: hash 0x2b18e5b973a0abb451c7e49c756d9c7e7613a69e62a2ba8f9f0bf92ce66b4548
+  hash 0x2b18e5b973a0abb451c7e49c756d9c7e7613a69e62a2ba8f9f0bf92ce66b4548  block 66821880  gas used 259243
+state check passed after step 1 at block 66821880
+
+step 2/11  to 0x000000000000aDdB49795b0f9bA5BC298cDda236  value 0 wei  gas limit 500000
+  submitted: hash 0x95567e1b944995193984d353f18c312113401b35bec5942e1984edbeb0b5fcda
+  hash 0x95567e1b944995193984d353f18c312113401b35bec5942e1984edbeb0b5fcda  block 66821910  gas used 191146
+state check passed after step 2 at block 66821910
+
+step 3/11  to 0xB6591f7bE87E41336793377d466f93D58f118db6  value 0 wei  gas limit 250000
+  submitted: hash 0x1bbc0ca12f79e8855920ea90218649ff040e065e741cf998868c0809bd663c98
+  hash 0x1bbc0ca12f79e8855920ea90218649ff040e065e741cf998868c0809bd663c98  block 66821941  gas used 101326
+  ExecutionSuccess from the Safe: yes; ExecutionFailure: none
+state check passed after step 3 at block 66821941
+
+step 4/11  to 0xB6591f7bE87E41336793377d466f93D58f118db6  value 0 wei  gas limit 250000
+  submitted: hash 0x9df682fe04c46a235a93e6a54b5801488510dcb38a509350392e68885b9f9c31
+  hash 0x9df682fe04c46a235a93e6a54b5801488510dcb38a509350392e68885b9f9c31  block 66821973  gas used 81459
+  ExecutionSuccess from the Safe: yes; ExecutionFailure: none
+state check passed after step 4 at block 66821973
+
+step 5/11  to 0xB6591f7bE87E41336793377d466f93D58f118db6  value 0 wei  gas limit 250000
+  submitted: hash 0x0d47951d7a768ce2329bb1e1cd21641b186f47b6f388a2ee80c20ddd615d2c55
+  hash 0x0d47951d7a768ce2329bb1e1cd21641b186f47b6f388a2ee80c20ddd615d2c55  block 66822004  gas used 83602
+  ExecutionSuccess from the Safe: yes; ExecutionFailure: none
+state check passed after step 5 at block 66822004
+
+step 6/11  to 0xB6591f7bE87E41336793377d466f93D58f118db6  value 0 wei  gas limit 250000
+  submitted: hash 0x6cd5249e8f4780e8b5d29805f749e026db928cd451bdc0499bb52a4bd9320664
+  hash 0x6cd5249e8f4780e8b5d29805f749e026db928cd451bdc0499bb52a4bd9320664  block 66822036  gas used 113348
+  ExecutionSuccess from the Safe: yes; ExecutionFailure: none
+state check passed after step 6 at block 66822036
+
+step 7/11  to 0xB6591f7bE87E41336793377d466f93D58f118db6  value 0 wei  gas limit 250000
+  submitted: hash 0x1608d5e21e00ee5c76d7536b832761263ec75314f39fb56099c5a2674e755ae1
+  hash 0x1608d5e21e00ee5c76d7536b832761263ec75314f39fb56099c5a2674e755ae1  block 66822068  gas used 86988
+  ExecutionSuccess from the Safe: yes; ExecutionFailure: none
+state check passed after step 7 at block 66822068
+
+step 8/11  to 0xB6591f7bE87E41336793377d466f93D58f118db6  value 0 wei  gas limit 1500000
+  submitted: hash 0x8dd47ce400ba1f43d2330daa2d88bda7588aa765e3db255e031be7f469d42a15
+  hash 0x8dd47ce400ba1f43d2330daa2d88bda7588aa765e3db255e031be7f469d42a15  block 66822100  gas used 362516
+  ExecutionSuccess from the Safe: yes; ExecutionFailure: none
+state check passed after step 8 at block 66822100
+pre-membership gate passed: 6 Roles events, block 66822100
+
+step 9/11  to 0xB6591f7bE87E41336793377d466f93D58f118db6  value 0 wei  gas limit 400000
+  submitted: hash 0x8708fb48b52d030d94cdc4a5812d6bdbc956acf625032606e672ecb666cd2796
+  hash 0x8708fb48b52d030d94cdc4a5812d6bdbc956acf625032606e672ecb666cd2796  block 66822158  gas used 120834
+  ExecutionSuccess from the Safe: yes; ExecutionFailure: none
+state check passed after step 9 at block 66822158
+Roles events after membership: exactly the expected 8 Roles events, block 66822158
+
+step 10/11  to 0x4200000000000000000000000000000000000006  value 30000000000000000 wei  gas limit 150000
+  submitted: hash 0x3f0c5f55851a39446695054e64d88d9ab806ee0a270b7f0532df806c8d60e45b
+  hash 0x3f0c5f55851a39446695054e64d88d9ab806ee0a270b7f0532df806c8d60e45b  block 66822219  gas used 44866
+state check passed after step 10 at block 66822219
+
+step 11/11  to 0x4200000000000000000000000000000000000006  value 0 wei  gas limit 150000
+  submitted: hash 0x396c4cca2310cde933c45710944dac0a6612b90a0f7d76af6fa9d4be752b2549
+  hash 0x396c4cca2310cde933c45710944dac0a6612b90a0f7d76af6fa9d4be752b2549  block 66822252  gas used 46521
+state check passed after step 11 at block 66822252
+Roles events after membership: exactly the expected 8 Roles events, block 66822252
+read-back passed at block 66822252
+
+read-back at block 66822252 (0x341911cac8dc3dda9de0e59ea0510fd56167ba0cb0d577bddf831ed62c299b2a): passed. Record: deployments/base-mainnet.json
+DEPLOYED. Commit deployments/base-mainnet.json and deployments/base-mainnet.work/broadcast.log; send both to the Claude Code session for --verify.
