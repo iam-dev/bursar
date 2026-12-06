@@ -8,7 +8,7 @@ export default defineConfig({
     root: fileURLToPath(new URL("..", import.meta.url)),
     include: ["e2e/hero.browser.ts"],
     environment: "node",
-    testTimeout: 240_000,
+    testTimeout: 120_000,
     hookTimeout: 60_000,
   },
 });

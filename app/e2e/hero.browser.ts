@@ -81,6 +81,24 @@ describe.each(WIDTHS)("front page hero at %i px", (width) => {
     await p.close();
   });
 
+  it("every 0.1 s of the loop keeps labels inside the stage and apart (renderAt, measured stage width)", async () => {
+    const { p } = await openLive(width);
+    const stageWidth = await p.evaluate(() => document.querySelector(".h3-stage")!.clientWidth);
+    await p.close();
+    const h = await browser.newPage({ viewport: { width, height: 900 } });
+    await h.goto(`${DEV}e2e/hero-harness.html?w=${stageWidth}`);
+    await h.waitForFunction(() => "heroHarness" in window, null, { timeout: 30_000 });
+    expect(await h.evaluate(() => (window as unknown as { heroHarness: { error: string | null } }).heroHarness.error)).toBeNull();
+    const found = await h.evaluate(() => (window as unknown as { heroHarness: { sweep(s: number): string[] } }).heroHarness.sweep(0.1));
+    expect(found).toEqual([]);
+    const at = (t: number) => h.evaluate((x) => (window as unknown as { heroHarness: { visibleAt(t: number): string[] } }).heroHarness.visibleAt(x), t);
+    expect((await at(7)).join(" | ")).toContain("Rejected in simulation");
+    expect((await at(11.5)).join(" | ")).toContain("Authorized in simulation");
+    expect((await at(16)).join(" | ")).toContain("+15.485792 USDC");
+    await h.locator(".h3-stage").screenshot({ path: new URL(`frame-${width}-16s.png`, SHOTS).pathname });
+    await h.close();
+  });
+
   it("under reduced motion shows the still final frame with clean labels and no toggle", async () => {
     const ctx = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
     const p = await ctx.newPage();
