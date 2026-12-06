@@ -66,9 +66,10 @@ competition.
 
 ## Disclosure status
 
-- [ ] Earlier conceptual, planning and branding work (retired and current, listed above) disclosed
-      to ETHGlobal. Not yet done as of this file's last update.
-- [ ] ETHGlobal's answer on Classic track eligibility received and recorded. Not yet received.
+- [x] Earlier conceptual, planning and branding work (retired and current, listed above) disclosed
+      to ETHGlobal by the builder (recorded 4 Dec, `docs/kickoff-gate.md` item 1).
+- [x] ETHGlobal's answer on Classic track eligibility received: eligible. Recorded 4 Dec in
+      `docs/kickoff-gate.md`; confirmed again by the builder on 6 Dec, about 06:35.
 
 ## Build log (from kickoff, 3 Dec 2026 18:00)
 
@@ -180,3 +181,4 @@ The README's AI-use disclosure is built from this table.
 | 6 Dec, about 05:35 – 05:55 | ChatGPT (review, sent by the builder); Claude (Claude Code) | #18.5 finalisation of `FEEDBACK.md`, approved by the builder with minor corrections. Claude Code added an executive summary; stated that approvals are shared per owner, token and spender; replaced exploit language with the observed result (no permission-boundary violation across the 258 tested variants); told the fixed per-hop floor apart from quote-relative slippage controls and Foundry evidence apart from inspector, interface and MCP evidence (counts from CI run 47601757404 on main); scoped allowance consumption to the supported preset; removed the draft status; verified every repository reference and README line link. Test results, feedback and limits unchanged | `FEEDBACK.md`, `docs/specs/18-uniswap-feedback.md`, `docs/spikes/18-feedback-final.txt`, `AI-USE.md` |
 | 6 Dec, about 05:40 – 05:55 | ChatGPT (review of PR #62, sent by the builder); Claude (Claude Code) | #16.6 CSS class collision fix at the builder's request. Claude Code renamed the front-page evidence panel's class to `recorded-evidence` (selectors included) so the inspector keeps its own `.evidence` styling, added a regression test, reran the app checks (119 tests), the 8 inspector and 17 hero browser tests, regenerated the inspector screenshots (sizes back to those the video uses), confirmed the front page pixel-identical before and after, and compared all 42 video stills with main's screenshots (only the 16.2 text changes; no pan, crop or highlight moved) | `app/src/EvidencePanel.tsx`, `app/src/styles.css`, `app/test/evidence-classes.test.tsx`, `app/e2e/screenshots/`, `docs/specs/16-polish-pass.md`, `docs/spikes/16-checks.txt`, `AI-USE.md` |
 | 6 Dec, about 06:10 – 06:30 | Claude (Claude Code) | #22 submission text. The builder supplied the ETHGlobal submission draft v0.3. Claude Code checked its claims against `main` (be61d1e), re-pinned the Uniswap implementation link (line 99 at 7d5cf24 was a blank line), named the domain bursarprotocol.xyz as pending, ticked the README and `FEEDBACK.md` items merged since v0.3, noted the conflicting eligibility records for the builder, and committed it as v0.4. Also created the Notion task for hosting the frontend at bursarprotocol.xyz | `docs/submission/ethglobal-form.md`, `AI-USE.md` |
+| 6 Dec, about 06:35 – 06:40 | Claude (Claude Code) | Eligibility records at the builder's request. The builder confirmed Classic track eligibility; Claude Code ticked the disclosure status in this file, added a dated entry to `docs/decisions.md` (the 6 Dec "Still open" entry is kept as written) and removed the reconcile note from the submission text | `AI-USE.md`, `docs/decisions.md`, `docs/submission/ethglobal-form.md` |

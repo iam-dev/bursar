@@ -16,7 +16,8 @@ Changes from v0.3 (6 December):
   frontend on the VPS at bursarprotocol.xyz").
 - Checklist and pre-submission notes updated for work merged since v0.3: README (#17 closed),
   `FEEDBACK.md` finalised (PR #61).
-- Section 8: the records disagree on Classic track eligibility; noted for the builder.
+- Section 8: Classic track eligibility confirmed by the builder; `AI-USE.md` and
+  `docs/decisions.md` brought in line with `docs/kickoff-gate.md`.
 
 Everything else is the builder's v0.3 text, unchanged.
 
@@ -193,11 +194,8 @@ Internal target: Sunday 6 December 2026, 16:00 Amsterdam time. Official deadline
 
 This revision retains the accepted v0.2 changes and incorporates F1–F4 and the minor findings from submission-v0.2-review.md. Screenshot live reads are local-fork development evidence; controls are simulated and unsigned; the hosted live-read claim is conditional on confirming the actual public build; the pre-kickoff disclosure is stated directly for builder confirmation. Select Base only in the network field. Classic eligibility was confirmed on 4 December per the review of docs/kickoff-gate.md; no eligibility explanation is needed in the form. Do not paste internal notes, conditional headings or this section into ETHGlobal. The Uniswap permalink remains valid per the re-review; re-pin if the preset changes.
 
-**Records to reconcile (v0.4, for the builder):** `docs/kickoff-gate.md` records Classic track
-eligibility as confirmed by ETHGlobal on 4 December, but `AI-USE.md` ("Disclosure status": both
-items unticked) and `docs/decisions.md` (6 December, prize selection: "Still open") record the
-disclosure and ETHGlobal's answer as open. Only the builder can say which is current; the other
-records are updated once the builder confirms.
+**Eligibility (v0.4):** confirmed by the builder on 6 December; `AI-USE.md` and `docs/decisions.md`
+now agree with `docs/kickoff-gate.md`.
 
 The second review still identifies five open P0s: README (#17), FEEDBACK.md and feedback form (#18), deployment decision (#9; no broadcast), hosted demo URL, and video. Level C remains the default until public deployment is confirmed. This draft does not claim those blockers have been resolved. No test counts are invented. The reviewer should check the final commit, screenshots, organizer approvals, technical claims and submission fields. No GitHub, Notion or ETHGlobal changes were made by preparing this document.
 
