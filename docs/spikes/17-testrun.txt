@@ -1,0 +1,31 @@
+# #17.1 recorded test run (5 December 2026, 22:35 to 22:43 UTC; 23:35 to 23:43 Netherlands time)
+
+Tested commit: 746fdd7016a1cf28ebcabc0b3b213459a17b6bcc (task/17-readme). Its code is identical to
+main 2db429f68fdfa3487e46c99ffb52429791a1d3f2, the commit the README's line links are pinned to;
+the two differ only in AI-USE.md and docs/specs/17-readme.md (git diff --stat 2db429f 746fdd7).
+Fork: Base mainnet, block 65,890,000 pinned in the tests; local anvil forks for the inspector,
+MCP and agent runs. Local-fork evidence only; nothing was sent to any public chain.
+BASE_RPC_URL was set to a Base mainnet endpoint; its value is not recorded here (redacted).
+
+Tools: forge 1.5.1-stable (b0a9dd9), anvil 1.5.1-stable (b0a9dd9), node v22.23.5, npm 10.9.9.
+
+| Step | Command | Network | Result |
+| --- | --- | --- | --- |
+| format | forge fmt --check | offline | exit 0 |
+| build | forge build | offline | exit 0 |
+| Foundry tests | forge test | Base RPC | 233 tests passed, 0 failed, 0 skipped, 30 suites |
+| simulation | script/simulate.sh | Base RPC | exit 0; records written, see "Evidence files" |
+| simulator self-test | script/simulate.sh --selftest | Base RPC | exit 0; 8 failure modes, all inconclusive |
+| inspector | npm ci, typecheck, npx vitest run | Base RPC (local fork) | 42 tests passed, 2 files |
+| app | npm ci, typecheck, npx vitest run, build, check-bundle | offline | 88 tests passed, 5 files; build and bundle check exit 0 |
+| mcp | npm ci, typecheck, npx vitest run | Base RPC (local fork) | 62 tests passed, 7 files |
+| agent run | npm run agent, BURSAR_AGENT_OUT in scratch storage | Base RPC (local fork) | 1 test passed; transcript: commit 746fdd7, 1 trade, 1 no-trade decision |
+
+Evidence files (amendment F2): script/simulate.sh and --selftest rewrite
+docs/spikes/05-simulation-records.json and docs/spikes/05-selftest-records.json (54 insertions,
+28 deletions against the committed versions, from the fresh run). Both were restored with
+git checkout after the run; the committed records are unchanged. The agent transcript was written
+outside the repository; mcp/evidence/ is unchanged. git status after the restore: clean.
+
+Logs were checked for credentials and private RPC URLs before this summary was written; none are
+included here.

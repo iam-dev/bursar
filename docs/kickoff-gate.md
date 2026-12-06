@@ -10,6 +10,11 @@ records and the repository. Claude Code ticks nothing on the builder's behalf.
 
 ## Status per item
 
+> **Current status (reconciled 6 Dec, #16.7.5):** all eight items are done and ticked in all three
+> records (see "Record mismatch" below, updated 4 Dec about 09:00). The "Ticked in" and "Still
+> needed" columns of this table show the first write-up on 4 Dec, before the builder's later ticks,
+> and are kept as that record.
+
 "Ticked in" lists the three records that carry the checklist: the Notion gate task (**T**), the
 Execution plan section 4 (**P**) and GitHub issue #20 (**G**). They disagree; see "Record
 mismatch" below.
@@ -58,7 +63,8 @@ The three checklists:
 | 7 AI-use log | ✓ | ✓ | ✓ |
 | 8 Video and judging | ✓ | ✓ | ✓ |
 
-Every item ticked in either Notion record (1, 2, 3, 6, 7) is supported by the evidence above.
+At the first write-up, every item ticked in either Notion record (1, 2, 3, 6, 7) was supported by
+the evidence above.
 Claude Code changed ticks only to record the builder's confirmations. All eight items are ticked in all
 three records; the builder confirmed item 5 (keep Base) on 4 Dec.
 
@@ -72,7 +78,8 @@ automated requests. Claude Code did not try to bypass that check.
 The builder then pasted the prizes page from their own browser on 4 December. Items 2, 3 and 4
 and the Uniswap part of item 5 are now sourced from it. Still not read from source: the
 info/details page (general judging criteria, video rules, any general network rule), so item 8
-and the general-judging part of item 5 rest on CLAUDE.md and the Execution plan.
+and the general-judging part of item 5 rest on CLAUDE.md and the Execution plan. The builder ticked
+item 8 on that basis (4 Dec); it was not re-read from source by Claude Code.
 
 ## Setup prerequisites (Task List order 6, not feature work)
 
@@ -81,3 +88,22 @@ and the general-judging part of item 5 rest on CLAUDE.md and the Execution plan.
 - Still open for the builder: Base RPC key in `.env` (`BASE_RPC_URL`), throwaway agent and owner
   keys with demo funds, microphone and screen recorder.
 - Reading task (order 5) is "Doing" in Notion; its Answers page was revised 4 December.
+- Update 6 Dec (#16.7.5): the Base RPC key was saved as a network secret of the cloud environment on
+  4 Dec (`AI-USE.md`, 4 Dec 08:40 – 09:05); CI uses its own secret. No agent or owner key is read
+  by the build: the signed local-fork controls use anvil's public development key, and the public
+  deployment (#9) signs on the builder's machine. Demo funds, microphone and screen recorder are the
+  builder's and are not recorded here.
+
+## Source verification note (6 Dec 2026, #16.7.8)
+
+The builder's independent review of 6 December (ChatGPT, relayed by the builder) reports checking
+the official sources: the event details
+(https://ethglobal.com/events/agenticmarkets/info/details: deadline 6 Dec 18:00 Amsterdam, video 2 to
+4 minutes, at least 720p, no AI voiceover, no sped-up footage, five judging criteria), the rules
+(https://ethglobal.com/rules: pre-existing work disclosed in the repository history, the video and
+the description) and the prizes page (https://ethglobal.com/events/agenticmarkets/prizes: a direct
+Uniswap protocol integration qualifies). Claude Code could not fetch ethglobal.com from the cloud
+session (HTTP 403), so this note records the review's report, not a check from here. Follow-up: the
+disclosure was added to the submission description; a line for the video is proposed for the
+builder's approval (`docs/submission/ethglobal-form.md`, section 5). Approval of specific
+pre-kickoff artwork stays open (not inferred from Classic eligibility).

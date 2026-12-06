@@ -7,6 +7,11 @@ import {IRoles, Status} from "../src/interfaces/IRoles.sol";
 import {IERC20} from "../src/interfaces/IPermit2.sol";
 import {ExperimentalWethUsdcPreset as P, SpikeParams as S} from "../src/presets/ExperimentalWethUsdcPreset.sol";
 import {KnownErrors as K} from "../src/sim/KnownErrors.sol";
+import {NamedControls as N} from "../src/sim/NamedControls.sol";
+import {UniswapV3SingleHopPreset as U} from "../src/presets/UniswapV3SingleHopPreset.sol";
+import {RevokeMembership} from "../src/presets/RevokeMembership.sol";
+import {RaiseAllowance} from "../src/presets/RaiseAllowance.sol";
+import {ISafe} from "../src/interfaces/ISafe.sol";
 import {
     Classifier,
     Outcome,
@@ -22,6 +27,9 @@ import {
 
 /// #5.5 / #5.6 Two steps used by script/simulate.sh. Neither broadcasts anything.
 ///
+/// buildNamed(): #12. Reads the local fork and writes the six named controls for a fixture of the
+///             demonstration preset (src/sim/NamedControls.sol) to <dir>/calls.json, and the block
+///             it read to <dir>/build.json. Used by app/record/record.test.ts.
 /// build():    reads the local fork (through the launcher's loopback URL) and writes the controls'
 ///             calldata to <dir>/calls.json.
 /// classify(): offline. Reads <dir>/calls.json, <dir>/context.json and the normalised JSON-RPC
@@ -130,6 +138,99 @@ contract SimRecords is Script {
         vm.writeFile(string.concat(dir, "/calls.json"), out);
     }
 
+    function buildNamed() external {
+        _loadFixture();
+        U.Params memory p = U.demoParams();
+        require(roleKey == p.roleKey, "the fixture's role is not the demonstration preset's role");
+        (,,, uint128 balance,) = IRoles(roles).allowances(p.allowanceKey);
+        N.Control[6] memory c = N.build(p, safe, agent, balance, block.timestamp + 1 hours);
+        string memory out = "[";
+        for (uint256 i = 0; i < N.COUNT; i++) {
+            out = string.concat(out, _serialize(c[i], false), i + 1 == N.COUNT ? "]" : ",");
+        }
+        vm.writeFile(string.concat(dir, "/calls.json"), out);
+        vm.serializeUint("build", "blockNumber", block.number);
+        vm.serializeUint("build", "allowanceBalance", balance);
+        vm.writeJson(vm.serializeUint("build", "timestamp", block.timestamp), string.concat(dir, "/build.json"));
+    }
+
+    /// @notice #13: the owner's revocation of the fixture agent's membership, as the Safe
+    /// transaction the fixture owner sends (RevokeMembership, the one encoder; pre-approved
+    /// signature r = owner, s = 0, v = 1, valid when the owner is the sender). Writes
+    /// <dir>/revocation.json {to, data}. Builds calldata only; the recording sends it on the
+    /// loopback anvil.
+    function buildRevocation() external {
+        _loadFixture();
+        address owner = vm.parseJsonAddress(vm.readFile(string.concat(dir, "/fixture.json")), ".owner");
+        U.OwnerCall memory c = RevokeMembership.call(roles, agent, roleKey);
+        bytes memory sig = abi.encodePacked(uint256(uint160(owner)), uint256(0), uint8(1));
+        bytes memory data =
+            abi.encodeCall(ISafe.execTransaction, (c.to, 0, c.data, 0, 0, 0, 0, address(0), payable(address(0)), sig));
+        vm.serializeAddress("revocation", "to", safe);
+        vm.writeJson(vm.serializeBytes("revocation", "data", data), string.concat(dir, "/revocation.json"));
+    }
+
+    /// @notice #15: the owner's allowance raise to 0.10 WETH on the fixture's preset allowance key
+    /// (RaiseAllowance, the one encoder), as the Safe transaction the fixture owner sends, with the
+    /// same pre-approved signature as buildRevocation(). Writes <dir>/drift.json {to, data}. Builds
+    /// calldata only; the recording sends it on the loopback anvil.
+    function buildDrift() external {
+        _loadFixture();
+        address owner = vm.parseJsonAddress(vm.readFile(string.concat(dir, "/fixture.json")), ".owner");
+        U.Params memory p = U.demoParams();
+        require(roleKey == p.roleKey, "the fixture's role is not the demonstration preset's role");
+        U.OwnerCall memory c = RaiseAllowance.call(roles, p.allowanceKey, 0.1 ether);
+        bytes memory sig = abi.encodePacked(uint256(uint160(owner)), uint256(0), uint8(1));
+        bytes memory data =
+            abi.encodeCall(ISafe.execTransaction, (c.to, 0, c.data, 0, 0, 0, 0, address(0), payable(address(0)), sig));
+        vm.serializeAddress("drift", "to", safe);
+        vm.writeJson(vm.serializeBytes("drift", "data", data), string.concat(dir, "/drift.json"));
+    }
+
+    /// @notice #13: the one control after revocation, with the deadline of the BEFORE build
+    /// (BURSAR_SIM_DEADLINE) so that its calldata is byte-identical to BEFORE's authorized swap.
+    function buildRevoked() external {
+        _loadFixture();
+        U.Params memory p = U.demoParams();
+        require(roleKey == p.roleKey, "the fixture's role is not the demonstration preset's role");
+        N.Control memory c = N.revoked(p, safe, vm.envUint("BURSAR_SIM_DEADLINE"));
+        vm.writeFile(string.concat(dir, "/calls.json"), string.concat("[", _serialize(c, false), "]"));
+        vm.serializeUint("build", "blockNumber", block.number);
+        vm.writeJson(vm.serializeUint("build", "timestamp", block.timestamp), string.concat(dir, "/build.json"));
+    }
+
+    /// @notice #33: one proposed action from the agent, written as one call that expects
+    /// AuthorizedSuccess (the agent intends it to execute), with no baseline and no field, so the
+    /// unchanged classify() never attributes a rejection to a field. Reads BURSAR_ACTION_TO and
+    /// BURSAR_ACTION_DATA; value 0 and operation Call only (other actions are refused before this).
+    function buildAction() external {
+        _loadFixture();
+        N.Control memory c;
+        c.id = "proposed-action";
+        c.scenario = "the action the agent proposed";
+        c.target = vm.envAddress("BURSAR_ACTION_TO");
+        c.data = vm.parseBytes(vm.envString("BURSAR_ACTION_DATA"));
+        c.kind = ExpectKind.AuthorizedSuccess;
+        vm.writeFile(string.concat(dir, "/calls.json"), string.concat("[", _serialize(c, false), "]"));
+        vm.serializeUint("build", "blockNumber", block.number);
+        vm.writeJson(vm.serializeUint("build", "timestamp", block.timestamp), string.concat(dir, "/build.json"));
+    }
+
+    /// @notice #14: the demonstration agent's swap of BURSAR_SWAP_AMOUNT WETH, built with the
+    /// preset's own calldata builder (as NamedControls.swap), recipient the Safe, deadline one hour
+    /// after this block, minimum output BURSAR_SWAP_MIN_OUT (default NamedControls.MIN_OUT; tests use
+    /// an unreachable one for a downstream failure). Writes <dir>/swap.json {to, data}. Builds calldata only.
+    function buildSwap() external {
+        _loadFixture();
+        U.Params memory p = U.demoParams();
+        require(roleKey == p.roleKey, "the fixture's role is not the demonstration preset's role");
+        uint256 minOut = vm.envOr("BURSAR_SWAP_MIN_OUT", N.MIN_OUT);
+        bytes memory data =
+            U.swapCalldata(p, safe, vm.envUint("BURSAR_SWAP_AMOUNT"), minOut, p.floorX36, block.timestamp + 1 hours);
+        vm.serializeAddress("swap", "to", U.ROUTER);
+        vm.writeJson(vm.serializeBytes("swap", "data", data), string.concat(dir, "/swap.json"));
+    }
+
     function _swap(address recipient, uint256 minOut, uint256 hopFloor) internal view returns (bytes memory) {
         return P.swapCalldata(recipient, S.AMOUNT_IN, minOut, hopFloor, deadline);
     }
@@ -154,24 +255,39 @@ contract SimRecords is Script {
         Field field,
         bytes memory data
     ) internal returns (string memory) {
-        string memory o = string.concat("call-", id);
-        vm.serializeString(o, "controlId", id);
-        vm.serializeString(o, "baselineId", baselineId);
-        vm.serializeString(o, "scenario", scenario);
-        vm.serializeUint(o, "expectedKind", uint8(kind));
-        vm.serializeBytes(o, "expectedSelector", abi.encodePacked(selector));
-        vm.serializeUint(o, "expectedStatus", status);
-        vm.serializeString(o, "expected", _label(kind, selector, status));
+        N.Control memory c;
+        c.id = id;
+        c.baselineId = baselineId;
+        c.scenario = scenario;
+        c.target = A.UNIVERSAL_ROUTER_2_1_2;
+        c.data = data;
+        c.kind = kind;
+        c.selector = selector;
+        c.status = status;
+        c.field = field;
+        return _serialize(c, zeroSafeWeth);
+    }
+
+    /// @dev One call as classify() reads it. Every call is made with value 0 and operation Call;
+    /// `expectedInfo` is written only when a control requires it (#12, F4).
+    function _serialize(N.Control memory c, bool zeroSafeWeth) internal returns (string memory) {
+        string memory o = string.concat("call-", c.id);
+        vm.serializeString(o, "controlId", c.id);
+        vm.serializeString(o, "baselineId", c.baselineId);
+        vm.serializeString(o, "scenario", c.scenario);
+        vm.serializeUint(o, "expectedKind", uint8(c.kind));
+        vm.serializeBytes(o, "expectedSelector", abi.encodePacked(c.selector));
+        vm.serializeUint(o, "expectedStatus", c.status);
+        vm.serializeString(o, "expected", _label(c.kind, c.selector, c.status));
+        if (c.expectedInfo != bytes32(0)) vm.serializeBytes32(o, "expectedInfo", c.expectedInfo);
         vm.serializeBool(o, "zeroSafeWeth", zeroSafeWeth);
-        vm.serializeUint(o, "field", uint8(field));
-        vm.serializeAddress(o, "target", A.UNIVERSAL_ROUTER_2_1_2);
-        vm.serializeBytes(o, "calldata", data);
+        vm.serializeUint(o, "field", uint8(c.field));
+        vm.serializeAddress(o, "target", c.target);
+        vm.serializeBytes(o, "calldata", c.data);
         return vm.serializeBytes(
             o,
             "rolesCalldata",
-            abi.encodeCall(
-                IRoles.execTransactionWithRoleReturnData, (A.UNIVERSAL_ROUTER_2_1_2, 0, data, 0, roleKey, false)
-            )
+            abi.encodeCall(IRoles.execTransactionWithRoleReturnData, (c.target, 0, c.data, 0, roleKey, false))
         );
     }
 
@@ -240,13 +356,22 @@ contract SimRecords is Script {
             b = positive;
         }
         Verdict memory v = Classifier.classify(e, r, d, b, _fieldOf(k));
+        bytes32 info = _expectedInfo(k);
+        if (info != bytes32(0)) v = Classifier.requireInfo(v, info); // #12, F4
         if (bytes(positiveId).length == 0 && bytes(baselineId).length == 0 && e.kind == ExpectKind.AuthorizedSuccess) {
             positive.present = true;
             positive.outcome = v.outcome;
             positive.call = d;
             positiveId = id;
         }
-        return _record(k, id, baselineId, d, raw, v);
+        return _record(k, id, baselineId, d, raw, v, info);
+    }
+
+    /// @dev #12: the allowance key an AllowanceExceeded rejection must name; zero when not given
+    /// (the #5 calls carry no such key).
+    function _expectedInfo(string memory k) internal view returns (bytes32) {
+        string memory key = _field(k, "expectedInfo");
+        return vm.keyExistsJson(calls, key) ? vm.parseJsonBytes32(calls, key) : bytes32(0);
     }
 
     /// @dev The field a control changes: one of the Classifier's own fields, never a free range.
@@ -272,7 +397,8 @@ contract SimRecords is Script {
         string memory baselineId,
         CallDesc memory d,
         string memory raw,
-        Verdict memory v
+        Verdict memory v,
+        bytes32 info
     ) internal returns (string memory) {
         string memory o = string.concat("record-", id);
         vm.serializeString(o, "controlId", id);
@@ -290,8 +416,11 @@ contract SimRecords is Script {
         vm.serializeBytes32(o, "roleKey", roleKey);
         vm.serializeAddress(o, "caller", agent);
         vm.serializeAddress(o, "target", d.target);
+        vm.serializeUint(o, "value", d.value);
+        vm.serializeString(o, "operation", d.operation == 0 ? "call" : "delegatecall");
         vm.serializeBytes(o, "calldata", d.data);
         vm.serializeString(o, "expected", vm.parseJsonString(calls, _field(k, "expected")));
+        if (info != bytes32(0)) vm.serializeBytes32(o, "expectedInfo", info);
         vm.serializeString(o, "rawResult", raw);
         vm.serializeString(o, "decoded", _decodedJson(id, v));
         vm.serializeString(o, "enforcementLayer", _layer(v.layer));

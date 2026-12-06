@@ -1,0 +1,174 @@
+{
+  "_comment": "Bursar inspector literals (#10.1). Every value is checked at the pinned fork block by test/InspectorLiterals.t.sol; code hashes are the same values as #9 script/DeployPlan.sol fingerprints(). Read by the TypeScript inspector; never derived from the inspected state.",
+  "literalsVersion": 1,
+  "chainId": 8453,
+  "pinnedBlock": 65890000,
+  "contracts": {
+    "safeL2Singleton": {
+      "address": "0x29fcB43b46531BcA003ddC8FCB67FFE91900C762",
+      "codeHash": "0xb1f926978a0f44a2c0ec8fe822418ae969bd8c3f18d61e5103100339894f81ff"
+    },
+    "safeProxyFactory": {
+      "address": "0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67",
+      "codeHash": "0x50c3cdc4074750a7a974204a716c999edd37482f907608d960b2b025ee0b3317"
+    },
+    "safeFallbackHandler": {
+      "address": "0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99",
+      "codeHash": "0x7c6007a5d711cea8dfd5d91f5940ec29c7f200fe511eb1fc1397b367af3c42f9"
+    },
+    "rolesMastercopy": {
+      "address": "0xF2964CE6161ce0e75964Fe7927cE114cb0B283D5",
+      "codeHash": "0x471d8b3b419f1eb955230c0326c8812176df49bf3c7b414a563fda5a3c6c10b6"
+    },
+    "moduleProxyFactory": {
+      "address": "0x000000000000aDdB49795b0f9bA5BC298cDda236",
+      "codeHash": "0x01623cbcf010a1c326230f1b2d5f48a66b440232ee49096102bc84967dc5f21e"
+    },
+    "universalRouter": {
+      "address": "0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40",
+      "codeHash": "0x816c75fe7f6ccf8fe8b14825091e8dff301fe7ffd4b962f89b2981a747facc08"
+    },
+    "permit2": {
+      "address": "0x000000000022D473030F116dDEE9F6B43aC78BA3",
+      "codeHash": "0xa67739abc3ede9dbdc0491636c67d6a14ac07fab9030c3f509b1eb7b11dff8ed"
+    },
+    "weth": {
+      "address": "0x4200000000000000000000000000000000000006",
+      "codeHash": "0x8a3a1f6a9f9dce633117adee5b458245835a8645a8c8726a26382a4622508b1c"
+    },
+    "usdc": {
+      "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+      "codeHash": "0xa6705a10bb756b5dea144591118be77d7af0c3eee3bf2dfe2583dcb0364fefab"
+    },
+    "usdcImplementation": {
+      "address": "0x2Ce6311ddAE708829bc0784C967b7d77D19FD779",
+      "codeHash": "0x11b75a237997ab8328f65b2d5a55c10f0346d0a175741ed42ddf4f2c66b9e873"
+    },
+    "poolWethUsdc500": {
+      "address": "0xd0b53D9277642d899DF5C87A3966A349A798F224",
+      "codeHash": "0xcd06f61c6db6a1d8317548aaaa0aa83254624aec741534c51815810e977587ae"
+    },
+    "v3Factory": {
+      "address": "0x33128a8fC17869897dcE68Ed026d694621f6FDfD",
+      "codeHash": "0x95707a4ac71f20181a63ef7d180e3c625be5d20fc8f6f980befa966bad568132"
+    }
+  },
+  "usdcImplementationSlot": "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3",
+  "safe": {
+    "version": "1.4.1",
+    "proxyRuntimeCodeHash": "0xd7d408ebcd99b2b70be43e20253d6d92a8ea8fab29bd3be7f55b10032331fb4c",
+    "singletonSlot": "0x0000000000000000000000000000000000000000000000000000000000000000",
+    "guardSlot": "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8",
+    "fallbackHandlerSlot": "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5",
+    "threshold": 1
+  },
+  "roles": {
+    "version": "2.1.1",
+    "proxyRuntimeCodeHash": "0x248f9591f94c24c199ade3e73feb477cf02d387b2bea91f2f931a0deb094f163",
+    "rolesMappingSlot": 4,
+    "roleStructOffsets": {
+      "members": 0,
+      "targets": 1,
+      "scopeConfig": 2
+    },
+    "scopeHeaderWithoutPointer": "0x000c000000000000000000000000000000000000000000000000000000000000",
+    "scopeHeaderPointerMask": "0x000000000000000000000000ffffffffffffffffffffffffffffffffffffffff"
+  },
+  "preset": {
+    "roleKey": "0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b",
+    "roleKeyPreimage": "bursar.spike4.agent",
+    "allowanceKey": "0x552632486cdfaf4df7bbc5266cd8a4d040a153a197fd6badd1e1e7bab7e63cc5",
+    "allowanceKeyPreimage": "bursar.spike4.WETH",
+    "target": "0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40",
+    "selector": "0x3593564c",
+    "executionOptions": 0,
+    "targetClearance": 2,
+    "budgetWei": "50000000000000000",
+    "conditionCount": 12,
+    "conditionsHash": "0x4574f484ac178d555735b2fa06c0198ada1582e10338b1203ba28f3538cc5eeb",
+    "packedConditions": "0x0000a500500085002002c5042f043c04310450043004850a31ada5013122d395ba3c54772283fb069b10426056ef8ca54750cb9bb552a59e7d552632486cdfaf4df7bbc5266cd8a4d040a153a197fd6badd1e1e7bab7e63cc50000000000000000000000000000000000000000000000000000000000000000c6b3f6cd082afb3768067f03debc3dca417f897b82452d28f3ebe889e64feb63b10e2d527612073b26eecdfd717e6a320cf44b4afac2b0732d9fcbe2b7fa0cf60000000000000000000000000000000000000000033b2e3c9fd0803ce7ffffff",
+    "packedConditionsCodeHash": "0x41929cc912497efbf6a0ced354eccdc70150cbf0644377f811c8ba333f51b821"
+  },
+  "events": {
+    "AllowTarget": {
+      "signature": "AllowTarget(bytes32,address,uint8)",
+      "topic": "0x05e4ec9b54e94ad676ef61d57214f6d57d752ed2022dea5e5f956d5df7ccb250"
+    },
+    "RevokeTarget": {
+      "signature": "RevokeTarget(bytes32,address)",
+      "topic": "0x3ccf62aacc3286173cedf5c20ec550071636a2faf0a3b28d93841736a43f822b"
+    },
+    "ScopeTarget": {
+      "signature": "ScopeTarget(bytes32,address)",
+      "topic": "0x277465b84f512b759d745fab70327b693ee21ce592fca91a3f491739a25fa76a"
+    },
+    "AllowFunction": {
+      "signature": "AllowFunction(bytes32,address,bytes4,uint8)",
+      "topic": "0x9603b65b11492fec54ccc3d9feb93536f804d82e12228187ff730a253fc283ee"
+    },
+    "RevokeFunction": {
+      "signature": "RevokeFunction(bytes32,address,bytes4)",
+      "topic": "0x32a3a599b308fc900a0e6513db2ad40bf0c94367da90048a4b308d8c6b2dd6ea"
+    },
+    "ScopeFunction": {
+      "signature": "ScopeFunction(bytes32,address,bytes4,(uint8,uint8,uint8,bytes)[],uint8)",
+      "topic": "0x4f6c340456f64db31a3d003c1224ba1de058557b1cdf71f21ae48ce4a4f64f52"
+    },
+    "SetAllowance": {
+      "signature": "SetAllowance(bytes32,uint128,uint128,uint128,uint64,uint64)",
+      "topic": "0x63d7ec44a20b176da1d60d75259d264ee67b3d8213706afa71a28f69ed8ebece"
+    },
+    "ConsumeAllowance": {
+      "signature": "ConsumeAllowance(bytes32,uint128,uint128)",
+      "topic": "0x90355d540c2980efb4c360996dfc5405ee87e812e4f3db843857547cbdb5af65"
+    },
+    "AssignRoles": {
+      "signature": "AssignRoles(address,bytes32[],bool[])",
+      "topic": "0x9f8368fa4ddcbd561efd7ad2a2174235bf5b840a73fb18f20db9705c11462498"
+    },
+    "SetDefaultRole": {
+      "signature": "SetDefaultRole(address,bytes32)",
+      "topic": "0x60c85b61661a191efceebca036d48b290e04a1f08dd96472b920adbdd50c64e8"
+    },
+    "SetUnwrapAdapter": {
+      "signature": "SetUnwrapAdapter(address,bytes4,address)",
+      "topic": "0x1330d96b64c7e86736f77e027ca34223dd3d1d08049281281c9d597d8098ed59"
+    },
+    "EnabledModule": {
+      "signature": "EnabledModule(address)",
+      "topic": "0xecdf3a3effea5783a3c4c2140e677577666428d44ed9d474a0b3a4c9943f8440"
+    },
+    "DisabledModule": {
+      "signature": "DisabledModule(address)",
+      "topic": "0xaab4fa2b463f581b2b32cb3b7e3b704b9ce37cc209b5fb4d77e593ace4054276"
+    },
+    "OwnershipTransferred": {
+      "signature": "OwnershipTransferred(address,address)",
+      "topic": "0x8be0079c531659141344cd1fd0a4f28419497f9722a3daafe3b4186f6b6457e0"
+    },
+    "AvatarSet": {
+      "signature": "AvatarSet(address,address)",
+      "topic": "0x52ae88b092de36f87fb43fe794eb1381023b9c1bce563a871154022c63dce342"
+    },
+    "TargetSet": {
+      "signature": "TargetSet(address,address)",
+      "topic": "0x90cc2f570a6eb594b1580ea3e41247d2d73a55281889e86bd4ec2fc29c7e62d6"
+    },
+    "RolesModSetup": {
+      "signature": "RolesModSetup(address,address,address,address)",
+      "topic": "0x34d3b96a088381c6843a1f9d94d251afa88f83cc7a0d17fc23a7057506a3fc6d"
+    },
+    "Initialized": {
+      "signature": "Initialized(uint64)",
+      "topic": "0xc7f505b2f371ae2175ee4913f4499e1f2633a7b5936321eed1cdaeb6115181d2"
+    },
+    "HashExecuted": {
+      "signature": "HashExecuted(bytes32)",
+      "topic": "0x8c8e19e7e8e193118a05465d7676e82215052d3cb150628fbf598105dc2bb6ab"
+    },
+    "HashInvalidated": {
+      "signature": "HashInvalidated(bytes32)",
+      "topic": "0x89a77869d7b8125ba16e08a92ddc8cc26fb1fa47241971167954489a5e66c255"
+    }
+  }
+}

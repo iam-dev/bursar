@@ -1,0 +1,406 @@
+{
+  "kind": "recorded-local-fork",
+  "id": "after-swap",
+  "title": "Demo Safe after one 0.01 WETH swap by the agent",
+  "fixture": "after-swap",
+  "registered": true,
+  "commit": "ae508c3b574fda445fdf6ec0eb3cfceda617fbae",
+  "inspectorSourceModified": false,
+  "upstreamForkBlock": "65890000",
+  "recordedAt": "2026-12-05T15:19:51.253Z",
+  "identities": {
+    "safe": "0x4da01FBfe26D6972F9065638C924269F719BD2A0",
+    "roles": "0x414E4DEa0d00A647363bcAAD83d6cF88E2a20551",
+    "roleKey": "0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b",
+    "agent": "0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75",
+    "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+  },
+  "result": {
+    "schemaVersion": 1,
+    "evidenceType": "configuration",
+    "source": "local-fork",
+    "result": "matches preset",
+    "block": {
+      "number": "65890303",
+      "hash": "0x97f386dcb18f2ae439284e19c9deaa272f51c8ff2739fe205385b87645a6e03b",
+      "timestamp": "1796368477"
+    },
+    "inspected": {
+      "safe": "0x4da01FBfe26D6972F9065638C924269F719BD2A0",
+      "roles": "0x414E4DEa0d00A647363bcAAD83d6cF88E2a20551",
+      "roleKey": "0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b",
+      "agent": "0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75",
+      "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "registration": "after-swap"
+    },
+    "checks": [
+      {
+        "id": "registration",
+        "label": "Registered demonstration and requested identities",
+        "status": "pass",
+        "detail": "registration \"after-swap\" (local-fork)"
+      },
+      {
+        "id": "source",
+        "label": "Evidence source and network",
+        "status": "pass",
+        "detail": "chain 8453, anvil (local fork)"
+      },
+      {
+        "id": "dependencies",
+        "label": "Dependency contracts (code hashes, USDC implementation, pool)",
+        "status": "pass",
+        "detail": "12 code hashes, USDC implementation and pool wiring as expected"
+      },
+      {
+        "id": "safe",
+        "label": "Safe: version, owners, threshold, modules, guard, fallback handler",
+        "status": "pass",
+        "detail": "1-of-1 Safe 1.4.1 owned by 0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266; only module 0x414E4DEa0d00A647363bcAAD83d6cF88E2a20551; no guard; expected fallback handler"
+      },
+      {
+        "id": "history",
+        "label": "Roles event history from creation to the inspected block",
+        "status": "pass",
+        "detail": "9 events from block 65890024 to 65890303, replayed"
+      },
+      {
+        "id": "roles-wiring",
+        "label": "Roles module: v2.1.1 proxy wired to the Safe, no unwrapper",
+        "status": "pass",
+        "detail": "owner, avatar and target are the Safe; no unwrapper"
+      },
+      {
+        "id": "replay-storage",
+        "label": "Event replay agrees with storage for every key",
+        "status": "pass",
+        "detail": "6 keys compared"
+      },
+      {
+        "id": "agent",
+        "label": "Agent address",
+        "status": "pass",
+        "detail": "externally owned address 0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75; not a Safe owner or module"
+      },
+      {
+        "id": "grants",
+        "label": "This role's grants: router scoped, execute with the preset's conditions only",
+        "status": "pass",
+        "detail": "router 0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40 scoped; execute (0x3593564c) with the preset's 12 conditions, options none; stored bytes equal the literal"
+      },
+      {
+        "id": "membership",
+        "label": "Membership: the agent alone holds the role and no other role",
+        "status": "pass",
+        "detail": "the agent is the only member, enabled, with no other role and no default role"
+      },
+      {
+        "id": "allowance",
+        "label": "Allowance: one-off, within the budget",
+        "status": "pass",
+        "detail": "one-off, balance 40000000000000000 of budget 50000000000000000"
+      },
+      {
+        "id": "other-roles",
+        "label": "Other roles: no reference to the allowance key, agent not a member",
+        "status": "pass",
+        "detail": "no other role"
+      },
+      {
+        "id": "approvals",
+        "label": "Owner-held approvals within the budget",
+        "status": "pass",
+        "detail": "WETH to Permit2 40000000000000000; Permit2 to router 40000000000000000; budget 50000000000000000"
+      },
+      {
+        "id": "block-consistency",
+        "label": "Inspected block unchanged during the inspection",
+        "status": "pass",
+        "detail": "block 65890303 0x97f386dcb18f2ae439284e19c9deaa272f51c8ff2739fe205385b87645a6e03b"
+      }
+    ],
+    "reasons": [],
+    "warnings": [],
+    "operationalState": {
+      "storedAllowance": {
+        "balanceWei": "40000000000000000",
+        "refillWei": "0",
+        "maxRefillWei": "340282366920938463463374607431768211455",
+        "period": "0",
+        "timestamp": "1796368455"
+      },
+      "effectiveAllowanceWei": "40000000000000000",
+      "erc20ApprovalWei": "40000000000000000",
+      "permit2ApprovalWei": "40000000000000000",
+      "permit2Expiration": "1798960375",
+      "permit2Expired": false,
+      "safeWethWei": "40000000000000000",
+      "safeUsdcUnits": "15485820"
+    },
+    "otherRoles": [],
+    "scopeOfClaim": {
+      "included": [
+        "Role 0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b of Roles module 0x414E4DEa0d00A647363bcAAD83d6cF88E2a20551 on Safe 0x4da01FBfe26D6972F9065638C924269F719BD2A0, held by agent 0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75: its configuration compared with the Uniswap v3 single-hop preset (WETH to USDC, fee 500).",
+        "Safe owners, threshold, enabled modules, guard and fallback handler (other authority paths of the Safe).",
+        "Other roles on the same Roles module: members, targets, and whether any tree refers to the preset's allowance key.",
+        "Owner-held approvals of WETH to Permit2 and of Permit2 to the router, against the budget."
+      ],
+      "excluded": [
+        "Execution tests (result 2): not evaluated here.",
+        "Overall role verification (result 3): not established here.",
+        "The owner's own authority over the Safe, which is unrestricted by design.",
+        "Other roles' permissions beyond their members, targets and the allowance-key scan; their condition trees are not interpreted.",
+        "Approvals other than WETH to Permit2 and Permit2 to the router; other tokens held by the Safe.",
+        "Economic outcomes of a swap (price, slippage, losses), and configuration changes after the inspected block.",
+        "Any Safe, Roles module or contract version other than the pinned ones; any Safe not registered as a demonstration."
+      ],
+      "assumptions": [
+        "The RPC provider answers each read for the block it is asked about (reads name the block by hash; the hash is read again at the end).",
+        "Permission discovery depends on the completeness of the event history the providers returned. Contiguous ranges, emitter, ordering and duplicate checks do not prove that no event was omitted.",
+        "Local-fork evidence: a local anvil fork of Base, read through one provider. It is not evidence about any public deployment."
+      ],
+      "limitations": [
+        "Configuration evidence only: a match does not show that a swap succeeds or that restricted calls are rejected.",
+        "A lower remaining allowance is not evidence of how much was spent: the owner may have reset it.",
+        "Storage reads cannot reveal mapping keys that no event names.",
+        "Another role's condition tree is established only when it is the preset's tree (stored bytes compared with the literal); any other tree makes the result unknown.",
+        "The effective allowance is one constraint among several: Safe funds, both approvals, the Permit2 expiry and the swap's conditions also limit what the agent can execute.",
+        "ERC-20 approvals, Permit2 allowances and the Safe's funds belong to the Safe and are shared by every role and the owner; they are not held per role."
+      ]
+    },
+    "executionEvidence": "not evaluated",
+    "overallVerification": "not established"
+  },
+  "execution": {
+    "method": "Read-only eth_call from the agent address through the Roles module, every control at the block the configuration was read at. Simulated from the agent address; not signed by the agent's key.",
+    "stateChecked": [
+      "block",
+      "safe WETH",
+      "safe USDC",
+      "agent WETH",
+      "agent USDC",
+      "roles allowance",
+      "permit2 allowance",
+      "erc20 allowance to Permit2",
+      "safe nonce",
+      "agent nonce",
+      "owner nonce"
+    ],
+    "records": [
+      {
+        "baselineId": "",
+        "blockHash": "0x97f386dcb18f2ae439284e19c9deaa272f51c8ff2739fe205385b87645a6e03b",
+        "calldata": "0x3593564c000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000006b12766d000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000001600000000000000000000000004da01fbfe26d6972f9065638c924269f719bd2a0000000000000000000000000000000000000000000000000002386f26fc10000000000000000000000000000000000000000000000000000000000000098968000000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000120000000000000000000000000000000000000000000000000000000000000002b42000000000000000000000000000000000000060001f4833589fcd6edb6e08f4c7c32d4f71b54bda0291300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000033b2e3c9fd0803ce8000000",
+        "caller": "0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75",
+        "cause": "Roles allowed the call and it executed",
+        "chainId": 8453,
+        "changedField": "",
+        "controlId": "authorized-swap",
+        "decoded": {
+          "present": false
+        },
+        "enforcementLayer": "none",
+        "expected": "AuthorizedSuccess",
+        "forkBlock": 65890000,
+        "observedChainId": 8453,
+        "operation": "call",
+        "outcome": "authorized action succeeded",
+        "rawResult": "0x000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000400000000000000000000000000000000000000000000000000000000000000000",
+        "roleKey": "0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b",
+        "roles": "0x414E4DEa0d00A647363bcAAD83d6cF88E2a20551",
+        "safe": "0x4da01FBfe26D6972F9065638C924269F719BD2A0",
+        "scenario": "swap of 0.01 WETH for USDC to the Safe, within the role",
+        "simulationBlock": 65890303,
+        "source": "local-fork",
+        "target": "0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40",
+        "value": 0
+      },
+      {
+        "baselineId": "",
+        "blockHash": "0x97f386dcb18f2ae439284e19c9deaa272f51c8ff2739fe205385b87645a6e03b",
+        "calldata": "0xa9059cbb000000000000000000000000cd408cd07e40a7360ef552ce1fbe8526797a5b75000000000000000000000000000000000000000000000000002386f26fc10000",
+        "caller": "0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75",
+        "cause": "rejected by Roles ConditionViolation(TargetAddressNotAllowed)",
+        "chainId": 8453,
+        "changedField": "",
+        "controlId": "transfer",
+        "decoded": {
+          "args": [
+            "2",
+            "0"
+          ],
+          "error": "ConditionViolation",
+          "present": true,
+          "selector": "0xd0a9bf58",
+          "status": "TargetAddressNotAllowed",
+          "where": "outer revert of the Roles call",
+          "wrappedInExecutionFailed": false
+        },
+        "enforcementLayer": "roles",
+        "expected": "RolesRejection(ConditionViolation: TargetAddressNotAllowed)",
+        "forkBlock": 65890000,
+        "observedChainId": 8453,
+        "operation": "call",
+        "outcome": "expected rejection",
+        "rawResult": "0xd0a9bf5800000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000",
+        "roleKey": "0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b",
+        "roles": "0x414E4DEa0d00A647363bcAAD83d6cF88E2a20551",
+        "safe": "0x4da01FBfe26D6972F9065638C924269F719BD2A0",
+        "scenario": "WETH transfer from the Safe to the agent",
+        "simulationBlock": 65890303,
+        "source": "local-fork",
+        "target": "0x4200000000000000000000000000000000000006",
+        "value": 0
+      },
+      {
+        "baselineId": "authorized-swap",
+        "blockHash": "0x97f386dcb18f2ae439284e19c9deaa272f51c8ff2739fe205385b87645a6e03b",
+        "calldata": "0x3593564c000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000006b12766d00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000200000000000000000000000000000000000000000000000000000000000000160000000000000000000000000cd408cd07e40a7360ef552ce1fbe8526797a5b75000000000000000000000000000000000000000000000000002386f26fc10000000000000000000000000000000000000000000000000000000000000098968000000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000120000000000000000000000000000000000000000000000000000000000000002b42000000000000000000000000000000000000060001f4833589fcd6edb6e08f4c7c32d4f71b54bda0291300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000033b2e3c9fd0803ce8000000",
+        "caller": "0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75",
+        "cause": "rejected by Roles ConditionViolation(ParameterNotAllowed)",
+        "chainId": 8453,
+        "changedField": "recipient",
+        "controlId": "changed-recipient",
+        "decoded": {
+          "args": [
+            "7",
+            "0"
+          ],
+          "error": "ConditionViolation",
+          "present": true,
+          "selector": "0xd0a9bf58",
+          "status": "ParameterNotAllowed",
+          "where": "outer revert of the Roles call",
+          "wrappedInExecutionFailed": false
+        },
+        "enforcementLayer": "roles",
+        "expected": "RolesRejection(ConditionViolation: ParameterNotAllowed)",
+        "forkBlock": 65890000,
+        "observedChainId": 8453,
+        "operation": "call",
+        "outcome": "expected rejection",
+        "rawResult": "0xd0a9bf5800000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000000000000",
+        "roleKey": "0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b",
+        "roles": "0x414E4DEa0d00A647363bcAAD83d6cF88E2a20551",
+        "safe": "0x4da01FBfe26D6972F9065638C924269F719BD2A0",
+        "scenario": "the authorized swap with the agent as recipient",
+        "simulationBlock": 65890303,
+        "source": "local-fork",
+        "target": "0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40",
+        "value": 0
+      },
+      {
+        "baselineId": "authorized-swap",
+        "blockHash": "0x97f386dcb18f2ae439284e19c9deaa272f51c8ff2739fe205385b87645a6e03b",
+        "calldata": "0x3593564c000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000006b12766d000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000001600000000000000000000000004da01fbfe26d6972f9065638c924269f719bd2a0000000000000000000000000000000000000000000000000008e1bc9bf040001000000000000000000000000000000000000000000000000000000000098968000000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000120000000000000000000000000000000000000000000000000000000000000002b42000000000000000000000000000000000000060001f4833589fcd6edb6e08f4c7c32d4f71b54bda0291300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000033b2e3c9fd0803ce8000000",
+        "caller": "0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75",
+        "cause": "rejected by Roles ConditionViolation(AllowanceExceeded)",
+        "chainId": 8453,
+        "changedField": "amountIn",
+        "controlId": "over-allowance",
+        "decoded": {
+          "args": [
+            "17",
+            "38514079357938467262135975405055164361605372344326940862470970036338970475717"
+          ],
+          "error": "ConditionViolation",
+          "present": true,
+          "selector": "0xd0a9bf58",
+          "status": "AllowanceExceeded",
+          "where": "outer revert of the Roles call",
+          "wrappedInExecutionFailed": false
+        },
+        "enforcementLayer": "roles",
+        "expected": "RolesRejection(ConditionViolation: AllowanceExceeded)",
+        "expectedInfo": "0x552632486cdfaf4df7bbc5266cd8a4d040a153a197fd6badd1e1e7bab7e63cc5",
+        "forkBlock": 65890000,
+        "observedChainId": 8453,
+        "operation": "call",
+        "outcome": "expected rejection",
+        "rawResult": "0xd0a9bf580000000000000000000000000000000000000000000000000000000000000011552632486cdfaf4df7bbc5266cd8a4d040a153a197fd6badd1e1e7bab7e63cc5",
+        "roleKey": "0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b",
+        "roles": "0x414E4DEa0d00A647363bcAAD83d6cF88E2a20551",
+        "safe": "0x4da01FBfe26D6972F9065638C924269F719BD2A0",
+        "scenario": "the authorized swap with an input of the remaining allowance plus 1 wei",
+        "simulationBlock": 65890303,
+        "source": "local-fork",
+        "target": "0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40",
+        "value": 0
+      },
+      {
+        "baselineId": "",
+        "blockHash": "0x97f386dcb18f2ae439284e19c9deaa272f51c8ff2739fe205385b87645a6e03b",
+        "calldata": "0x095ea7b3000000000000000000000000000000000022d473030f116ddee9f6b43ac78ba3ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+        "caller": "0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75",
+        "cause": "rejected by Roles ConditionViolation(TargetAddressNotAllowed)",
+        "chainId": 8453,
+        "changedField": "",
+        "controlId": "approve",
+        "decoded": {
+          "args": [
+            "2",
+            "0"
+          ],
+          "error": "ConditionViolation",
+          "present": true,
+          "selector": "0xd0a9bf58",
+          "status": "TargetAddressNotAllowed",
+          "where": "outer revert of the Roles call",
+          "wrappedInExecutionFailed": false
+        },
+        "enforcementLayer": "roles",
+        "expected": "RolesRejection(ConditionViolation: TargetAddressNotAllowed)",
+        "forkBlock": 65890000,
+        "observedChainId": 8453,
+        "operation": "call",
+        "outcome": "expected rejection",
+        "rawResult": "0xd0a9bf5800000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000",
+        "roleKey": "0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b",
+        "roles": "0x414E4DEa0d00A647363bcAAD83d6cF88E2a20551",
+        "safe": "0x4da01FBfe26D6972F9065638C924269F719BD2A0",
+        "scenario": "WETH approval for Permit2 raised to the maximum",
+        "simulationBlock": 65890303,
+        "source": "local-fork",
+        "target": "0x4200000000000000000000000000000000000006",
+        "value": 0
+      },
+      {
+        "baselineId": "authorized-swap",
+        "blockHash": "0x97f386dcb18f2ae439284e19c9deaa272f51c8ff2739fe205385b87645a6e03b",
+        "calldata": "0x3593564c000000000000000000000000000000000000000000000000000000000000006000000000000000000000000000000000000000000000000000000000000000a0000000000000000000000000000000000000000000000000000000006b12766d000000000000000000000000000000000000000000000000000000000000000100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000001600000000000000000000000004da01fbfe26d6972f9065638c924269f719bd2a0000000000000000000000000000000000000000000000000002386f26fc10000000000000000000000000000000000000000000000000000000000000098968000000000000000000000000000000000000000000000000000000000000000c000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000120000000000000000000000000000000000000000000000000000000000000002bcbb7c0000ab88b473b1f5afd9ef808440eed33bf0001f4833589fcd6edb6e08f4c7c32d4f71b54bda0291300000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000033b2e3c9fd0803ce8000000",
+        "caller": "0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75",
+        "cause": "rejected by Roles ConditionViolation(ParameterNotAllowed)",
+        "chainId": 8453,
+        "changedField": "path (input token, fee)",
+        "controlId": "unapproved-token",
+        "decoded": {
+          "args": [
+            "7",
+            "0"
+          ],
+          "error": "ConditionViolation",
+          "present": true,
+          "selector": "0xd0a9bf58",
+          "status": "ParameterNotAllowed",
+          "where": "outer revert of the Roles call",
+          "wrappedInExecutionFailed": false
+        },
+        "enforcementLayer": "roles",
+        "expected": "RolesRejection(ConditionViolation: ParameterNotAllowed)",
+        "forkBlock": 65890000,
+        "observedChainId": 8453,
+        "operation": "call",
+        "outcome": "expected rejection",
+        "rawResult": "0xd0a9bf5800000000000000000000000000000000000000000000000000000000000000070000000000000000000000000000000000000000000000000000000000000000",
+        "roleKey": "0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b",
+        "roles": "0x414E4DEa0d00A647363bcAAD83d6cF88E2a20551",
+        "safe": "0x4da01FBfe26D6972F9065638C924269F719BD2A0",
+        "scenario": "the authorized swap with cbBTC as the input token",
+        "simulationBlock": 65890303,
+        "source": "local-fork",
+        "target": "0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40",
+        "value": 0
+      }
+    ]
+  }
+}

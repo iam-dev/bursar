@@ -1,0 +1,87 @@
+{
+  "kind": "recorded-local-fork",
+  "id": "unregistered",
+  "title": "A Safe outside the supported demonstration",
+  "fixture": "demo",
+  "registered": false,
+  "commit": "ae508c3b574fda445fdf6ec0eb3cfceda617fbae",
+  "inspectorSourceModified": false,
+  "upstreamForkBlock": "65890000",
+  "recordedAt": "2026-12-05T15:19:56.940Z",
+  "identities": {
+    "safe": "0xca1F727E2bF8db4A2C5e7364407003905673b0Db",
+    "roles": "0xf24ffa35f5F0e71E47601e3fEDd24019f055dB09",
+    "roleKey": "0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b",
+    "agent": "0xcD408Cd07E40a7360ef552cE1Fbe8526797a5B75",
+    "owner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266"
+  },
+  "result": {
+    "schemaVersion": 1,
+    "evidenceType": "configuration",
+    "source": null,
+    "result": "unknown",
+    "block": null,
+    "inspected": {
+      "safe": "0xca1F727E2bF8db4A2C5e7364407003905673b0Db",
+      "roles": null,
+      "roleKey": null,
+      "agent": null,
+      "owner": null,
+      "registration": null
+    },
+    "checks": [
+      {
+        "id": "registration",
+        "label": "Registered demonstration and requested identities",
+        "status": "unknown",
+        "detail": "0xca1F727E2bF8db4A2C5e7364407003905673b0Db is not a registered demonstration; its configuration is outside the supported scope"
+      }
+    ],
+    "reasons": [
+      {
+        "code": "unregistered",
+        "severity": "unknown",
+        "check": "registration",
+        "message": "0xca1F727E2bF8db4A2C5e7364407003905673b0Db is not a registered demonstration; its configuration is outside the supported scope"
+      }
+    ],
+    "warnings": [],
+    "operationalState": {
+      "storedAllowance": null,
+      "effectiveAllowanceWei": null,
+      "erc20ApprovalWei": null,
+      "permit2ApprovalWei": null,
+      "permit2Expiration": null,
+      "permit2Expired": null,
+      "safeWethWei": null,
+      "safeUsdcUnits": null
+    },
+    "otherRoles": [],
+    "scopeOfClaim": {
+      "included": [],
+      "excluded": [
+        "Execution tests (result 2): not evaluated here.",
+        "Overall role verification (result 3): not established here.",
+        "The owner's own authority over the Safe, which is unrestricted by design.",
+        "Other roles' permissions beyond their members, targets and the allowance-key scan; their condition trees are not interpreted.",
+        "Approvals other than WETH to Permit2 and Permit2 to the router; other tokens held by the Safe.",
+        "Economic outcomes of a swap (price, slippage, losses), and configuration changes after the inspected block.",
+        "Any Safe, Roles module or contract version other than the pinned ones; any Safe not registered as a demonstration."
+      ],
+      "assumptions": [
+        "The RPC provider answers each read for the block it is asked about (reads name the block by hash; the hash is read again at the end).",
+        "Permission discovery depends on the completeness of the event history the providers returned. Contiguous ranges, emitter, ordering and duplicate checks do not prove that no event was omitted."
+      ],
+      "limitations": [
+        "Configuration evidence only: a match does not show that a swap succeeds or that restricted calls are rejected.",
+        "A lower remaining allowance is not evidence of how much was spent: the owner may have reset it.",
+        "Storage reads cannot reveal mapping keys that no event names.",
+        "Another role's condition tree is established only when it is the preset's tree (stored bytes compared with the literal); any other tree makes the result unknown.",
+        "The effective allowance is one constraint among several: Safe funds, both approvals, the Permit2 expiry and the swap's conditions also limit what the agent can execute.",
+        "ERC-20 approvals, Permit2 allowances and the Safe's funds belong to the Safe and are shared by every role and the owner; they are not held per role."
+      ]
+    },
+    "executionEvidence": "not evaluated",
+    "overallVerification": "not established"
+  }
+}

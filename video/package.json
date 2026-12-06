@@ -1,0 +1,53 @@
+{
+  "name": "bursar-video",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Bursar #21: the demo video, built with Remotion and Three.js. The builder records the voice; subtitles are synced to that recording.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts BursarDemo out/bursar-demo.mp4 --gl=angle",
+    "render:720": "remotion render src/index.ts BursarDemo out/bursar-demo-720p.mp4 --gl=angle --scale=0.6667",
+    "still": "remotion still src/index.ts BursarDemo out/still.png --gl=angle",
+    "sync": "tsx scripts/sync.ts",
+    "script:md": "tsx scripts/export-script.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "stills": "tsx scripts/stills.ts",
+    "present": "vite presenter",
+    "present:build": "vite build presenter",
+    "check:submission": "tsx scripts/render-submission.ts --check-only",
+    "render:submission": "tsx scripts/render-submission.ts",
+    "render:hero": "remotion render src/index.ts HeroLoop ../app/public/hero/hero-loop.webm --codec=vp9 --crf=40 && remotion render src/index.ts HeroLoop ../app/public/hero/hero-loop.mp4 --codec=h264 --crf=30 && remotion still src/index.ts HeroLoop ../app/public/hero/hero-poster.jpg --frame=240 --image-format=jpeg --jpeg-quality=80",
+    "render:hero3d": "remotion render src/index.ts Hero3DClip out/hero3d-web-1080p.mp4 --gl=angle --scale=2 --codec=h264 --crf=18 --props='{\"video\":false,\"hold\":false}'",
+    "render:hero3d:video": "remotion render src/index.ts Hero3DClip presenter/public/hero3d-video-1080p.mp4 --gl=angle --scale=2 --codec=h264 --crf=20 --props='{\"video\":true,\"hold\":false}'",
+    "check:hero-slide": "node scripts/check-hero-slide.cjs",
+    "sfx": "tsx scripts/gen-sfx.ts",
+    "render:submission:sfx": "tsx scripts/render-submission.ts --sfx"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@fontsource/inter": "5.3.0",
+    "@react-three/fiber": "9.8.2",
+    "@remotion/captions": "4.0.548",
+    "@remotion/cli": "4.0.548",
+    "@remotion/install-whisper-cpp": "4.0.548",
+    "@remotion/player": "4.0.548",
+    "@remotion/three": "4.0.548",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.548",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}
