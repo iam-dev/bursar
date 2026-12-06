@@ -83,6 +83,11 @@ checked to be 1080p and under four minutes.
 - **Label scale follows the smaller of width and height**, because the Test-scene stage is wider
   than 16:9.
 
+- **Review P1 (6 Dec): the result stays readable for at least 3 s.** After `[[swap]]` the execution
+  plays in real time when the narration leaves room; otherwise up to twice as fast, so the USDC
+  result is on screen at least 3 s before the scene fades. Placeholder timing: 1.88x, 3.0 s. The
+  submission render fails if the synced narration leaves less (`heroTiming.ts`).
+
 ## Subtasks
 
 | # | Subtask | Done when | Verify |
@@ -95,6 +100,7 @@ checked to be 1080p and under four minutes.
 | #21.18 | Records | `docs/spikes/21-hero3d-checks.txt`, AI-USE row, README section, #21 issue and Notion checklist | review |
 
 | #21.19 | Optional sound design (builder request, 6 Dec, 15 to 20 minute timebox; the request's requirement list is the spec) | Five generated effects (proposal, rejection, authorization, execution, settlement) on existing Test cues; off by default and in the presenter; narration-only and sound-enhanced submission exports, both normalized to -16 to -14 LUFS and at most -1 dBTP; no music, no extra voice, script and 3:49 unchanged | `npm test`; onsets in a rendered Test segment; loudness pipeline on a stand-in voice |
+| #21.20 | Review of 131891c (6 Dec): deviations approved; P1 result readable at least 3 s, P2 paused start and frame drawn before continueRender, P3 exact 3:49 only for placeholder timing, P3 fallback keeps the moment; effects on visual milestones | Tests and checks below pass; render:submission refuses synced timing that leaves the result under 3 s | `npm test`, `npm run check:hero-slide`, app hero browser checks |
 
 No FEEDBACK.md subtask: the Uniswap integration does not change.
 

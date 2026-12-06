@@ -41,3 +41,20 @@ Presentation only. No chain, RPC or transaction involved.
   alone at that gain: -40.2 LUFS, -25.9 dBTP. Not yet run on the builder's real recording.
 - video: 36 tests passed (test/sfx.test.ts: off by default and in the presenter, five effects in
   order inside the Test segment, file format and level).
+
+#21.20 review of 131891c (P1 to P3, effects on visual milestones)
+- P1: placeholder timing leaves 0.9 s between [[swap]] and [[stop]]; execRate 1.88x, so the USDC
+  result (scene 15 s) is on screen 3.00 s before the scene fades. test/hero3d.test.ts checks at
+  least 3 s and a rate between 1 and 2; render:submission fails if synced timing leaves less.
+- P2: the adapter starts the scene paused (still: true), waits for fonts.ready and two animation
+  frames, draws renderAt(t) for the requested frame, then calls continueRender. Hero3DClip frame
+  480 pixel-identical before and after.
+- P3 duration: the exact 229 s (3:49) assertion applies only to placeholder timing; synced timing
+  is checked against 2:00 to 4:00.
+- P3 fallback: the presenter keeps the scene time and paused state when WebGL is lost and the MP4
+  takes over (check-hero-slide C1: paused at key 2, context lost, video at 7 s and paused; C2:
+  playing continues playing). check-hero-slide: 20/20.
+- Effects now sit on the hero's visual milestones via heroTime (proposal 3.2, rejection 6,
+  authorization 11, execution 12, settlement 15 scene seconds), not on narration cues alone:
+  frames 3501, 3660, 3822, 3844, 3892 in placeholder timing.
+- app: 115 unit tests; e2e:hero 17/17 (screenshots byte-identical). video: 38 tests.
