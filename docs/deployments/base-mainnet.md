@@ -1,6 +1,6 @@
 # Base mainnet deployment of the demo Safe and Roles preset (#9)
 
-Written 6 December 2026, about 12:30 Netherlands time, by Claude Code from the committed records.
+Written 6 December 2026, about 12:15 Netherlands time, by Claude Code from the committed records.
 Issue: [#9](https://github.com/iam-dev/bursar/issues/9). Spec:
 [`docs/specs/09-deploy-base.md`](../specs/09-deploy-base.md).
 

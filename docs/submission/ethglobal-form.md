@@ -245,7 +245,7 @@ in the network field.
   - *Public-chain execution:* none. Level B wording covers public configuration reads only;
     execution evidence stays recorded fork evidence.
 - **Uniswap permalink:** valid; re-pin only if the preset changes.
-- **Status (6 December, about 12:40):** #9 deployed on Base mainnet (eleven transactions, read back
+- **Status (6 December, about 12:20):** #9 deployed on Base mainnet (eleven transactions, read back
   at block 66,822,252, `--verify` repeated from a separate session; inspector "matches preset" at
   block 66,825,720; no swap on mainnet). Open: hosted build's live read (#11), video (#21), feedback
   form (#18.6), PR #71 to merge.
