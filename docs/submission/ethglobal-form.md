@@ -16,6 +16,8 @@ Changes from v0.3 (6 December):
   frontend on the VPS at bursarprotocol.xyz").
 - Checklist and pre-submission notes updated for work merged since v0.3: README (#17 closed),
   `FEEDBACK.md` finalised (PR #61).
+- Section 4: the approved form selections (Building from Scratch; Top 10 Finalist & Partner
+  Prizes) listed explicitly (review of PR #65, F2).
 - Section 8: Classic track eligibility confirmed by the builder; `AI-USE.md` and
   `docs/decisions.md` brought in line with `docs/kickoff-gate.md`.
 
@@ -127,6 +129,8 @@ Builder must confirm accuracy and update the log through final submission.
 ## 4. Track & prizes
 
 - Classic track
+- Form selections (builder, 6 December, `docs/decisions.md`): **Building from Scratch** and
+  **Top 10 Finalist & Partner Prizes**.
 - Build with Uniswap (Classic track) — select once requirements are satisfied.
 - ENS — do not select; not implemented.
 - No additional prizes without verified qualifying integrations.
