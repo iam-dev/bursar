@@ -1,5 +1,10 @@
 # Spec #28: CI pipeline on every branch
 
+Current status (6 Dec, #16.7.8): implemented and merged (`ce0d264`, PR #29,
+[`.github/workflows/ci.yml`](../../.github/workflows/ci.yml)). Latest run on `main`:
+[47611466505](https://github.com/iam-dev/bursar/actions/runs/47611466505) on `be61d1e`, all jobs
+passed. The status line below is kept as the historical record.
+
 Status: **design approved with amendments (builder, 4 December 2026); this amended text awaits the
 builder's review before implementation.** Issue: https://github.com/iam-dev/bursar/issues/28
 

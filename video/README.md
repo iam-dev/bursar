@@ -1,8 +1,10 @@
 # Bursar demo video
 
 The ETHGlobal demo video (#21), built with [Remotion](https://www.remotion.dev) and Three.js
-(`@remotion/three`). The narration is the builder's own voice; there is no AI voiceover. Subtitles
-highlight each spoken word with a background and are timed to the recording.
+(`@remotion/three`). The narration will be the builder's own voice, with no AI voiceover. It is not
+recorded yet: the current render is silent, with placeholder timing from the speaker script. Subtitles
+highlight each spoken word with a background; once the voice-over is recorded and synced they follow
+the recording.
 
 - Speaker script: [`SPEAKER-SCRIPT.md`](SPEAKER-SCRIPT.md), generated from
   [`src/script/segments.ts`](src/script/segments.ts), which is the single source for what is said,

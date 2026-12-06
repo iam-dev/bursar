@@ -590,7 +590,7 @@ Builder's review of the draft specs, about 03:25 Netherlands time.
 
 ## 6 December 2026: documentation audit (#16.7); hosting and deployment status clarified
 
-- **Hosting (builder, 5 Dec, restated):** the public interface is hosted on the builder's VPS, planned
+- **Hosting (builder, 5 Dec, restated):** the public interface will be hosted on the builder's VPS, planned
   at `bursarprotocol.xyz` (nameservers at Cloudflare; not live yet). `app/vercel.json` is kept
   unchanged: it is unused for this deployment and there is no demonstrated reason to remove it.
   Static-host notes: `docs/specs/11-interface.md`.

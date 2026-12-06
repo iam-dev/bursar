@@ -5,6 +5,10 @@ Issue: [#21](https://github.com/iam-dev/bursar/issues/21) (video, P0, never cut)
 `task/21-demo-video`) · Deadline: internal submission Sun 6 Dec 16:00 Amsterdam, with time left to
 record.
 
+Current status (6 Dec, #16.7.8): implemented and merged (PR #53, then PR #60 for the hero and
+effects). The video renders with placeholder timing; the builder's voice-over is not recorded yet,
+and the video is not uploaded. The status line below is kept as the historical record.
+
 Status: **draft, started before approval** because of the deadline (builder request in the project
 chat, 5 Dec about 23:48: "create a video presentation using threejs and remotion ... add subtitle with
 background on the word ... also write speaker scripts"). The builder reviews this spec together with
