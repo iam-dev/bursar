@@ -16,12 +16,16 @@ An agent that trades for a treasury usually holds a role on the treasury's Safe,
 Roles. The operator then needs to know three things: what does this role actually authorize, do its
 restrictions hold when the agent tries something it should not, and what has *not* been checked?
 
-Bursar answers those questions for one supported role. It inspects the deployed role at a stated
-block and compares it exactly with a documented preset. It runs positive and negative controls from
-the agent's address and decodes why each one succeeded or was rejected. It then reports three
-separate results, and gives "verified within scope" only when all of them hold. Anything it cannot
-establish stays **unknown** or **inconclusive**, never a pass. The same evidence is available to the
-agent itself, through two MCP tools.
+Bursar answers those questions for one supported role on a registered demonstration Safe. It
+inspects the deployed role at a stated block and compares it exactly with a documented preset. It
+runs positive and negative controls from the agent's address and decodes why each one succeeded or
+was rejected. It then reports three separate results, and gives "verified within scope" only when
+all of them hold. Anything it cannot establish stays **unknown** or **inconclusive**, never a pass.
+The same evidence is available to the agent itself, through two MCP tools.
+
+It is not a general verifier for any Safe address. Today the demonstration Safe exists on a local
+Base fork and is shown as recorded evidence. The interface can connect to public Base RPC endpoints,
+but no public demonstration Safe is registered yet (#9), so no public role has been inspected.
 
 Bursar builds on Zodiac's permission infrastructure. Safe holds the funds, Zodiac Roles enforces the
 permissions and Uniswap provides the financial action. Bursar brings configuration inspection,
@@ -102,7 +106,7 @@ Bursar exposes its evidence to agents through a local MCP server (stdio), with t
 | `bursar_inspect` | The three results for the role of one supported Safe, with block, role and evidence mode |
 | `bursar_test_action` | One exact proposed action (`to`, `value`, `data`, `operation`) simulated from the agent through the Roles module: authorized-in-simulation, rejected (decoded Roles error), inconclusive or unsupported |
 
-Evidence modes: `live-fork` (a loopback anvil fork forked from the pinned block, with a registered
+Evidence modes: `live-fork` (a loopback anvil fork of Base from the pinned block, with a registered
 demonstration Safe), `recorded` (only an exact match with a recorded scenario, labelled as such) and
 `unsupported`. The server never signs or sends a transaction. Calling Bursar is an opt-in pre-flight
 check by the agent; Zodiac Roles still enforces.
@@ -166,7 +170,7 @@ through `BASE_RPC_URL`. Keep the URL private;
 nothing here sends a transaction to Base.
 
 ```bash
-export BASE_RPC_URL=<your Base mainnet RPC URL>
+export BASE_RPC_URL="YOUR_BASE_MAINNET_RPC_URL"
 ```
 
 ```bash
@@ -185,8 +189,10 @@ cd inspector && npm ci && npx vitest run
 cd mcp && npm ci && npx vitest run && BURSAR_AGENT_OUT=/tmp/agent-transcript.json npm run agent
 ```
 
-`script/simulate.sh` rewrites the committed records in `docs/spikes/05-*.json`; restore them with
-`git checkout -- docs/spikes` afterwards. The agent run starts its own local anvil fork; set
+`script/simulate.sh` rewrites the committed record `docs/spikes/05-simulation-records.json` (and
+`--selftest` rewrites `docs/spikes/05-selftest-records.json`). To restore the committed version, run
+`git checkout -- docs/spikes/05-simulation-records.json`; this discards any local edits to that file,
+so commit or copy your own changes first. The agent run starts its own local anvil fork; set
 `BURSAR_AGENT_OUT` outside the repository so the committed transcript is kept.
 
 ### Run the interface and the MCP server
@@ -199,12 +205,27 @@ Open http://localhost:5173/#/inspect: the inspector lists the recorded local-for
 page is at `/`). A live inspection reads public Base RPC endpoints;
 until #9, no demonstration Safe exists there.
 
-The MCP server is the local `mcp/` package (not published to npm yet). Configure your MCP client to
-start it the way the repository's own client does, after the `app/`, `inspector/` and `mcp/`
-dependencies are installed
-([`mcp/src/agent/client.ts`](mcp/src/agent/client.ts)): command `mcp/node_modules/.bin/tsx`,
-argument `src/main.ts`, working directory `mcp/`. Without `BURSAR_MCP_FORK_RPC` it answers from
-recorded evidence or as unsupported.
+The MCP server is the local `mcp/` package (not published to npm yet). Install the `app/`,
+`inspector/` and `mcp/` dependencies first, then add it to your MCP client's configuration (stdio).
+Use absolute paths: replace `/ABSOLUTE/PATH/TO/bursar` with your checkout's path.
+
+```json
+{
+  "mcpServers": {
+    "bursar": {
+      "command": "/ABSOLUTE/PATH/TO/bursar/mcp/node_modules/.bin/tsx",
+      "args": ["/ABSOLUTE/PATH/TO/bursar/mcp/src/main.ts"]
+    }
+  }
+}
+```
+
+Tested on 6 Dec with the MCP SDK's stdio client, started from an unrelated directory: both tools
+listed and `bursar_inspect` answered in recorded mode
+([`docs/spikes/16-docs-audit-checks.txt`](docs/spikes/16-docs-audit-checks.txt)). The repository's
+own client ([`mcp/src/agent/client.ts`](mcp/src/agent/client.ts)) starts the same server with an
+absolute command, `src/main.ts` and the working directory `mcp/`. Without
+`BURSAR_MCP_FORK_RPC` it answers from recorded evidence or as unsupported.
 
 ## Evidence
 
@@ -218,11 +239,14 @@ now also runs the front page's browser checks. Latest on `main`: CI run
 all passed: Foundry 233 in 30 suites, inspector 42, app 119, front-page browser checks 17, MCP
 server 62, one agent run.
 
-Three kinds of execution evidence are kept apart: **unsigned simulations** (read-only calls from
-the agent address; the interface's six controls), **calls from the agent address in Foundry fork
-tests** (`vm.prank`, not signed) and **signed local-fork transactions** (signed with anvil's public
-development key on a loopback fork with chain ID 31337, plus the agent's one swap). None of it is
-public-chain execution.
+Four kinds of execution evidence are kept apart. None of them is execution on public Base.
+
+| Kind | Mechanism | Where |
+| --- | --- | --- |
+| Unsigned simulations | read-only `eth_call` from the agent address | the interface's six controls ([`app/src/recorded/`](app/src/recorded)) |
+| Foundry fork tests | calls as the agent address with `vm.prank`, not signed | `test/*.t.sol` |
+| Signed local-fork controls | eight transactions signed with anvil's public development key on a loopback fork, chain ID 31337 | [`docs/spikes/06-signed-records.json`](docs/spikes/06-signed-records.json) |
+| MCP agent execution | one transaction mined on a local fork from the agent address through Anvil account impersonation (`anvil_impersonateAccount`, `eth_sendTransaction`), not signed with a key | [`mcp/src/agent/chain.ts`](mcp/src/agent/chain.ts), [`mcp/evidence/agent-transcript-d65a7e4.json`](mcp/evidence/agent-transcript-d65a7e4.json) |
 
 | Claim | Evidence (local fork) |
 | --- | --- |

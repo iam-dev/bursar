@@ -1,9 +1,12 @@
 # Bursar — ETHGlobal Agentic Markets 2026: submission text
 
-Version: 0.5 — v0.4 with the documentation-audit corrections of 6 December 2026 (#16.7)
+Version: 0.6 — v0.5 with the independent review amendments of 6 December 2026 (#16.7.8)
 
 Evidence baseline: Claude Code re-review of main at 2db429f, 5 December 2026; check of v0.3 against
-`main` at `be61d1e`, 6 December 2026. No independent test rerun in this revision. Public deployment
+`main` at `be61d1e`, 6 December 2026. Claude Code reran the README quickstart from a clean clone
+for #16.7 ([`docs/spikes/16-docs-audit-checks.txt`](../spikes/16-docs-audit-checks.txt)); that is
+the implementation side's rerun. The independent review of 6 December (ChatGPT, relayed by the
+builder) inspected the documents, CI and records but did not rerun tests. Public deployment
 and hosted URL remain unconfirmed. Select the applicable deployment wording before submission.
 
 Changes from v0.3 (6 December):
@@ -49,7 +52,7 @@ As autonomous agents gain authority over onchain funds, treasury operators need 
 
 Bursar is a financial permission verification tool for autonomous agents. Permission systems define what an agent should be allowed to do. Bursar examines what those permissions actually authorize.
 
-- Inspect: Examine a Safe’s Zodiac Roles configuration, including authorized contracts, functions, token pairs, recipients and input allowances. Identify whether the role matches the supported preset, differs from it or remains unknown.
+- Inspect: Examine a registered demonstration Safe’s Zodiac Roles configuration, including authorized contracts, functions, token pairs, recipients and input allowances. Identify whether the role matches the supported preset, differs from it or remains unknown.
 - Test: Examine six execution controls: one authorized swap and five prohibited actions — token transfer, changed recipient, over-allowance, token approval and unapproved token. Distinguish expected restriction rejections, unexpected outcomes and inconclusive evidence.
 - Understand: Review configuration matching, execution-test evidence and overall role verification as separate findings.
 
@@ -58,6 +61,8 @@ Safe holds the funds, Zodiac Roles enforces permissions and Uniswap provides the
 Permission drift and revocation are demonstrated through recorded fork evidence. A Model Context Protocol (MCP) server exposes verification evidence to agents through two read-only tools. A deterministic goal-driven agent demonstrates how that evidence can inform a revised plan, a permitted swap and a decision not to trade.
 
 Verification is limited to the inspected role, supported restrictions and observed evidence at the stated block. Unsupported configurations, mismatches and missing or inconclusive evidence cannot produce a verified result. Authorized input is not a maximum-loss estimate. Bursar does not certify wallet security or protect against trading losses.
+
+Before kickoff, AI tools assisted with research, planning and branding. Implementation began after kickoff. The pre-kickoff work was disclosed to ETHGlobal, and the full record is in AI-USE.md.
 
 Verify before you delegate.
 
@@ -69,7 +74,7 @@ The supported permission preset restricts a role to a single V3 exact-input swap
 
 A TypeScript inspector compares role configurations against the supported preset. Foundry tests on a pinned Base fork exercise authorized and prohibited actions, cumulative allowance sequences, revocation and permission drift. Decoded Roles errors establish whether negative controls were rejected for the intended restriction. Unrelated or unexplained failures are inconclusive; unexpected successful prohibited actions are verification failures. The interface states that each control was simulated from the agent’s address and was not signed by the agent’s key.
 
-The React 19 and Vite frontend uses viem and supports live configuration reads. The recorded execution evidence and live reads are distinct. An MCP server exposes read-only evidence to a deterministic agent; the demo does not use an LLM.
+The React 19 and Vite frontend uses viem. It can read a registered Safe’s configuration live from public Base RPC endpoints, but no public demonstration Safe is registered yet, so the demonstration uses recorded local-fork evidence. Recorded execution evidence and live reads are distinct. An MCP server exposes read-only evidence to a deterministic agent; the demo does not use an LLM.
 
 Overall role verification requires an exact configuration match, all required execution outcomes with established reasons, and completed scope checks. A configuration match alone or passing execution tests alone is insufficient.
 
@@ -181,6 +186,18 @@ four minutes.
 
 Closing: Bursar. Verify before you delegate.
 
+**Proposed pre-kickoff disclosure for the video (awaiting builder approval; the approved script is
+not changed).** ETHGlobal's rules, as reported by the builder's independent review of 6 December,
+ask for pre-existing work to be disclosed in the repository history, the video and the description.
+Proposed line, spoken over the closing architecture beat (about 6 seconds):
+
+> "Before kickoff, I used AI tools for research, planning and branding. All code was written after
+> kickoff, and the full record is in AI-USE.md."
+
+If approved, add it to `video/src/script/segments.ts`, regenerate `SPEAKER-SCRIPT.md`, check the
+subtitles and timing, and confirm the length stays between 2 and 4 minutes. Check the wording and
+any artwork permission against the organizer correspondence first.
+
 ## 6. Future opportunities
 
 Suggested selections, subject to builder’s actual intentions and available options: continuing development, grants, ecosystem introductions, accelerators.
@@ -196,7 +213,7 @@ Suggested selections, subject to builder’s actual intentions and available opt
 - [ ] Confirm branding permissions and upload logo, cover and at least three genuine screenshots.
 - [ ] Confirm tech stack and AI-use log.
 - [ ] Select Classic and qualifying Uniswap prize; leave ENS unselected.
-- [ ] Record and upload demo video.
+- [ ] Decide on the proposed video disclosure line (section 5); then record and upload the demo video.
 - [ ] Verify public repository, commit history, final claims and evidence links.
 - [ ] Submit project.
 
@@ -214,11 +231,15 @@ in the network field.
 - **Kinds of evidence, kept apart in every claim:**
   - *Unsigned simulations:* the interface's six controls are read-only `eth_call`s from the agent
     address on a local Base fork, "not signed by the agent's key" (recorded in
-    `app/src/recorded/*.json`); the Foundry fork tests call from the agent address (`vm.prank`).
-  - *Signed local-fork transactions:* `script/signed-controls.sh` sends eight controls as
-    transactions signed with anvil's public development key on a loopback fork (chain ID 31337),
-    recorded in `docs/spikes/06-signed-records.json`; the MCP agent's one swap was executed on a
-    local fork (`mcp/evidence/agent-transcript-d65a7e4.json`).
+    `app/src/recorded/*.json`).
+  - *Foundry fork tests:* calls as the agent address with `vm.prank`; not signed.
+  - *Signed local-fork controls:* `script/signed-controls.sh` sends eight controls as transactions
+    signed with anvil's public development key on a loopback fork (chain ID 31337), recorded in
+    `docs/spikes/06-signed-records.json`.
+  - *MCP agent execution:* the agent's one swap was mined on a local fork from the agent address
+    through Anvil account impersonation (`anvil_impersonateAccount`, then `eth_sendTransaction`;
+    `mcp/src/agent/chain.ts`), not signed with a key
+    (`mcp/evidence/agent-transcript-d65a7e4.json`).
   - *Public-chain execution:* none. Level B wording covers public configuration reads only;
     execution evidence stays recorded fork evidence.
 - **Uniswap permalink:** valid; re-pin only if the preset changes.

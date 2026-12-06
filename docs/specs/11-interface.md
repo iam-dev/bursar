@@ -277,9 +277,14 @@ environment variable and no secret on the VPS. `app/vercel.json` is unused there
 1. **Build** (on the VPS or any machine with Node.js 20.19 or later and git):
 
    ```bash
-   git clone https://github.com/iam-dev/bursar.git && cd bursar && git checkout task/11-interface
+   git clone https://github.com/iam-dev/bursar.git && cd bursar && git checkout main
+   git rev-parse HEAD   # record this SHA as the deployed commit
    cd app && npm ci && npm run build && npm run check-bundle
    ```
+
+   Corrected 6 Dec (#16.7.8): this step first checked out `task/11-interface`, which would build an
+   old interface. Build the final reviewed commit on `main`, and record the deployed SHA (for
+   example on #66 and in `docs/decisions.md`).
 
    The build needs `inspector/src` beside `app/` (the full checkout), but not `inspector`'s own
    dependencies.
@@ -298,6 +303,13 @@ environment variable and no secret on the VPS. `app/vercel.json` is unused there
      add_header Referrer-Policy no-referrer always;
    }
    ```
+
+   Checked 6 Dec (#16.7.8) against the current frontend (`main` at `be61d1e` plus documentation
+   changes): `app/dist` served with exactly these three headers and loaded in Chromium. No CSP
+   violation and no console error on `/` with the Three.js hero (WebGL canvas), on `/` with WebGL
+   disabled (the video fallback plays `hero-loop.webm`), or on `/#/inspect`. The page loads no web
+   fonts (system fonts only). Live reads to the two RPC hosts are allowed by `connect-src`; they
+   were not exercised here. Record: `docs/spikes/16-docs-audit-checks.txt`.
 
    With Caddy, `bursar.example { root * /var/www/bursar; file_server }` gives HTTPS automatically.
    The policy above allows the browser to reach only the two RPC candidates. If other endpoints are
