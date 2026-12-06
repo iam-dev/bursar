@@ -6,6 +6,7 @@
 #                                                           every check, then the positive control
 #   script/deploy-base.sh --broadcast <manifest> <hash>     Base mainnet, builder's machine only
 #   script/deploy-base.sh --verify <manifest> <record>      read-only: repeat the read-back
+#   script/deploy-base.sh --rehearse-signing [agent]          fork only: the keystore signing path
 #   script/deploy-base.sh --selftest                        the receipt checks against made-up receipts
 #
 # The mode is always given explicitly. What each mode may touch:
@@ -50,6 +51,8 @@ RECEIPT_TRIES=90
 MANIFEST_HASH=""
 ANVIL_PID=""
 SECRET_DIR=""
+REHEARSAL_KEYSTORE=""   # set only by --rehearse-signing; never read from the environment
+REHEARSAL_OUT=sim-out/rehearsal
 cleanup() {
   [ -z "$ANVIL_PID" ] || kill "$ANVIL_PID" 2>/dev/null || true
   [ -z "$SECRET_DIR" ] || rm -rf "$SECRET_DIR"
@@ -361,7 +364,7 @@ mode_rehearse() {
   done
   unset ETH_RPC_URL FOUNDRY_ETH_RPC_URL
   [ -n "${BASE_RPC_URL:-}" ] || die "BASE_RPC_URL is not set (upstream of the local fork)"
-  OUT=sim-out/rehearsal; rm -rf "$OUT"; mkdir -p "$OUT" docs/deployments
+  OUT=$REHEARSAL_OUT; rm -rf "$OUT"; mkdir -p "$OUT" docs/deployments
   load_manifest "${1:-}" "$OUT"
   LOG=${2:-docs/deployments/base-mainnet-rehearsal.txt}; : > "$LOG"
   PARTIAL=$OUT/partial.json
@@ -387,7 +390,9 @@ mode_rehearse() {
   fscript "$LOCAL" latest "pre(string,bool)" "$MANIFEST" false || die "pre-checks failed"
 
   # Senders exist on the local node only: impersonated, with local-only ETH for gas and funding.
-  cast rpc anvil_impersonateAccount "$OWNER" --rpc-url "$LOCAL" >/dev/null
+  # With --rehearse-signing the owner is not impersonated: its transactions are signed by the
+  # disposable keystore through the broadcast's own mktx, hash, publish sequence.
+  [ -n "$REHEARSAL_KEYSTORE" ] || cast rpc anvil_impersonateAccount "$OWNER" --rpc-url "$LOCAL" >/dev/null
   cast rpc anvil_impersonateAccount "$AGENT" --rpc-url "$LOCAL" >/dev/null
   cast rpc anvil_setBalance "$OWNER" 0xde0b6b3a7640000 --rpc-url "$LOCAL" >/dev/null
   cast rpc anvil_setBalance "$AGENT" 0x2386f26fc10000 --rpc-url "$LOCAL" >/dev/null
@@ -395,7 +400,23 @@ mode_rehearse() {
   FAULT=${REHEARSAL_FAULT:-}
   say ""
   say "== the eleven transactions =="
-  run_steps "$LOCAL" --unlocked --from "$OWNER"
+  if [ -n "$REHEARSAL_KEYSTORE" ]; then
+    say "(signing rehearsal: every owner transaction is signed with a disposable local keystore,"
+    say " its hash written before publication, then published; the owner is not impersonated)"
+    SEND_MODE=keystore
+    run_steps "$LOCAL" --keystore "$REHEARSAL_KEYSTORE/owner" --password-file "$REHEARSAL_KEYSTORE/pw"
+    SEND_MODE=unlocked
+    local k
+    for k in $(seq 1 11); do
+      [ "$(lc "$(cat "$OUT/hash-$k.txt")")" = "$(lc "$(jq -r .transactionHash "$OUT/receipt-$k.json")")" ] \
+        || die "signing rehearsal: step $k: the hash written before publication is not the mined transaction's"
+      [ "$(lc "$(jq -r .from "$OUT/receipt-$k.json")")" = "$(lc "$OWNER")" ] \
+        || die "signing rehearsal: step $k was not sent by the keystore's address"
+    done
+    say "signing path: for all eleven steps the hash written before publication equals the mined transaction's, sent from $OWNER"
+  else
+    run_steps "$LOCAL" --unlocked --from "$OWNER"
+  fi
   read_back "$LOCAL" "$OUT/record.json"
 
   local gas_total l2_cost
@@ -450,6 +471,11 @@ mode_rehearse() {
   say "REHEARSAL PASSED: pre-checks, eleven transactions with a check after each, the pre-membership gate,"
   say "the read-back, the positive control and the historical verification of the record."
   say "This is fork evidence. It authorizes nothing."
+  if [ -n "$REHEARSAL_KEYSTORE" ]; then
+    say "SIGNING REHEARSAL: the manifest's owner is a disposable keystore deleted at exit; this manifest"
+    say "cannot be broadcast and is not the deployment manifest."
+    return 0
+  fi
   say ""
   say "To deploy (builder's machine only, after the builder's explicit authorization of this hash):"
   say "  DEPLOY_RPC_URL=<provider 1>  TRUSTED_BASE_RPC_URL=<provider 2>  DEPLOY_KEYSTORE_ACCOUNT=<keystore name> \\"
@@ -526,6 +552,32 @@ mode_broadcast() {
   say "DEPLOYED. Commit deployments/base-mainnet.json and $LOG; send both to the Claude Code session for --verify."
 }
 
+# --rehearse-signing [agent]: F3 of the builder's review of 6 Dec. Validates the broadcast's
+# keystore signing sequence (cast mktx, hash recorded, cast publish, receipt) on the launcher's own
+# anvil fork, with a disposable keystore created here and deleted on exit. The manifest is planned
+# with that keystore's address as owner, so it is NOT the deployment manifest. --broadcast and its
+# guards are unchanged. The agent defaults to a random address without a key.
+mode_rehearse_signing() {
+  local v agent=${1:-} owner
+  for v in $SIGNING_VARS CAST_PASSWORD; do
+    [ -z "${!v:-}" ] || die "$v is set; the signing rehearsal must run without any signing key or keystore in its environment"
+  done
+  [ -n "${BASE_RPC_URL:-}" ] || die "BASE_RPC_URL is not set (upstream of the local fork)"
+  SECRET_DIR=$(mktemp -d); chmod 700 "$SECRET_DIR"
+  ( umask 077; openssl rand -hex 32 > "$SECRET_DIR/pw" )
+  CAST_PASSWORD=$(cat "$SECRET_DIR/pw") cast wallet new "$SECRET_DIR" owner >/dev/null \
+    || die "could not create the disposable keystore"
+  owner=$(cast wallet address --keystore "$SECRET_DIR/owner" --password-file "$SECRET_DIR/pw") \
+    || die "could not open the disposable keystore"
+  [ -n "$agent" ] || agent=0x$(cast keccak "0x$(openssl rand -hex 32)" | cut -c27-66)
+  [[ "$agent" =~ ^0x[0-9a-fA-F]{40}$ ]] || die "usage: --rehearse-signing [agent address]"
+  echo "disposable owner (keystore created for this run, deleted on exit): $owner"
+  mode_plan "$owner" "$agent" sim-out/signing-rehearsal-manifest.json
+  REHEARSAL_KEYSTORE=$SECRET_DIR
+  REHEARSAL_OUT=sim-out/signing-rehearsal
+  mode_rehearse sim-out/signing-rehearsal-manifest.json docs/deployments/base-mainnet-signing-rehearsal.txt
+}
+
 mode_verify() {
   local src=${1:-} record=${2:-}
   [ -f "$record" ] || die "usage: --verify <manifest> <record>"
@@ -572,6 +624,7 @@ case "${1:-}" in
   --rehearse) shift; mode_rehearse "$@" ;;
   --broadcast) shift; mode_broadcast "$@" ;;
   --verify) shift; mode_verify "$@" ;;
+  --rehearse-signing) shift; mode_rehearse_signing "$@" ;;
   --selftest) mode_selftest ;;
   *) sed -n '2,9p' "$0"; exit 2 ;;
 esac
