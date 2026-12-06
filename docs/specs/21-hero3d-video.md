@@ -71,6 +71,18 @@ Acceptance also requires: narration, cues and the 3:49 duration unchanged; the p
 fully offline; the 17 website hero browser checks still passing; the final submission export
 checked to be 1080p and under four minutes.
 
+## Deviations found during implementation
+
+- **After `[[swap]]` the hero runs in real time.** In the placeholder timing the narration leaves
+  about 0.9 s between `[[swap]]` and `[[stop]]`, so pinning 16 s to `[[stop]]` would play the
+  execution about four times too fast. The scene reaches 12 s at `[[swap]]` and then plays at
+  normal speed to the held result (16 s about 4 s later, held at 19.3 s without the fade).
+- **Play/pause is P, not Space**, because Space already advances the presentation.
+- **Paths are brighter, not thicker**: WebGL draws lines one pixel wide, so the paths use brighter
+  colours and the packets are 25% larger.
+- **Label scale follows the smaller of width and height**, because the Test-scene stage is wider
+  than 16:9.
+
 ## Subtasks
 
 | # | Subtask | Done when | Verify |
