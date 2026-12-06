@@ -280,9 +280,14 @@ AI output was reviewed before it was kept. The full record is [`AI-USE.md`](AI-U
   repository under the builder's review, task by task (spec first, one branch and pull request per
   task); ChatGPT was used for reviews and some drafts (among them `docs/WHY-BURSAR.md` and its
   illustrations), which the builder relayed. Every session is a row in the build log.
-- **Open items, for the builder to confirm:** disclosure of the pre-kickoff planning and branding
-  work to ETHGlobal, and ETHGlobal's answer on Classic track eligibility, are not yet recorded as
-  done in [`AI-USE.md`](AI-USE.md#disclosure-status). No organizer approval is claimed here.
+- **Disclosure and eligibility:** the builder disclosed the pre-kickoff planning and branding work
+  to ETHGlobal and received confirmation of Classic track eligibility (recorded 4 December in
+  [`docs/kickoff-gate.md`](docs/kickoff-gate.md), confirmed again by the builder on 6 December;
+  [`AI-USE.md`](AI-USE.md#disclosure-status), [`docs/decisions.md`](docs/decisions.md)).
+- **Still open, for the builder to confirm:** the tools behind individual pre-kickoff artwork (the
+  retired poster and the wordmark artwork, above), and whether organizer guidance covers using
+  that artwork in the submission. Eligibility confirmation is not claimed as approval of any
+  specific artwork.
 
 ## Documentation
 

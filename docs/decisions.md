@@ -578,3 +578,12 @@ Builder's review of the draft specs, about 03:25 Netherlands time.
   change to the inspector, the verification engine or the evidence.
 - **Cost:** about 139 kB (gzip) more JavaScript on the front page, loaded after first paint.
   Spec: [`docs/specs/57-threejs-hero.md`](specs/57-threejs-hero.md); checks: `docs/spikes/57-checks.txt`.
+
+## 6 December 2026: Classic track eligibility confirmed (records reconciled)
+
+- **Builder confirmation, 6 Dec about 06:35:** Classic track eligibility is confirmed by ETHGlobal,
+  as recorded on 4 Dec in [`docs/kickoff-gate.md`](kickoff-gate.md) (item 1: the builder asked
+  ETHGlobal, disclosed the pre-kickoff work and was confirmed eligible).
+- **Supersedes** the "Still open" line in "Prize selection, Uniswap Foundation only (#18)" above and
+  the "eligibility confirmation" priority under "#16 approved; #34 designed and deferred; #19 not
+  approved". Those entries are kept as written. `AI-USE.md` "Disclosure status" is ticked.
