@@ -117,7 +117,8 @@ balances and then decides not to trade again: one trade, one no-trade decision.
 ## Quickstart
 
 Requirements: **Node.js 20.19 or later**, **Foundry 1.5.1**, `jq`, and `git`. The recorded run in
-[`docs/spikes/17-testrun.txt`](docs/spikes/17-testrun.txt) used forge and anvil 1.5.1, Node.js 22.23.5 and npm 10.9.9.
+[`docs/spikes/17-testrun.txt`](docs/spikes/17-testrun.txt) used forge and anvil 1.5.1, Node.js
+22.23.5 and npm 10.9.9.
 
 ```bash
 git clone --recurse-submodules https://github.com/iam-dev/bursar.git
@@ -153,12 +154,15 @@ cd mcp && npm ci && npm run test:unit
 ```
 
 The MCP server imports the inspector and the app's recording code, so `inspector/` and `app/` need
-their dependencies installed before the MCP tests run. `script/demo.sh` prints the committed simulation records. The app tests use recorded evidence and a
+their dependencies installed before the MCP tests run.
+
+`script/demo.sh` prints the committed simulation records. The app tests use recorded evidence and a
 fake RPC provider.
 
 ### With a Base mainnet RPC
 
-Run each block from the repository root. Fork tests read Base mainnet state at the pinned block through `BASE_RPC_URL`. Keep the URL private;
+Run each block from the repository root. Fork tests read Base mainnet state at the pinned block
+through `BASE_RPC_URL`. Keep the URL private;
 nothing here sends a transaction to Base.
 
 ```bash
@@ -300,7 +304,8 @@ AI output was reviewed before it was kept. The full record is [`AI-USE.md`](AI-U
 - **After kickoff:** Claude Code wrote most of the code, tests, scripts and documents in this
   repository under the builder's review, task by task (spec first, one branch and pull request per
   task); ChatGPT was used for reviews and some drafts (among them the original `README.md` draft,
-  `docs/WHY-BURSAR.md` and its illustrations), which the builder relayed. Every session is a row in the build log.
+  `docs/WHY-BURSAR.md` and its illustrations), which the builder relayed. Every session is a row in
+  the build log.
 - **Disclosure and eligibility:** the builder disclosed the pre-kickoff planning and branding work
   to ETHGlobal and received confirmation of Classic track eligibility (recorded 4 December in
   [`docs/kickoff-gate.md`](docs/kickoff-gate.md), confirmed again by the builder on 6 December;
