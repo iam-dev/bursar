@@ -17,3 +17,10 @@ Browser (Playwright, Chromium, vite preview of the production build):
 
 Wording: grep -niE "\bsafe\b|secure|guarantee|maximum loss|first" on Landing.tsx, Site.tsx, HeroLoop.tsx:
 one hit, "Bursar simulates it first" (order of steps, not a claim). "Safe" appears only as the product name.
+
+F5 (builder review of 3309814): app/e2e/screen.e2e.ts opened `/`, now the front page. The shared
+navigation now opens `#/inspect`; assertions unchanged. Commit 7f5e590.
+app: npm run e2e (Vite dev server, headless Chromium, local anvil fork of Base via BASE_RPC_URL
+[redacted], inspector fixtures): Test Files 1 passed, Tests 8 passed (125 s). The run rewrote
+app/e2e/screenshots/live-demo.png, live-mismatch.png and live-unknown.png; they were restored with
+git checkout, so no committed screenshot changes.
