@@ -1,7 +1,7 @@
 # Spec #34: npm package for the Bursar MCP server with one-command npx setup
 
 Sun 6 December 2026. Issue [#34](https://github.com/iam-dev/bursar/issues/34). **Status: planning record. D1 to D3 accepted by the builder 6 Dec (scoped package under the builder's npm account; Friday placeholder removed; recorded mode only, local-install fallback kept); implementation and publication deferred. Not evidence of implementation.** Original status: draft,
-awaiting the builder's approval and the name decision (D1).** P1, execution order 20.5; first to cut
+awaiting the builder's approval and the name decision (D1). P1, execution order 20.5; first to cut
 if time runs short (fallback: the local install already documented in the README). Branch
 `task/34-npm-package` from `main` (`8cd26e9`). Timebox: two hours of build work, plus the builder's
 publish step.
