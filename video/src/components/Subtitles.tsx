@@ -43,7 +43,8 @@ export const buildPages = (): Page[] => {
   return pages;
 };
 
-export const Subtitles: React.FC = () => {
+/** `narrow`: keep clear of the face circle in the bottom-right corner. */
+export const Subtitles: React.FC<{ narrow?: boolean }> = ({ narrow = false }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = (frame / fps) * 1000;
@@ -57,7 +58,7 @@ export const Subtitles: React.FC = () => {
     <AbsoluteFill style={{ justifyContent: 'flex-end', alignItems: 'center', paddingBottom: 54, pointerEvents: 'none' }}>
       <div
         style={{
-          maxWidth: 1580,
+          maxWidth: narrow ? 1400 : 1580,
           padding: '16px 28px 18px',
           borderRadius: 16,
           background: 'rgba(7, 19, 33, 0.82)',
