@@ -8,6 +8,8 @@ export type Timing = {
   source: 'placeholder' | 'synced';
   /** File in public/ with the recorded voice, or null. */
   audioFile: string | null;
+  /** File in public/ with the builder's camera (the same recording as the voice), shown as a small circle; null or absent: none. */
+  faceFile?: string | null;
   durationMs: number;
   /** One entry per script word, in order. */
   words: WordTime[];

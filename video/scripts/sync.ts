@@ -6,7 +6,10 @@
  *   npm run sync -- --words sync/transcript.json         re-align after editing the script (no re-transcription)
  *
  * Options: --model medium.en (whisper model), --offset-ms 0 (shift all words), --no-audio (subtitles
- * only; the voice is added in an editor instead).
+ * only; the voice is added in an editor instead), --no-face (do not show the camera circle).
+ *
+ * If the recording has a video track (a camera recording), the builder's face is shown from the same
+ * file as a small circle, so picture and voice stay in sync.
  *
  * Writes src/timing/synced.json and sync/transcript.json, and copies the voice to public/ so the
  * render includes it. The script text stays as written; the transcript only provides timing.
@@ -37,6 +40,12 @@ const ffprobeDurationMs = (file: string): number => {
     encoding: 'utf8',
   });
   return Math.round(parseFloat(out.trim()) * 1000);
+};
+const hasVideoTrack = (file: string): boolean => {
+  const out = execFileSync(remotionBin, ['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=codec_type', '-of', 'csv=p=0', file], {
+    encoding: 'utf8',
+  });
+  return out.includes('video');
 };
 
 const transcribeAudio = async (audio: string, model: string): Promise<unknown> => {
@@ -105,9 +114,14 @@ const main = async () => {
   const lastWordEnd = result.words[result.words.length - 1].endMs;
   const total = Math.max(durationMs ?? 0, lastWordEnd + TAGLINE_HOLD_MS);
 
+  const publicAudio = audioFile ? path.join(ROOT, 'public', audioFile) : null;
+  const faceFile = publicAudio && !flag('no-face') && fs.existsSync(publicAudio) && hasVideoTrack(publicAudio) ? audioFile : null;
+  if (faceFile) console.log(`The recording has a camera track: the face circle is shown from public/${faceFile} (--no-face to leave it out).`);
+
   const timing: Timing = {
     source: 'synced',
     audioFile,
+    faceFile,
     durationMs: total,
     words: result.words,
     scriptFingerprint: fingerprint(SCRIPT_WORDS),

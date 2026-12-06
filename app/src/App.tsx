@@ -157,7 +157,7 @@ export function App({ runner, liveLabel, start }: { runner?: Runner; liveLabel?:
 
         <section className="examples">
           <h2>Recorded cases</h2>
-          <p className="help">From actual inspector runs on a local fork of Base, while the public demo deployment is pending.</p>
+          <p className="help">From actual inspector runs on a local fork of Base. The public demo Safe on Base can be inspected live above; its result is configuration evidence only.</p>
           <ul>
             {RECORDED.map((r) => (
               <li key={r.id}>

@@ -20,10 +20,25 @@ export interface Registration {
 }
 
 /**
- * Public-chain demonstrations. Empty while #9 (the Base deployment) is deferred: the mainnet demo
- * Safe is added here once it is deployed and its read-back is recorded.
+ * Public-chain demonstrations. The Base mainnet demo Safe of #9, from the deployment record
+ * deployments/base-mainnet.json (manifest 0x4e588621…b010; read-back at block 66,822,252, verified
+ * independently with `script/deploy-base.sh --verify`). The Roles module was created in block
+ * 66,821,910 (transaction 2 of the record).
  */
-export const PUBLIC_REGISTRY: readonly Registration[] = [];
+export const PUBLIC_REGISTRY: readonly Registration[] = [
+  {
+    name: "Bursar demo Safe on Base mainnet (#9)",
+    source: "public-chain",
+    safe: "0xB6591f7bE87E41336793377d466f93D58f118db6",
+    roles: "0x13068210Fd608720C0134B4Ff25880Ed75456343",
+    rolesCreationBlock: 66_821_910n,
+    owner: "0x9a464B25A4E90803cAFf7182984587B9a0Cea726",
+    agent: "0x4ffd9c5a5397fcC4E6eD7Fd1d1B01B3fd21227D4",
+    // keccak256("bursar.spike4.agent") and keccak256("bursar.spike4.WETH"), as in the manifest's preset.
+    roleKey: "0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b",
+    allowanceKey: "0x552632486cdfaf4df7bbc5266cd8a4d040a153a197fd6badd1e1e7bab7e63cc5",
+  },
+];
 
 export function findRegistration(registry: readonly Registration[], safe: Address): Registration | undefined {
   return registry.find((r) => r.safe.toLowerCase() === safe.toLowerCase());

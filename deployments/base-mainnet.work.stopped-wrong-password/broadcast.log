@@ -1,0 +1,12 @@
+two endpoints agree: chain ID 8453, block 66818715 = 0x467669b9d7b8d669d2979d8fdfcdbe12cd55a81063a324f0d97ac56801e353c6 (this does not authenticate either endpoint)
+== pre-checks ==
+pre-checks passed at block 66818814
+spot price, USDC per WETH (not an execution price): 1411
+base fee, wei per gas: 5005832
+fee cap, wei per gas: 100000000
+funding, wei: 30000000000000000
+maximum L2 execution expenditure, wei (gas limits x fee cap; capped): 455000000000000
+L1 data fee, wei (estimate from the gas price oracle; NOT capped): 95081896400
+owner balance required, wei (funding + max L2 + 2 x L1 estimate; not a strict cap on total cost): 30455190163792800
+owner balance, wei: 46014200000000000
+owner balance: SUFFICIENT
