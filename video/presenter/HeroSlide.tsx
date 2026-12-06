@@ -52,6 +52,10 @@ export const HeroSlide: React.FC<{ onNext: () => void }> = ({ onNext }) => {
   const [paused, setPaused] = useState(false);
   const [state, setState] = useState<string | null>(null);
   const [size, setSize] = useState({ w: 960, h: 540 });
+  // Where the live scene was when WebGL failed, so the video continues from there (review P3).
+  const resume = useRef<{ t: number; paused: boolean } | null>(null);
+  const pausedRef = useRef(paused);
+  pausedRef.current = paused;
 
   // Fit a 16:9 stage into the slide area.
   useEffect(() => {
@@ -69,7 +73,16 @@ export const HeroSlide: React.FC<{ onNext: () => void }> = ({ onNext }) => {
   useEffect(() => {
     if (mode !== 'live' || !stage.current) return;
     try {
-      hero.current = createHero(stage.current, { still: false, video: true, onFail: () => { hero.current = null; setMode('video'); } });
+      const h = createHero(stage.current, {
+        still: false,
+        video: true,
+        onFail: () => {
+          resume.current = { t: h.time(), paused: pausedRef.current };
+          hero.current = null;
+          setMode('video');
+        },
+      });
+      hero.current = h;
     } catch {
       setMode('video');
       return;
@@ -155,6 +168,13 @@ export const HeroSlide: React.FC<{ onNext: () => void }> = ({ onNext }) => {
             loop
             muted
             playsInline
+            onLoadedMetadata={(e) => {
+              const v = e.currentTarget;
+              if (!resume.current) return;
+              v.currentTime = resume.current.t;
+              if (resume.current.paused) v.pause();
+              resume.current = null;
+            }}
             style={{ width: size.w, height: size.h, background: '#071321' }}
           />
         )}

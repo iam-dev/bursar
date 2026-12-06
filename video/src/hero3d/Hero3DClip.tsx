@@ -2,7 +2,8 @@
 // 960×540 at --scale=2 gives a 1920×1080 file with the renderer at pixel ratio 2, as on the page.
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
-import { HERO_HOLD, HERO_LOOP, Hero3DShot } from './Hero3DShot';
+import { Hero3DShot } from './Hero3DShot';
+import { HERO_HOLD, HERO_LOOP } from './heroTiming';
 
 export const HERO3D_FPS = 30;
 export const HERO3D_FRAMES = HERO_LOOP * HERO3D_FPS;

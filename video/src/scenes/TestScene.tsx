@@ -7,8 +7,9 @@ import { EvidenceBadge, Kicker, Pill } from '../components/EvidenceBadge';
 import { Field } from '../components/Field';
 import { ScreenPan } from '../components/ScreenPan';
 import { Stage3D } from '../components/Stage3D';
-import { HERO_HOLD, Hero3DShot } from '../hero3d/Hero3DShot';
-import { useCue, useCueSpring, useSceneFade } from '../scene-context';
+import { Hero3DShot } from '../hero3d/Hero3DShot';
+import { HERO_KEYS, heroTime } from '../hero3d/heroTiming';
+import { useCue, useCueSpring, useScene, useSceneFade } from '../scene-context';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
 
@@ -44,24 +45,7 @@ const LINE_COLOR: Record<Line['kind'], string> = {
   bad: C.mismatchLight,
 };
 
-/**
- * Hero scene time at each agent cue (builder-approved mapping, 6 Dec). From `swap` on the scene runs
- * in real time to the held result: the narration leaves under a second between `swap` and `stop`,
- * so pinning 16 s to `stop` would play the execution about four times too fast.
- */
-export const HERO_KEYS: readonly (readonly [string, number])[] = [
-  ['agent', 0],
-  ['plan', 3.2],
-  ['rejected', 6],
-  ['revised', 9],
-  ['swap', 12],
-];
-
-export const heroTime = (frame: number, cueFrames: number[], fps: number): number => {
-  const last = cueFrames[cueFrames.length - 1];
-  if (frame >= last) return Math.min(HERO_HOLD, HERO_KEYS[HERO_KEYS.length - 1][1] + (frame - last) / fps);
-  return interpolate(frame, cueFrames, HERO_KEYS.map((k) => k[1]), clamp);
-};
+export { HERO_KEYS, heroTime } from '../hero3d/heroTiming';
 
 const STAGE = { left: 60, top: 100, width: 1800, height: 760 };
 
@@ -76,7 +60,8 @@ const AgentPanel: React.FC<{ opacity: number }> = ({ opacity }) => {
     swap: useCue('swap'),
     stop: useCue('stop'),
   };
-  const t = heroTime(frame, HERO_KEYS.map(([c]) => cues[c]), fps);
+  const { startFrame, endFrame } = useScene();
+  const t = heroTime(frame, HERO_KEYS.map(([c]) => cues[c]), fps, endFrame - startFrame);
   return (
     <AbsoluteFill style={{ opacity }}>
       <Hero3DShot

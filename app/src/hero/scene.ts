@@ -8,6 +8,8 @@ export interface HeroHandle {
   setPaused(paused: boolean): void;
   /** Pause and draw the frame at `t` seconds of the loop (deterministic; for checks and video). */
   renderAt(t: number): void;
+  /** The scene time now (seconds), e.g. to continue a fallback video from the same moment (#21.20). */
+  time(): number;
   dispose(): void;
 }
 
@@ -328,6 +330,7 @@ function build(stage: HTMLElement, opts: HeroOptions, own: Owned): HeroHandle {
       if (p) { mx = 0; my = 0; }
       sync();
     },
+    time: () => t,
     renderAt(at) {
       paused = true;
       sync();

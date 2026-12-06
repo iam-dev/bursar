@@ -73,6 +73,20 @@ const server = http.createServer((req, res) => {
     check('L13 offline: only the demo app iframe tried another host', blocked.every((u) => u.startsWith('http://localhost:5173/')), blocked.join(' '));
     await ctx.close();
   }
+  // Context loss keeps the moment and the play state (review P3).
+  {
+    const { ctx, p, errors } = await open('');
+    await p.waitForSelector('[data-testid=hero-slide-live] canvas', { timeout: 15000 });
+    await p.keyboard.press('2');
+    await p.waitForTimeout(300);
+    await p.evaluate(() => document.querySelector('[data-testid=hero-slide-live] canvas').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+    await p.waitForFunction(() => document.querySelector('[data-testid=hero-slide-video]')?.readyState >= 1, null, { timeout: 15000 });
+    await p.waitForTimeout(500);
+    const v = await p.locator('[data-testid=hero-slide-video]').evaluate((el) => [el.currentTime, el.paused]);
+    check('C1 a lost context switches to the video at the same moment, still paused', Math.abs(v[0] - 7) < 0.1 && v[1] === true, `(${v})`);
+    check('C2 no page error', errors.length === 0, errors.join(' | '));
+    await ctx.close();
+  }
   // Local video fallback.
   {
     const { ctx, p, blocked, errors } = await open('?offline=1');

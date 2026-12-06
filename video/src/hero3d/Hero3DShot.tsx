@@ -7,9 +7,7 @@ import { createHero, type HeroHandle } from '../../../app/src/hero/scene';
 import '../../../app/src/hero/hero.css';
 import './hero3d-video.css';
 
-export const HERO_LOOP = 20;
-/** The last frame before the loop's fade: the numerical result, held as a concluding shot. */
-export const HERO_HOLD = 19.3;
+export { HERO_HOLD, HERO_LOOP } from './heroTiming';
 export const DISCLOSURE = 'Recorded local-fork execution · Base fork block 65,890,000';
 
 export type Hero3DShotProps = {
@@ -31,12 +29,15 @@ export const Hero3DShot: React.FC<Hero3DShotProps> = ({ t, width, height, video 
   const hero = useRef<HeroHandle | null>(null);
   const [ready, setReady] = useState(false);
   const [wait] = useState(() => delayRender('Three.js hero: fonts, layout and renderer'));
+  const latest = useRef(t);
+  latest.current = t;
 
   useLayoutEffect(() => {
     let alive = true;
     try {
+      // `still` starts the scene paused (no animation loop), so nothing moves between frames (review P2).
       hero.current = createHero(stage.current!, {
-        still: false,
+        still: true,
         instant: true,
         video,
         onFail: () => cancelRender(new Error('Three.js hero: WebGL context lost')),
@@ -51,6 +52,8 @@ export const Hero3DShot: React.FC<Hero3DShotProps> = ({ t, width, height, video 
       requestAnimationFrame(() =>
         requestAnimationFrame(() => {
           if (!alive) return;
+          // Draw the requested frame before Remotion may capture (review P2).
+          hero.current?.renderAt(latest.current);
           setReady(true);
           continueRender(wait);
         }),

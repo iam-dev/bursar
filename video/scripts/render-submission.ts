@@ -15,6 +15,9 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { SEGMENTS } from '../src/script/segments';
+import { MIN_RESULT_S, resultSeconds } from '../src/hero3d/heroTiming';
+import { testHeroFrames } from '../src/hero3d/testSegment';
+import { FPS } from '../src/timing/timing';
 import { normalize } from './loudness';
 import synced from '../src/timing/synced.json';
 import type { Timing } from '../src/timing/types';
@@ -37,6 +40,10 @@ const fail = (title: string, errors: string[]): never => {
 };
 
 const before = submissionErrors(synced as Timing, SCRIPT_WORDS, SEGMENTS, (f) => fs.existsSync(path.join(ROOT, 'public', f)));
+// Review P1 (6 Dec): the hero's numerical result must stay readable for at least 3 s.
+const hero = testHeroFrames();
+const held = resultSeconds(hero.cues, FPS, hero.end);
+if (held < MIN_RESULT_S - 1 / FPS) before.push(`the hero's result is readable for ${held.toFixed(1)} s, under ${MIN_RESULT_S} s: the narration after "swaps once" is too short`);
 if (before.length) fail('Not ready for the submission render', before);
 console.log('Submission checks passed: synced narration, current script, 2:00 to 4:00, ordered timing, valid scenes.');
 if (checkOnly) process.exit(0);
