@@ -99,3 +99,13 @@ describe("source text", () => {
     expect(claims([html, ...attrs].join("\n"))).toEqual([]);
   });
 });
+
+describe("control sentences (#16.2)", () => {
+  it("capitalizes the recorded cause and ends it with a full stop, without changing its words", async () => {
+    const { sentence } = await import("../src/components/Controls.js");
+    expect(sentence("rejected by Roles ConditionViolation(AllowanceExceeded)")).toBe("Rejected by Roles ConditionViolation(AllowanceExceeded).");
+    expect(sentence("Roles allowed the call and it executed")).toBe("Roles allowed the call and it executed.");
+    expect(sentence("Already a sentence.")).toBe("Already a sentence.");
+    expect(sentence("")).toBe("");
+  });
+});

@@ -63,4 +63,30 @@ Each ends with a commit of its own, prefixed `#16.N:`.
 
 ## Result
 
-To be filled in as subtasks complete.
+### 16.1 Wording check
+
+`app/test/wording.test.ts`: rendered `/`, `#/inspect` and `#/inspect/example` (raw JSON evidence in
+`<pre>`/`<code>` left out: identifiers such as `"safe"`), prose string literals in `app/src` and
+`mcp/src`, and `app/index.html`. No prohibited claim found. The only near hit is the stated
+limitation "Bursar does not certify wallet security or protect against trading losses", which is
+allowed (negated, F1). "Verified within scope" and the other established terms are unchanged.
+
+### 16.2 Half-built review
+
+Production build served locally (`vite preview`), Chromium at 1280×900 and 390×844 with reduced
+motion: front page, empty inspector, recorded example (all `<details>` open), bad address. Checked
+for links without a target, disabled controls, horizontal overflow and console errors: none.
+Screenshots in scratch storage only (F2); `app/e2e/screenshots/` unchanged.
+
+| # | Finding | Action |
+| --- | --- | --- |
+| 1 | Each control read "Expected: expected rejection. rejected by Roles …": a sentence starting in lower case, and the authorized swap's line had no final full stop | Fixed (display only): the recorded cause is shown with a capital and a full stop; its words and the records are unchanged (`sentence()` in `app/src/components/Controls.tsx`, unit-tested) |
+| 2 | On mobile, "Recorded cases" links that wrap were centred and the bullet sat on the last line | Fixed: `button.link` aligns left and to the top (`app/src/styles.css`) |
+| 3 | The front page shows the evidence label twice: inside the hero video and as the caption below it | Left for the builder: the caption is the accessible label (#55 F1/F3) and the video is a rendered asset; changing either is a #55 design choice |
+| 4 | "Evidence and scope: 14 checks, 0 reasons, 0 warnings": "reasons" (reasons for a mismatch or unknown) may not be clear at a glance | Left for the builder: a terminology change, not a defect (F1) |
+
+Wrong network, RPC timeout and inconclusive states are covered by the unit and component tests
+(`app/test/states.test.tsx`), which pass. The anvil-backed browser suite (`npm run e2e`) was **not
+run** in this session: Foundry (anvil) is not installed in this container. Its assertions do not
+cover the changed control text (only the separate revocation line), so no change to it is expected;
+the builder can run it with `cd app && npm run e2e -- --trace off`.
