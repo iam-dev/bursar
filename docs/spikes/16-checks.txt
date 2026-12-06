@@ -18,18 +18,45 @@ $ git status --short app/e2e/screenshots (F2: committed screenshots unchanged)
 
 Browser suite (npm run e2e): not run here; Foundry/anvil is not installed in this container.
 
-Browser suite, run 6 Dec 2026 about 05:25 (Netherlands time), at main 9e27dc1:
-  Foundry 1.5.1 (the CI version, installed from the npm packages @foundry-rs/forge-linux-amd64 and
-  @foundry-rs/anvil-linux-amd64 because the usual installer host is blocked here); anvil forks Base
-  at block 65,890,000 locally, upstream RPC given to anvil only (not printed). The vitest runner
-  does not accept `--trace off`, so the command is `cd app && npm run e2e`.
+Browser suite (16.4), 6 Dec 2026, Netherlands time. Correction: the spec's command
+`npm run e2e -- --trace off` is invalid here, because this suite runs on Vitest, which rejects
+`--trace` ("Unknown option `--trace`"). The working command is `cd app && npm run e2e`.
+
+Setup (reproducible; no extra network domains):
+  Foundry 1.5.1, the version CI pins, from Foundry's official npm packages:
+    npm install -g @foundry-rs/forge@1.5.1 @foundry-rs/anvil@1.5.1
+    forge --version   # forge Version: 1.5.1-v1.5.1 (commit b0a9dd9)
+    anvil --version   # anvil Version: 1.5.1-v1.5.1
+  The packages install the platform binaries (@foundry-rs/forge-linux-amd64, -anvil-linux-amd64).
+  Used here because the foundryup installer host is not reachable from this container.
+  BASE_RPC_URL: an upstream Base mainnet RPC, given to anvil only (not printed). anvil forks Base
+  at block 65,890,000 on 127.0.0.1; the fixtures are deployed there; nothing is broadcast elsewhere.
+
+Runs:
+  05:21  task/21-hero3d-video e2b2986 (changes no inspector screen)     8/8 passed
+  05:23  main 9e27dc1                                                    8/8 passed, 114 s
+  05:32  task/16-browser-suite 23e3e8c, Foundry from `npm install -g`   8/8 passed, 115 s
+  (the first two used the same 1.5.1 binaries unpacked from the platform packages)
+
 $ cd app && npm run e2e
  Test Files  1 passed (1)
       Tests  8 passed (8)
-  (also 8/8 at e2b2986 on task/21-hero3d-video, which changes no inspector screen)
 
-Screenshots: the 8 committed screenshots changed. Every difference comes from 16.2: control
-sentences now start with a capital and end with a full stop ("rejected by Roles ..." becomes
-"Rejected by Roles ...)."), and the full stop wraps one sentence, making the full-page shots
-24 CSS px taller. The committed files predated 16.2 because the suite had not run since; they are
-updated here.
+Screenshots: regenerated and committed (all 8). The previous files (2586e6d, 5 Dec) predated two
+later changes, because the suite had not run since:
+  1. 16.2 (bfbf748): control sentences start with a capital and end with a full stop ("rejected by
+     Roles ..." becomes "Rejected by Roles ...)."). Text only; no line wraps, no size change
+     (recorded-control-expanded.png keeps its size; only that sentence differs).
+  2. #57.2 (7351ac1): the front-page evidence panel added a global `.evidence` rule
+     (app/src/styles.css line 129) that also matches the inspector's "Evidence and scope" expander,
+     which already used `className="evidence"` (app/src/components/Evidence.tsx line 23; its own
+     rule is line 65). The later rule wins: margin-top 20 -> 28 px, padding 12 -> 20 px top and
+     bottom, radius 8 -> 12 px, and a light background. 8 + 8 + 8 = 24 CSS px, which is the whole
+     height difference of the 7 full-page shots (48 image px at device scale 2).
+  Finding for the builder: item 2 is an unintended visual change to the inspector (a CSS class
+  collision), not part of 16.2. It is recorded, not fixed (no implementation scope in this task).
+  No test checks it; the 8 assertions pass either way.
+Live shots vary between runs: live-demo, live-mismatch and live-unknown show the hash of a block
+mined on the local fork ("Read at block 65,890,325, hash 0x...."). The hash differs on every run
+(1,880 pixels in that line, nothing else), so `git status app/e2e/screenshots` is clean for the
+five recorded shots but not for these three. The committed versions are from the 05:23 run on main.
