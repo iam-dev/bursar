@@ -93,3 +93,17 @@ item 8 on that basis (4 Dec); it was not re-read from source by Claude Code.
   by the build: the signed local-fork controls use anvil's public development key, and the public
   deployment (#9) signs on the builder's machine. Demo funds, microphone and screen recorder are the
   builder's and are not recorded here.
+
+## Source verification note (6 Dec 2026, #16.7.8)
+
+The builder's independent review of 6 December (ChatGPT, relayed by the builder) reports checking
+the official sources: the event details
+(https://ethglobal.com/events/agenticmarkets/info/details: deadline 6 Dec 18:00 Amsterdam, video 2 to
+4 minutes, at least 720p, no AI voiceover, no sped-up footage, five judging criteria), the rules
+(https://ethglobal.com/rules: pre-existing work disclosed in the repository history, the video and
+the description) and the prizes page (https://ethglobal.com/events/agenticmarkets/prizes: a direct
+Uniswap protocol integration qualifies). Claude Code could not fetch ethglobal.com from the cloud
+session (HTTP 403), so this note records the review's report, not a check from here. Follow-up: the
+disclosure was added to the submission description; a line for the video is proposed for the
+builder's approval (`docs/submission/ethglobal-form.md`, section 5). Approval of specific
+pre-kickoff artwork stays open (not inferred from Classic eligibility).
