@@ -3,7 +3,7 @@
 import { type Address, type Hex, decodeEventLog, getAddress } from "viem";
 import { rolesEventsAbi } from "./abi.js";
 import { L } from "./literals.js";
-import { type Eip1193, EvidenceError, type PinnedReader, bytes, getBlock, hash32, quantity, rpcRequest } from "./rpc.js";
+import { type Eip1193, EvidenceError, type PinnedReader, bytes, getBlock, hash32, quantity, rpcRequestRateLimited, sleep, type Wait } from "./rpc.js";
 
 export interface RawLog {
   blockNumber: bigint;
@@ -72,13 +72,16 @@ export async function fetchLogs(
   to: bigint,
   pinnedHash: Hex,
   chunk = 1000n,
+  wait: Wait = sleep,
 ): Promise<RawLog[]> {
   const all: RawLog[] = [];
   for (let start = from; start <= to; start += chunk) {
     const end = start + chunk - 1n < to ? start + chunk - 1n : to;
-    const r = await rpcRequest(rpc, "eth_getLogs", [
+    // A public provider may refuse a burst of these from a browser with HTTP 429 (#9.8): the same
+    // range is asked again after a short wait; the answer then passes every check below.
+    const r = await rpcRequestRateLimited(rpc, "eth_getLogs", [
       { address, fromBlock: `0x${start.toString(16)}`, toBlock: `0x${end.toString(16)}` },
-    ]);
+    ], wait);
     if (!Array.isArray(r)) throw new EvidenceError("malformed-response", `eth_getLogs [${start}, ${end}] did not return a list`, r);
     for (const raw of r as Record<string, unknown>[]) {
       if (typeof raw !== "object" || raw === null) throw new EvidenceError("malformed-response", "log is not an object");
