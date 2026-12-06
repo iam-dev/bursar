@@ -59,6 +59,37 @@ export async function rpcRequest(rpc: Eip1193, method: string, params: unknown[]
   }
 }
 
+/** Waits between rate-limited attempts (#9.8): 0.5, 1 and 2 seconds, then the last error stands. */
+export const RATE_LIMIT_WAITS_MS = [500, 1000, 2000] as const;
+export type Wait = (ms: number) => Promise<void>;
+export const sleep: Wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** True only for a rate-limit signal: HTTP 429 or JSON-RPC -32005, anywhere in the error's cause chain. */
+export function isRateLimited(e: unknown): boolean {
+  for (let x = e, depth = 0; x && typeof x === "object" && depth < 8; x = (x as { cause?: unknown }).cause, depth++) {
+    const o = x as { status?: unknown; code?: unknown };
+    if (o.status === 429 || o.code === 429 || o.code === -32005) return true;
+  }
+  return false;
+}
+
+/**
+ * rpcRequest for a request that may be repeated as is (#9.8): retried only on a rate-limit signal,
+ * at most RATE_LIMIT_WAITS_MS.length times. Any other error fails at once. The caller checks the
+ * answer exactly as it checks a first answer.
+ */
+export async function rpcRequestRateLimited(rpc: Eip1193, method: string, params: unknown[], wait: Wait = sleep): Promise<unknown> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await rpc.request({ method, params });
+    } catch (e) {
+      if (!isRateLimited(e) || attempt >= RATE_LIMIT_WAITS_MS.length)
+        throw new EvidenceError("rpc-error", `${method} failed${attempt ? ` after ${attempt + 1} attempts` : ""}: ${describe(e)}`);
+      await wait(RATE_LIMIT_WAITS_MS[attempt]!);
+    }
+  }
+}
+
 export function quantity(v: unknown, what: string): bigint {
   if (typeof v !== "string" || !QUANTITY.test(v)) throw new EvidenceError("malformed-response", `${what} is not a quantity`, v);
   return BigInt(v);
