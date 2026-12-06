@@ -4,6 +4,7 @@
 // stays as its fallback. The evidence panel shows the same run as static, test-bound values.
 import { useEffect, useRef, useState } from "react";
 import { EvidencePanel, TRANSCRIPT_URL } from "./EvidencePanel.js";
+import { PUBLIC_REGISTRY } from "../../inspector/src/registry.js";
 import { Hero3D } from "./hero/Hero3D.js";
 
 /** The narrated demo (#21). Hidden until a real link exists (F4). */
@@ -57,6 +58,17 @@ export function VideoHero() {
   );
 }
 
+/** The deployed demonstration (#9), from the public registry: one source for the addresses. */
+const DEPLOYED = PUBLIC_REGISTRY.find((r) => r.source === "public-chain");
+
+function BasescanLink({ address }: { address: string }) {
+  return (
+    <a className="link mono" href={`https://basescan.org/address/${address}`} rel="noreferrer" title={address}>
+      {`${address.slice(0, 6)}…${address.slice(-4)}`}
+    </a>
+  );
+}
+
 export function Landing() {
   return (
     <div className="page landing">
@@ -93,8 +105,14 @@ export function Landing() {
         </div>
       </section>
       <footer className="landing-foot help">
-        Built on Safe · Zodiac Roles · Uniswap · Base. Demonstrated on a local fork of Base; public deployment pending.{" "}
+        Built on Safe · Zodiac Roles · Uniswap · Base. Execution tests on a local fork of Base; the demo Safe is deployed on Base mainnet for live configuration reads.{" "}
         <a className="link" href={INSPECT_HASH}>Open the inspector</a>
+        {DEPLOYED && (
+          <p data-testid="deployed">
+            Demo Safe on Base mainnet: <BasescanLink address={DEPLOYED.safe} /> · Roles module <BasescanLink address={DEPLOYED.roles} />.
+            Paste the Safe address into the inspector for a live configuration read; the execution tests are recorded on a local fork.
+          </p>
+        )}
       </footer>
     </div>
   );
