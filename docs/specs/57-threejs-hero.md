@@ -111,6 +111,39 @@ Each ends with at least one commit of its own, prefixed `#57.N:`.
   `AI-USE.md` row, checklist mirrored on #57 and its Notion task, pull request to `main`.
 - **Done when:** the entry and row are committed and the PR is open; the builder merges.
 
+## Follow-up subtasks from the PR #59 review (builder: "Fix as suggested", 6 December 2026)
+
+### #57.7 Exception-safe start (review P2)
+
+- `createHero` releases everything it allocated (renderer, GPU resources, canvas, labels) when it
+  throws before returning; the WebGL capability probe in `Hero3D` releases its temporary context.
+- **Done when:** a browser check makes the start fail after the renderer exists and finds no canvas,
+  label or live context left, and the #55 fallback shown.
+- **Verify:** `cd app && npm run e2e:hero`
+
+### #57.8 Deterministic timeline (review P2)
+
+- `HeroHandle.renderAt(t)` pauses the scene and draws the frame at `t` seconds. The browser check
+  steps a test harness (`app/e2e/hero-harness.html`, served by the Vite dev server only, never in the
+  build) through the whole 20 s loop in 0.1 s steps at the stage sizes measured on the production
+  page, so every state is checked regardless of machine speed.
+- **Done when:** the stepped check passes at 320, 390, 768 and 1440 px and the harness is absent
+  from `dist/`.
+- **Verify:** `cd app && npm run e2e:hero && ! ls dist/e2e`
+
+### #57.9 Real-browser behaviour (review P3)
+
+- On the production build: pause stops the canvas changing and play resumes it; a lost WebGL
+  context shows the #55 fallback; navigating front page → inspector → front page three times leaves
+  one canvas, no page error and no WebGL context warning.
+- **Done when:** these checks pass in `npm run e2e:hero`.
+
+### #57.10 Hero checks in CI (review P1)
+
+- The CI `app` job installs Chromium for the app's Playwright version and runs the hero browser
+  checks on the build it already made.
+- **Done when:** CI is green on the PR head with the new step.
+
 ## Not in scope
 
 Verification logic, the inspector, backend or wallet work, new evidence or recordings, `FEEDBACK.md`
