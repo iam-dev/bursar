@@ -270,7 +270,8 @@ load_manifest() {
 # verify_record RPC RECORD DIR: historical verification of a deployment record. Everything is read
 # at the record's read-back block, whose hash must equal the recorded one; every recorded
 # transaction must be the manifest's (sender, destination, value, calldata) and mined with status
-# 1 in the recorded block. Current state is not judged here: that is the inspector's (#10).
+# 1 in the recorded block; the Safe transactions (steps 3 to 9) must each carry one ExecutionSuccess
+# from the Safe and no ExecutionFailure. Current state is not judged here: that is the inspector's (#10).
 verify_record() {
   local rpc=$1 record=$2 dir=$3 block bhash k h tx
   mkdir -p "$dir"
@@ -288,9 +289,14 @@ verify_record() {
     [ "$(cast to-dec "$(jq -r .value "$dir/tx.json")")" = "${TX_VALUE[$k]}" ] || die "verify: value of step $((k + 1)) differs from the manifest"
     cast receipt "$h" --json --rpc-url "$rpc" > "$dir/r.json" || die "verify: no receipt for $h"
     check_receipt "$dir/r.json" || die "verify: step $((k + 1)) has status other than 1"
+    # Steps 3 to 9 are Safe transactions: status 1 alone does not show the inner call succeeded.
+    if [ "$k" -ge 2 ] && [ "$k" -le 8 ]; then
+      check_safe_receipt "$dir/r.json" "$SAFE" \
+        || die "verify: step $((k + 1)) has no ExecutionSuccess from the Safe, or has an ExecutionFailure"
+    fi
     [ "$(jq -r .blockHash "$dir/r.json")" = "$(jq -r ".transactions[$k].blockHash" "$record")" ] || die "verify: step $((k + 1)) is not in the recorded block"
   done
-  echo "verify: the eleven transactions are the manifest's, from the owner, status 1, in the recorded blocks"
+  echo "verify: the eleven transactions are the manifest's, from the owner, status 1, in the recorded blocks; steps 3 to 9 each with one ExecutionSuccess from the Safe and no ExecutionFailure"
   ROLES_FROM_BLOCK=$(cast to-dec "$(jq -r '.transactions[1].blockNumber' "$record")")
   roles_logs "$rpc" "$ROLES_FROM_BLOCK" "$block" "$dir/roles-logs.json"
   fscript "$rpc" "$block" "gate(string,string,bool)" "$MANIFEST" "$dir/roles-logs.json" true || die "verify: Roles events differ"
