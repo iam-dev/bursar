@@ -114,6 +114,54 @@ describe.each(WIDTHS)("front page hero at %i px", (width) => {
   });
 });
 
+describe("behaviour in a real browser (review P3)", () => {
+  it("pause stops the canvas changing and play resumes it", async () => {
+    const { p, errors } = await openLive(1280);
+    await p.click("[data-testid=hero-toggle]");
+    expect(await p.textContent("[data-testid=hero-toggle]")).toBe("Play animation");
+    await p.waitForTimeout(300); // let a frame already in flight land
+    const a = await canvasShot(p);
+    await p.waitForTimeout(1200);
+    expect(Buffer.compare(a, await canvasShot(p))).toBe(0);
+    await p.click("[data-testid=hero-toggle]");
+    await p.waitForTimeout(1200);
+    expect(Buffer.compare(a, await canvasShot(p))).not.toBe(0);
+    expect(errors).toEqual([]);
+    await p.close();
+  });
+
+  it("a lost WebGL context shows the #55 hero instead", async () => {
+    const { p, errors } = await openLive(1280);
+    await p.evaluate(() => {
+      const c = document.querySelector<HTMLCanvasElement>(".h3-stage canvas")!;
+      (c.getContext("webgl2") as WebGL2RenderingContext).getExtension("WEBGL_lose_context")!.loseContext();
+    });
+    await p.waitForSelector("[data-testid=hero-video], [data-testid=hero-poster]", { timeout: 10_000 });
+    expect(await p.locator(".h3-stage").count()).toBe(0);
+    expect(await p.locator("[data-testid=cta-explore]").count()).toBe(1);
+    expect(errors).toEqual([]);
+    await p.close();
+  });
+
+  it("front page → inspector → front page three times leaves one canvas and no WebGL warning", async () => {
+    const { p, errors } = await openLive(1280);
+    const warnings: string[] = [];
+    p.on("console", (m) => { if (/webgl|context/i.test(m.text())) warnings.push(m.text()); });
+    for (let i = 0; i < 3; i++) {
+      await p.evaluate(() => { location.hash = "#/inspect"; });
+      await p.waitForSelector("text=Safe address", { timeout: 10_000 });
+      expect(await p.locator("canvas").count()).toBe(0);
+      await p.evaluate(() => { location.hash = "#/"; });
+      await p.waitForSelector(".h3-stage canvas", { timeout: 20_000 });
+    }
+    await p.waitForTimeout(500);
+    expect(await p.locator("canvas").count()).toBe(1);
+    expect(errors).toEqual([]);
+    expect(warnings).toEqual([]);
+    await p.close();
+  });
+});
+
 describe("failed start (review P2)", () => {
   it("a start that fails after the renderer exists leaves no canvas, label or live context (review P2)", async () => {
     const h = await browser.newPage();
