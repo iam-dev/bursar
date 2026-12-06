@@ -32,4 +32,6 @@ upload and feedback-form submission (not claimed until verified).
 | 16.7.6 | Remaining minor corrections | `docs/WHY-BURSAR.md` leftover instruction; `video/README.md` wording; preset document internal note | review |
 | 16.7.7 | Checks, AI-use row, PR | documentation checks and the app wording test pass; CI green; `AI-USE.md` row; PR with a checklist mapping every finding to its correction, evidence and validation, and an explicit unresolved list; historical PR #65 description corrected | CI; `script/check-feedback.sh` |
 
+| 16.7.8 | Independent review amendments (review of PR #67 at `8ec76f5`, relayed by the builder, 6 Dec about 07:00): F1 four evidence mechanisms (the MCP agent uses Anvil impersonation, not a key); F2 MCP client configuration with absolute paths, tested; F3 VPS build from `main` with the SHA recorded, CSP checked against the current frontend; F4 registered-demo-Safe scope; F5 pre-kickoff disclosure in the public description and a proposed video line for builder approval (script unchanged); F6–F14 minor corrections; source note in `docs/kickoff-gate.md` | each finding corrected or a justified exception recorded on PR #67 | MCP stdio client run; Chromium CSP check; `script/check-feedback.sh`; app wording test; CI |
+
 No `FEEDBACK.md` subtask: the Uniswap integration does not change (`FEEDBACK.md` is not edited).
