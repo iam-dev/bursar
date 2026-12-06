@@ -1,6 +1,6 @@
 # #21 follow-up: the live Three.js hero in the demo video and the presentation
 
-Status: **draft for the builder's approval.** Branch `task/21-hero3d-video` from `main` at `9e27dc1`
+Status: **approved by the builder on 6 Dec (about 04:30) with amendments A1 to A3 below**: D1 = A (full-size hero, compact evidence strip kept), D2 = yes, D3 = no 4K master. Branch `task/21-hero3d-video` from `main` at `9e27dc1`
 (PR #59 merged, #57 closed). Timebox about 2.5 hours. Presentation only: no change to the inspector,
 the verification engine, the MCP server, the recorded evidence or the front-page design.
 
@@ -58,11 +58,24 @@ offline MP4 fallback.
    remaining). Without WebGL, or with `?offline=1`, it plays the committed MP4 from local files, so
    it works with no network.
 
+## Builder amendments (6 Dec)
+
+- **A1 Deterministic camera.** The adapter uses a fixed camera with no pointer parallax, and waits
+  for fonts, layout and the renderer before any frame is captured.
+- **A2 Offline fallback.** The original MP4 stays unchanged as the reference; the presenter's
+  offline fallback is the video-specific render (larger type, persistent disclosure).
+- **A3 Technical evidence kept.** The compact evidence strip keeps the block numbers, the
+  transaction hash and the path to the recorded transcript.
+
+Acceptance also requires: narration, cues and the 3:49 duration unchanged; the presenter tested
+fully offline; the 17 website hero browser checks still passing; the final submission export
+checked to be 1080p and under four minutes.
+
 ## Subtasks
 
 | # | Subtask | Done when | Verify |
 | --- | --- | --- | --- |
-| #21.13 | This spec; original 1080p export committed unchanged | Spec committed; MP4 under `video/public/` with the same sha256 and 1920×1080, 600 frames | `sha256sum`, `ffprobe` |
+| #21.13 | This spec; original 1080p export committed unchanged | Spec committed; MP4 at `video/reference/bursar-hero3d-1080p.mp4` with the same sha256 and 1920×1080, 600 frames | `sha256sum`, `ffprobe` |
 | #21.14 | Shared hero CSS and `HeroOptions.video` | `.h3-*` in `hero.css`; video options default to current behaviour; app unit tests and the 17 hero browser checks pass unchanged | `cd app && npx vitest run && npm run e2e:hero` |
 | #21.15 | `Hero3DShot` adapter and `Hero3DClip` composition | `npm run render:hero3d` reproduces the clip at 1920×1080, 600 frames; stills at 7, 11.5, 16 s show larger labels, the disclosure and no overlap | `cd video && npm run typecheck && npm test && npm run render:hero3d` |
 | #21.16 | Test segment integration (per D1) | The hero follows the six agent cues in placeholder timing; stills at each cue; the narration and length are unchanged; existing video tests pass | `npm test`, `npm run stills` |
