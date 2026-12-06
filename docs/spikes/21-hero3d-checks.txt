@@ -1,0 +1,43 @@
+#21.13 to #21.19 checks, Sun 6 December 2026 (Netherlands time), branch task/21-hero3d-video.
+Presentation only. No chain, RPC or transaction involved.
+
+#21.13 reference export
+- video/reference/bursar-hero3d-1080p.mp4: 1920x1080, 30 fps, 600 frames, 20.0 s, H.264,
+  sha256 da2980ca2d0723b64cbfbf8ce25a9e01b118fd5ea719e7ccdc48bfd0d77ba2ad (same as the export the
+  builder reviewed; the 910x512 copy seen in review was a transfer transcode).
+
+#21.14 website unchanged
+- app: 115 unit tests passed; typecheck clean; build and bundle check passed.
+- Hero browser checks (npm run e2e:hero): 17 passed; the screenshots the run rewrites were
+  byte-identical to the committed ones (git status clean).
+
+#21.15 clip
+- npm run render:hero3d:video -> presenter/public/hero3d-video-1080p.mp4: 1920x1080, 600 frames,
+  20.0 s, 4.97 MB, sha256 30cbca99a4c7799ecdd85d2f924e5468607b71fec5c3376cd9e7d5b32d3b0dda.
+- Stills at 7, 11.5 and 16 s checked by eye: larger labels, disclosure, no overlap.
+
+#21.16 Test segment
+- video: 33 tests at the time (test/hero3d.test.ts: cue mapping monotonic, real time after swap,
+  hold at 19.3 s, 3:49 kept; evidence strip matches the transcript's execution block and tx hash).
+- Stills at frames 3335, 3420, 3570, 3700, 3830, 3880, 3960, 3985 checked by eye. Found and fixed:
+  labels scaled by width overlapped on the wider-than-16:9 stage; now scaled by min(width, height).
+- Full placeholder render (npm run render, no voice): out/bursar-demo.mp4, 1920x1080, 229.0 s
+  (3:49), no audio track (no recording yet). Rendering took about 6.5 minutes here.
+
+#21.17 presenter
+- npm run present:build, then scripts/check-hero-slide.cjs with every request to a non-loopback
+  host aborted: 18/18 passed, three runs in a row (live scene: keys 1 to 5, held frame, P plays,
+  → to the demo, no page error; ?offline=1: local MP4 1920x1080 20 s, key 2 seeks to 7 s, P plays,
+  no request left the machine). Only the interactive demo iframe (localhost:5173) is non-local.
+- scripts/rehearse-demo.cjs with the app on 5173: 15/15 (B7b/B7c: after ← to the end of Test, →
+  opens the hero slide, → again the demo).
+
+#21.19 sound design
+- npm run sfx twice: identical files (md5). Each file 48 kHz mono 16-bit, peak -12.0 dBFS.
+- Test segment rendered with sfx on (frames 3300 to 4000): effect onsets at 6.70, 12.00, 16.27,
+  18.13, 21.13 s, matching the cue frames exactly; peak -28.8 dBFS before normalization.
+- Loudness pipeline (scripts/loudness.ts) on a 40 s stand-in voice (modulated pink noise, -31.6
+  LUFS) mixed with the effects at the same gain: output -15.01 LUFS, -1.50 dBTP, no errors. Effects
+  alone at that gain: -40.2 LUFS, -25.9 dBTP. Not yet run on the builder's real recording.
+- video: 36 tests passed (test/sfx.test.ts: off by default and in the presenter, five effects in
+  order inside the Test segment, file format and level).
