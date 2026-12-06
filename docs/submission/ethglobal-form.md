@@ -1,7 +1,6 @@
 # Bursar — ETHGlobal Agentic Markets 2026: submission text
 
-Version: 0.4 — v0.3 (revised after the second independent review) with the corrections from the
-Claude Code check of 6 December 2026, about 06:15, against `main` at `be61d1e`
+Version: 0.5 — v0.4 with the documentation-audit corrections of 6 December 2026 (#16.7)
 
 Evidence baseline: Claude Code re-review of main at 2db429f, 5 December 2026; check of v0.3 against
 `main` at `be61d1e`, 6 December 2026. No independent test rerun in this revision. Public deployment
@@ -9,9 +8,11 @@ and hosted URL remain unconfirmed. Select the applicable deployment wording befo
 
 Changes from v0.3 (6 December):
 
-- Uniswap implementation link re-pinned to `2db429f`, lines 99–117 (at `7d5cf24`, line 99 is a
-  blank closing brace; `conditions()` starts at line 101). Same link as
-  [`uniswap-prize.md`](uniswap-prize.md).
+- Uniswap implementation link re-pinned to `2db429f`, lines 99–117, to match the README and
+  [`uniswap-prize.md`](uniswap-prize.md). **Correction (v0.5):** v0.4 gave the reason as "at
+  `7d5cf24`, line 99 is a blank closing brace". That was wrong: the original v0.3 link was valid
+  (`conditions()` is at line 99 at `7d5cf24`; the file is unchanged between the two commits). The
+  re-pin changes nothing but the commit in the URL.
 - Demonstration URL: domain `bursarprotocol.xyz` named; hosting is pending (Notion task "Host the
   frontend on the VPS at bursarprotocol.xyz").
 - Checklist and pre-submission notes updated for work merged since v0.3: README (#17 closed),
@@ -20,6 +21,10 @@ Changes from v0.3 (6 December):
   Prizes) listed explicitly (review of PR #65, F2).
 - Section 8: Classic track eligibility confirmed by the builder; `AI-USE.md` and
   `docs/decisions.md` brought in line with `docs/kickoff-gate.md`.
+
+Changes in v0.5 (documentation audit, #16.7): the corrected re-pin reason above; the video
+timeline replaced by the rendered script's; the obsolete v0.3 review notes removed from section 8;
+evidence kinds told apart (section 8); the unsourced "live judging" line removed.
 
 Everything else is the builder's v0.3 text, unchanged.
 
@@ -157,21 +162,24 @@ Before submission: `FEEDBACK.md` is finalised and the draft status removed (#18.
 
 ## 5. Video
 
-Target 3:30; maximum 4:00; own voice, at least 720p per project plan. Do not speed up footage.
+Maximum 4:00; own voice, at least 720p per project plan. Do not speed up footage.
 
-| Time | Content |
+The rendered video follows [`video/src/script/segments.ts`](../../video/src/script/segments.ts)
+(planned times from [`video/SPEAKER-SCRIPT.md`](../../video/SPEAKER-SCRIPT.md), 522 words). With
+placeholder timing the render is 3:49 (3:45 of narration plus a 4 second tagline hold); after the
+voice-over is synced the length follows the recording. Check the final export is 1080p and under
+four minutes.
+
+| Planned time | Content |
 | --- | --- |
-| 0:00–0:25 | Problem: delegated authority needs understandable evidence |
-| 0:25–1:05 | Inspect role, permitted actions and authorized input |
-| 1:05–2:10 | Show authorized and prohibited controls; include 15 seconds of deterministic MCP agent demonstration |
-| 2:10–2:45 | Explain the three findings and evidence boundaries |
-| 2:45–3:10 | Show revocation or drift; identify recorded evidence |
-| 3:10–3:30 | Architecture, limitations and closing tagline |
+| 0:00–0:25 | Problem: delegated authority needs evidence |
+| 0:25–1:07 | Inspect: the role, its permitted actions and the authorized input |
+| 1:07–2:13 | Test: authorized and prohibited controls, and the agent |
+| 2:13–2:48 | Understand: three separate findings and the evidence boundaries |
+| 2:48–3:13 | Revocation and drift (recorded evidence) |
+| 3:13–3:45 | Architecture, limits and closing |
 
 Closing: Bursar. Verify before you delegate.
-
-(Internal note: the built video follows its own script, `video/src/segments.ts`, at 3:49 with
-placeholder timing; check the final export is 1080p and under four minutes.)
 
 ## 6. Future opportunities
 
@@ -192,19 +200,32 @@ Suggested selections, subject to builder’s actual intentions and available opt
 - [ ] Verify public repository, commit history, final claims and evidence links.
 - [ ] Submit project.
 
-Internal target: Sunday 6 December 2026, 16:00 Amsterdam time. Official deadline per project plan: 18:00. Live judging round 2 per review: Monday 7 December, 18:00 Amsterdam time.
+Internal target: Sunday 6 December 2026, 16:00 Amsterdam time. Official deadline per project plan: 18:00.
 
-## 8. Independent review notes (not public submission copy)
+## 8. Notes for the builder (not public submission copy)
 
-This revision retains the accepted v0.2 changes and incorporates F1–F4 and the minor findings from submission-v0.2-review.md. Screenshot live reads are local-fork development evidence; controls are simulated and unsigned; the hosted live-read claim is conditional on confirming the actual public build; the pre-kickoff disclosure is stated directly for builder confirmation. Select Base only in the network field. Classic eligibility was confirmed on 4 December per the review of docs/kickoff-gate.md; no eligibility explanation is needed in the form. Do not paste internal notes, conditional headings or this section into ETHGlobal. The Uniswap permalink remains valid per the re-review; re-pin if the preset changes.
+Do not paste internal notes, conditional headings or this section into ETHGlobal. Select Base only
+in the network field.
 
-**Eligibility (v0.4):** confirmed by the builder on 6 December; `AI-USE.md` and `docs/decisions.md`
-now agree with `docs/kickoff-gate.md`.
+- **Eligibility:** Classic track eligibility was recorded as confirmed on 4 December in
+  `docs/kickoff-gate.md` and confirmed again by the builder on 6 December; `AI-USE.md` and
+  `docs/decisions.md` agree. No eligibility explanation is needed in the form. Eligibility is not
+  approval of any specific pre-kickoff artwork (section 2).
+- **Kinds of evidence, kept apart in every claim:**
+  - *Unsigned simulations:* the interface's six controls are read-only `eth_call`s from the agent
+    address on a local Base fork, "not signed by the agent's key" (recorded in
+    `app/src/recorded/*.json`); the Foundry fork tests call from the agent address (`vm.prank`).
+  - *Signed local-fork transactions:* `script/signed-controls.sh` sends eight controls as
+    transactions signed with anvil's public development key on a loopback fork (chain ID 31337),
+    recorded in `docs/spikes/06-signed-records.json`; the MCP agent's one swap was executed on a
+    local fork (`mcp/evidence/agent-transcript-d65a7e4.json`).
+  - *Public-chain execution:* none. Level B wording covers public configuration reads only;
+    execution evidence stays recorded fork evidence.
+- **Uniswap permalink:** valid; re-pin only if the preset changes.
+- **Status (6 December, about 07:00):** README done (#17 closed); `FEEDBACK.md` done, feedback form
+  open (#18.6); public deployment not done (#9; the builder plans it for 09:00); hosting at
+  bursarprotocol.xyz not done; video rendered with placeholder timing, voice-over open (#21).
+  Builder inputs still open: design tools (section 3) and the feedback rating (section 4).
 
-The second review still identifies five open P0s: README (#17), FEEDBACK.md and feedback form (#18), deployment decision (#9; no broadcast), hosted demo URL, and video. Level C remains the default until public deployment is confirmed. This draft does not claim those blockers have been resolved. No test counts are invented. The reviewer should check the final commit, screenshots, organizer approvals, technical claims and submission fields. No GitHub, Notion or ETHGlobal changes were made by preparing this document.
-
-(v0.4 status of those five: README done (#17 closed); `FEEDBACK.md` done, form open; deployment
-planned for 6 December 09:00 by the builder; hosting at bursarprotocol.xyz in progress; video built,
-voice recording open.)
-
-Sources: original bursar-submission-review.md, independent submission-draft-review.md, second independent submission-v0.2-review.md, repository README, CLAUDE.md and AI-USE.md, and supplied ETHGlobal form screenshots.
+Sources: the builder's v0.3 (written from three independent reviews that are not in this
+repository), the repository README, `CLAUDE.md`, `AI-USE.md` and the documentation audit (#16.7).
