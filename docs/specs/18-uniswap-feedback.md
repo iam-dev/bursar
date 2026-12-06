@@ -105,6 +105,23 @@ Wording follows CLAUDE.md: no "safe" as a claim, "secure", "guaranteed" or "maxi
 
 18.5 and 18.6 are the builder's; Claude Code does not tick them.
 
+### 18.5 finalisation (builder, 6 December 2026)
+
+The builder approved `FEEDBACK.md` with minor corrections and asked Claude Code to finalise it
+through the normal review process: executive summary; approvals shared per owner, token and spender;
+"no permission-boundary violation across the 258 tested variants" instead of categorical exploit
+language; the fixed per-hop floor told apart from quote-relative slippage controls; Foundry evidence
+told apart from inspector, interface and MCP evidence; allowance consumption scoped to the supported
+preset; draft status removed; repository references and README integration links verified; test
+results, feedback and limits kept. No new implementation or testing unless verification finds an
+inconsistency. The form submission (18.6) stays with the builder.
+
+| # | Subtask | Done when | Verify |
+| --- | --- | --- | --- |
+| 18.5.1 | Apply the corrections | each correction above is in `FEEDBACK.md`; test counts unchanged; no draft status | `script/check-feedback.sh` exits 0 |
+| 18.5.2 | Verify references | every relative link in `FEEDBACK.md` and `README.md` resolves; every pinned README line link shows the same code on `main`; integration-test counts cited from a recorded CI run on `main` | the checks in `docs/spikes/18-feedback-final.txt` |
+| 18.5.3 | Records and review | AI-USE row; PR to `main`; the builder merges | PR link on #18 |
+
 **Verify note for 18.2:** `script/check-feedback.sh` prints each problem (missing linked path,
 missing named test, a `utm_` parameter, a banned expression) and exits non-zero if there is any.
 It is reused by the ongoing rule below.
