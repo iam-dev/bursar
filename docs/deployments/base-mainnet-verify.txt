@@ -1,0 +1,9 @@
+# Independent historical verification of deployments/base-mainnet.json (#9.4)
+# Run from a separate Claude Code cloud session, 6 Dec 2026 about 12:10 Netherlands time, on branch task/9-broadcast at cc682ff.
+# Command: BASE_RPC_URL=<Alchemy Base mainnet endpoint> script/deploy-base.sh --verify deployments/base-mainnet.manifest.json deployments/base-mainnet.json
+# Provider: Alchemy (credential injected by the session's network proxy; no key in this file). Exit status 0.
+
+verify: the eleven transactions are the manifest's, from the owner, status 1, in the recorded blocks; steps 3 to 9 each with one ExecutionSuccess from the Safe and no ExecutionFailure
+Roles events after membership: exactly the expected 8 Roles events, block 66822252
+read-back passed at block 66822252
+VERIFY PASSED: historical deployment evidence at block 66822252 (0x341911cac8dc3dda9de0e59ea0510fd56167ba0cb0d577bddf831ed62c299b2a). Not a judgement of the current state.
