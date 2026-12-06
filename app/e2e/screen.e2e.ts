@@ -31,7 +31,8 @@ async function page(opts: { dev: boolean; offline?: boolean }): Promise<Page> {
   const p = await browser.newPage({ viewport: { width: 1100, height: 1000 }, deviceScaleFactor: 2 });
   if (opts.dev) await p.addInitScript((d) => ((window as unknown as { __BURSAR_DEV__: unknown }).__BURSAR_DEV__ = d), devInit);
   if (opts.offline) await p.route(/^(?!http:\/\/(127\.0\.0\.1|localhost)[:/])/, (r) => r.abort());
-  await p.goto(base);
+  // #55: `/` is the front page; the inspector these tests cover is at #/inspect.
+  await p.goto(new URL("#/inspect", base).href);
   return p;
 }
 
