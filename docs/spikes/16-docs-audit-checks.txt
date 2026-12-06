@@ -68,3 +68,39 @@ src/config/BaseAddresses.sol), UNISWAP_API_KEY, ANTHROPIC_API_KEY, SAFE_API_KEY,
 NEXT_PUBLIC_BASE_RPC_URL, NEXT_PUBLIC_DEMO_SAFE_ADDRESS, NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID.
 AGENT_PRIVATE_KEY and OWNER_PRIVATE_KEY are not read: script/simulate.sh and
 script/signed-controls.sh refuse to run while they are set; removed and documented as such.
+
+## #16.7.8 independent review amendments (6 Dec, about 07:01 - 07:05)
+
+Review of PR #67 at 8ec76f5 (ChatGPT, relayed by the builder). Each P1/P0 claim re-checked against
+the code before changing anything:
+  F1  mcp/src/agent/chain.ts:27 calls anvil_impersonateAccount for the agent; no key. Confirmed.
+  F2  the relative command mcp/node_modules/.bin/tsx with cwd mcp/ is ambiguous; client.ts uses an
+      absolute path. Confirmed.
+  F3  docs/specs/11-interface.md built task/11-interface. Confirmed.
+  F4  inspector/src/registry.ts: PUBLIC_REGISTRY is []. Confirmed.
+  F5  video/SPEAKER-SCRIPT.md has no pre-kickoff disclosure. Confirmed. ethglobal.com/rules not
+      fetched from here (403); the requirement is recorded as the review's report.
+
+MCP client (F2): the MCP SDK's stdio client, started from /tmp (not the repository), with the
+README's configuration: command <repo>/mcp/node_modules/.bin/tsx, args [<repo>/mcp/src/main.ts],
+no cwd, BURSAR_MCP_FORK_RPC unset.
+  tools listed                                  bursar_inspect, bursar_test_action
+  bursar_inspect {safe: 0xca1F...b0Db}          mode "recorded", network "local-fork", block 65890303
+Also passed with args [src/main.ts] and cwd <repo>/mcp (the repository client's form).
+
+CSP (F3): app built at this branch (npm run build && npm run check-bundle, passed; the app code
+is unchanged from main be61d1e). app/dist served by a local Node server with exactly the nginx
+example's headers (Content-Security-Policy, X-Content-Type-Options nosniff, Referrer-Policy
+no-referrer), SPA fallback and range requests, loaded in Playwright Chromium for 6 s per page:
+  /            WebGL on (SwiftShader)   canvas 1; securitypolicyviolation events 0; console errors 0
+  /            WebGL off                video hero-loop.webm playing (readyState 4); violations 0;
+                                        console errors 0
+  /#/inspect   both runs                "Recorded cases"; violations 0; console errors 0
+  document.fonts                        empty (no web fonts; system fonts only)
+Not exercised: live reads to mainnet.base.org and base-rpc.publicnode.com (allowed by connect-src;
+the cloud proxy refuses both hosts).
+
+Documentation checks after the amendments:
+  script/check-feedback.sh                      FEEDBACK.md checks passed (FEEDBACK.md not edited)
+  cd app && npx vitest run test/wording.test.ts 9 passed
+  banned words in the changed files             none, except rule lists and negations
