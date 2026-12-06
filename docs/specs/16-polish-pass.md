@@ -50,7 +50,9 @@ Each ends with a commit of its own, prefixed `#16.N:`.
   freeze; anything that would need a feature is listed for the builder instead of fixed.
   Done when the list is in Result with each item marked fixed or left for the builder. Fresh
   screenshots go to scratch storage; committed screenshots stay unchanged (F2).
-  Verify: `cd app && npm run e2e -- --trace off`, then `git status app/e2e/screenshots` is clean.
+  Verify: `cd app && npm run e2e`, then `git status app/e2e/screenshots` is clean except for the
+  local block hash in the three live shots. (Corrected 6 Dec: the original `npm run e2e -- --trace off`
+  is invalid, because Vitest rejects `--trace`; see `docs/spikes/16-checks.txt`.)
 - **16.3 Five-second test (builder):** Claude Code adds a three-question script to this spec
   (what does this check, how much can the agent spend, what was verified). The builder shows the
   front page and the inspector to one other person and records their answers here. Claude Code does
@@ -106,4 +108,5 @@ Wrong network, RPC timeout and inconclusive states are covered by the unit and c
 (`app/test/states.test.tsx`), which pass. The anvil-backed browser suite (`npm run e2e`) was **not
 run** in this session: Foundry (anvil) is not installed in this container. Its assertions do not
 cover the changed control text (only the separate revocation line), so no change to it is expected;
-the builder can run it with `cd app && npm run e2e -- --trace off`.
+the builder can run it with `cd app && npm run e2e` (corrected 6 Dec; it has since run: 8/8, see
+`docs/spikes/16-checks.txt`).
