@@ -44,10 +44,12 @@ describe("front page", () => {
     expect(screen.queryByLabelText("Safe address")).toBeNull();
   });
 
-  it("hides Watch the demo while #21 has no video link (F4)", () => {
-    expect(DEMO_VIDEO_URL).toBeNull();
+  it("links Watch the demo to the submission's ETHGlobal showcase page (#21, F4)", () => {
+    expect(DEMO_VIDEO_URL).toBe("https://ethglobal.com/showcase/bursar-cidd4");
     render(<Site />);
-    expect(screen.queryByTestId("cta-video")).toBeNull();
+    const cta = screen.getByTestId("cta-video");
+    expect(cta.getAttribute("href")).toBe("https://ethglobal.com/showcase/bursar-cidd4");
+    expect(cta.textContent).toBe("Watch the demo");
   });
 
   it("plays a muted inline loop with a pause control", () => {
