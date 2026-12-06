@@ -692,7 +692,7 @@ Builder's review of the draft specs, about 03:25 Netherlands time.
 
 ## 6 December 2026: project submitted to ETHGlobal (#22)
 
-- **Recorded (builder, in the Claude Code session, about 12:35 Netherlands time):** "video is
+- **Recorded (builder, in the Claude Code session, about 12:25 Netherlands time):** "video is
   uploaded and project is submitted https://ethglobal.com/showcase/bursar-cidd4". Submitted before
   the internal target (16:00) and the official deadline (18:00).
 - The showcase page was not fetched from the session (Cloudflare challenge); the URL is the

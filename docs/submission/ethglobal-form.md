@@ -245,7 +245,7 @@ in the network field.
   - *Public-chain execution:* none. Level B wording covers public configuration reads only;
     execution evidence stays recorded fork evidence.
 - **Uniswap permalink:** valid; re-pin only if the preset changes.
-- **Status (6 December, about 12:35): submitted.** The builder submitted the project to ETHGlobal;
+- **Status (6 December, about 12:25): submitted.** The builder submitted the project to ETHGlobal;
   showcase https://ethglobal.com/showcase/bursar-cidd4 (reported by the builder; the page is behind
   a Cloudflare challenge and was not fetched from the session). The video is uploaded (builder). The
   submitted form's field values are as the builder entered them; this draft is not a copy of it.
