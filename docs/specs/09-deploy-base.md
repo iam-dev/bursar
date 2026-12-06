@@ -220,6 +220,7 @@ The owner needs ETH for 0.03 funding plus gas. The agent needs no ETH for #9.
 | 9.4 | Record and independent read-back | `deployments/base-mainnet.json` and `docs/deployments/base-mainnet.md` committed; `--verify` repeats the read-back from this session at a stated block | the command, block number shown |
 | 9.5 | `FEEDBACK.md` | the "no public-chain deployment yet" lines name the deployment and its record, and keep public-chain configuration evidence apart from fork execution evidence; no other change | `script/check-feedback.sh` |
 | 9.6 | Result and mirroring | `docs/deployments/base-mainnet.md` maps the "done when" and each criterion to its evidence; `.env.example`; `AI-USE.md`; checklists; full suite, simulator and signed controls unchanged; pull request | `forge fmt --check && forge clean && forge test` |
+| 9.7 | Public registry and live inspection (builder approval in the session, 6 Dec, after the deployment) | `PUBLIC_REGISTRY` holds the deployed Safe with the identities and Roles creation block of `deployments/base-mainnet.json`; the inspector returns "matches preset" for it from two independent public endpoints, recorded as public-chain configuration evidence apart from fork execution evidence; the app's default endpoints, log chunk and the documented CSP allow that live read | `npx tsx inspector/src/cli.ts --rpc <primary> --secondary-rpc <secondary> --safe <Safe>`; inspector and app tests |
 
 ## As built (9.1, 5 December)
 
