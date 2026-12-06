@@ -540,3 +540,23 @@ entry. The review and the decisions are the builder's, made with ChatGPT. Sessio
 - **Uniswap prize work:** `FEEDBACK.md` refreshed (18.8), applicability paragraph in
   `docs/submission/uniswap-prize.md` (18.9). The builder reviews `FEEDBACK.md` (18.5) and submits the
   Uniswap Developer Feedback Form (18.6). Spec: [`docs/specs/18-prize-selection.md`](specs/18-prize-selection.md).
+
+## 6 December 2026: #16 approved; #34 designed and deferred; #19 not approved
+
+Builder's review of the draft specs, about 03:25 Netherlands time.
+
+- **#16 polish pass:** approved with amendments F1 to F3 and a one-hour timebox, on
+  `task/16-polish` from `main`. 16.3 (five-second test) stays open until the builder runs it.
+- **#34 npm package: design accepted, implementation deferred.** Finding: the unscoped npm name
+  `bursar-mcp` is taken by an unrelated project (versions 0.1.0 to 0.3.0, 28 September to 2 October
+  2026, another maintainer, a different product), checked with `npm view bursar-mcp` on 6 Dec about
+  03:20. Decisions: D1 a package scoped to the builder's npm account; D2 the obsolete Friday
+  placeholder requirement is removed; D3 recorded mode only, with the existing local-install fallback
+  kept. Nothing is implemented or published now; no npm credentials are supplied. Planning record:
+  [`docs/specs/34-npm-package.md`](specs/34-npm-package.md).
+- **#19 optional P2: not approved, no waiver.** JSON export and multiple roles stay deferred; ENS
+  stays cut; the P0 gate and the prize decision above are unchanged. Planning record only:
+  [`docs/specs/19-optional-p2.md`](specs/19-optional-p2.md).
+- **After #16:** optional development stops. Priorities: #9, #11, #21, #18, eligibility
+  confirmation, #22. The feature freeze stays; no public transaction or npm publication is
+  authorized.

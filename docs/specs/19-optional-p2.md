@@ -1,6 +1,6 @@
 # Spec #19: optional P2 items (ENS identity, result export, multiple roles)
 
-Sun 6 December 2026. Issue [#19](https://github.com/iam-dev/bursar/issues/19). **Status: draft,
+Sun 6 December 2026. Issue [#19](https://github.com/iam-dev/bursar/issues/19). **Status: planning record. Not approved by the builder 6 Dec; no waiver; nothing is built.** Original status: draft,
 awaiting the builder's decision. Nothing is built before it.** P2, execution order 25, first on the
 cut order.
 
