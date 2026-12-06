@@ -50,7 +50,9 @@ Each ends with a commit of its own, prefixed `#16.N:`.
   freeze; anything that would need a feature is listed for the builder instead of fixed.
   Done when the list is in Result with each item marked fixed or left for the builder. Fresh
   screenshots go to scratch storage; committed screenshots stay unchanged (F2).
-  Verify: `cd app && npm run e2e -- --trace off`, then `git status app/e2e/screenshots` is clean.
+  Verify: `cd app && npm run e2e`, then `git status app/e2e/screenshots` is clean except for the
+  local block hash in the three live shots. (Corrected 6 Dec: the original `npm run e2e -- --trace off`
+  is invalid, because Vitest rejects `--trace`; see `docs/spikes/16-checks.txt`.)
 - **16.3 Five-second test (builder):** Claude Code adds a three-question script to this spec
   (what does this check, how much can the agent spend, what was verified). The builder shows the
   front page and the inspector to one other person and records their answers here. Claude Code does
@@ -77,6 +79,14 @@ Each ends with a commit of its own, prefixed `#16.N:`.
   Verify: `cd app && npm run typecheck && npm test && npm run build && npm run check-bundle`.
 - **16.5 Record and mirror:** `AI-USE.md` row, issue #16 checklist, Notion task, a focused PR. Done
   when the PR is open; the builder reviews and merges.
+- **16.6 CSS class collision (builder, 6 Dec, review of PR #62):** rename the front-page
+  `EvidencePanel` class to `recorded-evidence` and its selectors; keep the inspector's `.evidence`
+  rules unchanged; add a regression test for the distinct classes; rerun the 8 inspector and 17
+  hero browser tests; regenerate the inspector screenshots; confirm the front-page hero and panel
+  are visually unchanged and that the video's `ScreenPan` sizes, crops and highlights still fit the
+  screenshots. No other change. Done when all of that holds and CI passes.
+  Verify: `cd app && npx vitest run test/evidence-classes.test.tsx && npm run e2e && npm run e2e:hero`;
+  screenshot sizes equal the `imageWidth`/`imageHeight` values in `video/src/scenes/`.
 
 ## Result
 
@@ -106,4 +116,5 @@ Wrong network, RPC timeout and inconclusive states are covered by the unit and c
 (`app/test/states.test.tsx`), which pass. The anvil-backed browser suite (`npm run e2e`) was **not
 run** in this session: Foundry (anvil) is not installed in this container. Its assertions do not
 cover the changed control text (only the separate revocation line), so no change to it is expected;
-the builder can run it with `cd app && npm run e2e -- --trace off`.
+the builder can run it with `cd app && npm run e2e` (corrected 6 Dec; it has since run: 8/8, see
+`docs/spikes/16-checks.txt`).

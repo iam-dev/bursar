@@ -18,7 +18,7 @@ export const EVIDENCE = {
 export function EvidencePanel() {
   const e = EVIDENCE;
   return (
-    <section className="evidence" aria-labelledby="evidence-title" data-testid="evidence">
+    <section className="recorded-evidence" aria-labelledby="evidence-title" data-testid="evidence">
       <h2 id="evidence-title">Recorded execution evidence</h2>
       <p className="help" data-testid="ev-provenance">
         Local fork of Base · upstream block {e.upstreamBlock} · swap executed in local-fork block {e.executionBlock}
