@@ -649,5 +649,26 @@ Builder's review of the draft specs, about 03:25 Netherlands time.
   the confirmed identities and creation block, and verify the public inspector result without
   mixing in recorded fork execution evidence. If any transaction was already submitted, report its
   hash and the deployment state first; no automatic retry or recovery.
-- **Status:** F1, F3 and F4 done on the branch (see `docs/specs/09-deploy-base.md`); F2 waits for
-  the two addresses.
+- **Status:** F1 to F4 done on the branch (see `docs/specs/09-deploy-base.md`); F2 done in
+  `1ec2ec7` with the builder's addresses. Accepted in the review of PR #68 below.
+
+## 6 December 2026: PR #68 (#9 deployment tooling) approved; implementation and rehearsal accepted
+
+- **Decision (builder, independent review of PR #68 at `1ec2ec7`, about 11:11 Netherlands time):**
+  CI green; approved for merge. F1 to F4 accepted. The actual-address rehearsal and the
+  disposable-keystore signing rehearsal accepted. No further deployment implementation changes
+  are required. #9.0, #9.1 and #9.2 are complete.
+- **Reviewed manifest:** `0x4e588621b92a6ca2fd547e68d3b245e0cfc5cf6fa9c70109ee46702dff5fb010`,
+  source commit `e0705eb`. Do not regenerate it unnecessarily.
+- **Funding:** the recorded owner balance (0.0099 ETH) is not sufficient against the rehearsal's
+  requirement of about 0.030455366 ETH. The builder resolves funding locally and confirms both
+  wallet identities.
+- **Broadcast (#9.3):** still not authorized. It needs the builder's separate explicit
+  authorization of the exact reviewed manifest hash and successful fresh mainnet pre-checks.
+- **After a broadcast:** keep all eleven transaction hashes and receipts; verify the deployment
+  independently through the second RPC provider; record the actual deployment block, block hash
+  and addresses; populate `PUBLIC_REGISTRY`; verify the live inspector configuration; update
+  README, `FEEDBACK.md` and the submission's deployment wording accurately. Do not mix recorded
+  fork execution evidence with public-chain configuration evidence.
+- **Not allowed:** a live swap, automatic recovery, a repeated owner call, unrelated refactoring or
+  a new feature.

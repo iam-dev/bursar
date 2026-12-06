@@ -3,8 +3,10 @@
 Drafted Fri 4 December 2026, about 23:59, by Claude Code. Amended Sat 5 December, about 00:10,
 after the builder forwarded an independent ChatGPT review of the draft at `6d45522` (verdict:
 conditional approval, seven required amendments F1 to F7; section "Review amendments" maps each
-to its place here). **Status: conditionally approved. 9.1 may be implemented; 9.2 waits for the
-builder's two public addresses; nothing may be broadcast.** Issue:
+to its place here). **Status (6 December, builder's review of PR #68 at `1ec2ec7`): 9.0, 9.1 and 9.2 accepted;
+manifest `0x4e588621…5fb010` (source commit `e0705eb`) reviewed. 9.3 to 9.6 open: nothing may be
+broadcast until the builder separately authorizes that exact manifest hash and fresh mainnet
+pre-checks pass.** Issue:
 [#9](https://github.com/iam-dev/bursar/issues/9). Branch: `task/9-deploy`.
 
 **Goal:** one demo Safe on Base mainnet with a Roles v2.1.1 module and the #7 preset applied,
@@ -257,9 +259,21 @@ the actual-address rehearsal only; no public transaction authorized.
 | Finding | As built |
 | --- | --- |
 | F1 integrate main | `main` (`b42b94b`) merged into the branch without rebasing (`24ccaa5`); both sides of the logs kept in date order; `forge test` 259 passed on the merged tree. |
-| F2 actual-address manifest and rehearsal | Waits for the builder's owner and agent public addresses (9.2). |
+| F2 actual-address manifest and rehearsal | Done (`1ec2ec7`): owner `0x9a464B25A4E90803cAFf7182984587B9a0Cea726`, agent `0x4ffd9c5a5397fcC4E6eD7Fd1d1B01B3fd21227D4`; manifest hash `0x4e588621b92a6ca2fd547e68d3b245e0cfc5cf6fa9c70109ee46702dff5fb010` (commit `e0705eb`); predicted Safe `0xB6591f7bE87E41336793377d466f93D58f118db6`, Roles `0x13068210Fd608720C0134B4Ff25880Ed75456343`; rehearsal on a local fork of Base at block 66,799,245 passed (record: `docs/deployments/base-mainnet-rehearsal.txt`). Owner balance at the time 0.0099 ETH against about 0.030455 ETH required: not sufficient. |
 | F3 signing sequence | `--rehearse-signing`: a disposable keystore created and deleted by the run, a manifest planned with its address as owner, the eleven transactions sent through the broadcast's keystore branch (`cast mktx`, hash written, `cast publish`); the hash written before publication equals the mined hash for every step. Record: `docs/deployments/base-mainnet-signing-rehearsal.txt`. `--broadcast` unchanged. |
 | F4 Safe execution events in verification | `verify_record` (used by `--verify` and by every rehearsal) requires one `ExecutionSuccess` from the Safe and no `ExecutionFailure` for steps 3 to 9, as the broadcast already did. Exercised on real receipts in the signing rehearsal; the failure cases of `check_safe_receipt` are covered by `--selftest`. No negative control with an actual failed Safe step is run. |
+
+**Builder's review of PR #68 at `1ec2ec7` (6 December, about 11:11 Netherlands time):** CI green;
+approved for merge. F1 to F4 accepted; the actual-address rehearsal and the disposable-keystore
+signing rehearsal accepted; no further deployment implementation changes required. The manifest is
+not to be regenerated without need. Funding of the owner and confirmation of both wallet
+identities are the builder's, locally. 9.3 needs the builder's separate explicit authorization of
+the exact reviewed manifest hash and successful fresh mainnet pre-checks. After a broadcast: keep
+all eleven transaction hashes and receipts; verify independently through the second RPC provider;
+record the actual deployment block, block hash and addresses; populate `PUBLIC_REGISTRY`; verify
+the live inspector configuration; update README, `FEEDBACK.md` and the submission's deployment
+wording. Public-chain configuration evidence stays apart from recorded fork execution evidence. No
+live swap, automatic recovery, repeated owner call, unrelated refactoring or new feature.
 
 ## Review amendments
 
