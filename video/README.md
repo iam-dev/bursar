@@ -96,7 +96,7 @@ presentation, with speaker notes on what to click (the recorded local-fork cases
 control's decoded record, revocation or drift, and the unsupported periodic refill). "Back to
 slides" or → returns to the deck; "Open in a new tab" is there if the app cannot be framed. The app
 URL is, in order: `?app=<url>` on the presenter's address, the URL typed in the notes panel (kept in
-this browser), `VITE_BURSAR_APP_URL` at build time, else `http://localhost:5173/`, the app's own dev
+this browser), `VITE_BURSAR_APP_URL` at build time, else `http://localhost:5173/#/inspect`, the app's own dev
 server. Start it in a second terminal first:
 
 ```bash

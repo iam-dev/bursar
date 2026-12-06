@@ -13,7 +13,7 @@ import { buildSteps, LAST_FRAME, liveDemoIndex } from './steps';
  * Next: click, →, ↓, Space, PageDown (most clickers) · Back: ←, ↑, PageUp · Home/End: first/last
  * N: speaker notes on/off · F: fullscreen · S: subtitles on/off · L: interactive demo of the app on/off
  * After the Test section an "Interactive demo" step shows the real Bursar app (URL: ?app=, the notes field,
- * VITE_BURSAR_APP_URL, else http://localhost:5173/); the next click returns to the slides.
+ * VITE_BURSAR_APP_URL, else http://localhost:5173/#/inspect); the next click returns to the slides.
  * Each step plays its animation at normal speed, then waits. Notes show what to say for the step.
  */
 const LIVE_NOTES =

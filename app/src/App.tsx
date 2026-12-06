@@ -25,9 +25,10 @@ export function validateAddress(v: string): string | null {
   return null;
 }
 
-export function App({ runner, liveLabel }: { runner?: Runner; liveLabel?: string }) {
-  const [address, setAddress] = useState("");
-  const [view, setView] = useState<View>({ kind: "idle" });
+export function App({ runner, liveLabel, start }: { runner?: Runner; liveLabel?: string; start?: RecordedInspection }) {
+  // `start` (#55): the front page's "Explore the recorded demo" opens the inspector with this example shown.
+  const [address, setAddress] = useState(start ? start.result.inspected.safe : "");
+  const [view, setView] = useState<View>(() => (start ? { kind: "result", model: buildModel(start.result, start, start.execution ?? null) } : { kind: "idle" }));
   // Each request gets a number; an answer is shown only if no newer request or example replaced it (F4).
   const current = useRef(0);
 
@@ -64,7 +65,7 @@ export function App({ runner, liveLabel }: { runner?: Runner; liveLabel?: string
     <div className="page">
       <header className="top">
         <div>
-          <p className="wordmark">Bursar</p>
+          <p className="wordmark"><a href="#/" className="home-link">Bursar</a></p>
           <p className="tagline">Know what your agent can do with your treasury.</p>
         </div>
         {model && (

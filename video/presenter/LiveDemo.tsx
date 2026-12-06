@@ -1,6 +1,6 @@
 import React from 'react';
 
-const DEFAULT_APP_URL = 'http://localhost:5173/';
+const DEFAULT_APP_URL = 'http://localhost:5173/#/inspect';
 
 /**
  * The app URL for the interactive demo: `?app=<url>` in the presenter's address, then the URL typed in
