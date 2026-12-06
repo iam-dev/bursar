@@ -11,11 +11,12 @@ ETHGlobal Agentic Markets, December 2026 · "Build with Uniswap" (Classic track)
 Bursar checks what an autonomous agent's on-chain permissions actually allow. The agent holds a
 Zodiac Roles role on a Safe; the role lets it make exactly one kind of Uniswap swap.
 
-**Implemented so far:** the permission preset (the Roles configuration for that one swap) and
-execution-test evidence for it on a local Base fork: positive and negative controls with decoded,
-attributed outcomes. **Intended, not yet complete:** a live configuration inspector that reads a
-deployed role and compares it with the preset. This section will be updated when the inspector is
-done.
+**Implemented:** the permission preset (the Roles configuration for that one swap); execution-test
+evidence for it on a local Base fork, with positive and negative controls and decoded, attributed
+outcomes; an inspector that reads a deployed role at a stated block and compares it exactly with the
+preset ([`inspector/src/inspect.ts`](inspector/src/inspect.ts)); a single-screen interface; and an
+MCP server through which an agent can inspect its role and test an action before it acts. All of
+it has been run on a local Base fork only; the public deployment is still pending (issue #9).
 
 - **Router:** Universal Router 2.1.2 on Base
   ([`0xd6145b2D…`](src/config/BaseAddresses.sol#L22)), `execute(bytes,bytes[],uint256)` only,
@@ -42,8 +43,8 @@ All evidence is from Foundry tests on a local Base fork at block 65,890,000
   [condition tree](docs/presets/uniswap-v3-single-hop.md#condition-tree)). A swap-level
   `amountOutMin` depends on the input amount, whereas `minHopPriceX36` allows our supported
   permission preset to express an owner-defined price floor using a single comparison.
-- **The floor revert explains itself.** `V3TooLittleReceivedPerHop(hop, price, minPrice)` returns
-  the achieved and required price. We decoded it and matched both values against the control swap,
+- **The floor revert explains itself.** `V3TooLittleReceivedPerHop(hopIndex, minPrice, price)`
+  returns the required and the achieved price. We decoded it and matched both values against the control swap,
   which let us attribute the rejection to the router's floor check and not to something else
   (`test_perHopFloor_isRouterRejection`,
   [`docs/spikes/05-simulation-decoding.md`](docs/spikes/05-simulation-decoding.md)).
@@ -124,7 +125,7 @@ command flags and entry points are protocol features, not defects.
 | Revert decoding and attribution | [`src/sim/Classifier.sol`](src/sim/Classifier.sol), [`src/sim/KnownErrors.sol`](src/sim/KnownErrors.sol), [`docs/spikes/05-simulation-decoding.md`](docs/spikes/05-simulation-decoding.md) |
 | Preset result and tests | [`docs/spikes/07-uniswap-preset.md`](docs/spikes/07-uniswap-preset.md), [`test/UniswapPreset.t.sol`](test/UniswapPreset.t.sol), [`test/PresetNoOverlap.t.sol`](test/PresetNoOverlap.t.sol), [`test/PresetCalldataMutation.t.sol`](test/PresetCalldataMutation.t.sol) |
 | Allowance behaviour over time, two roles on one account | [`docs/presets/allowance-mechanics.md`](docs/presets/allowance-mechanics.md), [`docs/spikes/08-allowance-fuzz.md`](docs/spikes/08-allowance-fuzz.md), [`test/CrossRoleIsolation.t.sol`](test/CrossRoleIsolation.t.sol) |
-| Test run | [`docs/spikes/08-testrun.txt`](docs/spikes/08-testrun.txt): 206 tests in 25 suites passed, commit `166a250`, Base fork block 65,890,000 (fuzz seed `0x8a11`). The commits since then change documents and the link-check script only. Earlier run for this document: [`docs/spikes/18-testrun.txt`](docs/spikes/18-testrun.txt), 147 tests in 21 suites, commit `b2e5da3` |
+| Test run | [`docs/spikes/17-testrun.txt`](docs/spikes/17-testrun.txt): the full Foundry suite, 233 tests in 30 suites, zero failures, commit `746fdd7`, upstream Base fork block 65,890,000. This counts every Foundry test in the repository, not only the Uniswap-specific ones. Earlier runs for this document: [`docs/spikes/08-testrun.txt`](docs/spikes/08-testrun.txt), 206 tests in 25 suites, commit `166a250` (fuzz seed `0x8a11`); [`docs/spikes/18-testrun.txt`](docs/spikes/18-testrun.txt), 147 tests in 21 suites, commit `b2e5da3` |
 
 ## Limits
 
