@@ -82,7 +82,7 @@ jobs:
 
       # #11 interface: type check, unit and component tests (recorded evidence and a fake RPC
       # provider; no network), the static build and the public-bundle check. The browser
-      # end-to-end tests (app/e2e) run locally; their screenshots are kept in app/e2e/screenshots.
+      # end-to-end tests of the inspector (app/e2e) run locally; their screenshots are kept in app/e2e/screenshots.
       - name: app (npm ci, type check, tests, build, bundle check)
         working-directory: app
         run: |
@@ -91,6 +91,15 @@ jobs:
           npx vitest run
           npm run build
           npm run check-bundle
+
+      # #57 live Three.js hero in real Chromium (SwiftShader WebGL), on the build above: every
+      # 0.1 s of the loop at four widths, reduced motion, pause and resume, context loss, repeated
+      # navigation, a failed start and chunk isolation. Loopback servers only; no RPC, no secrets.
+      - name: app hero browser checks (Chromium)
+        working-directory: app
+        run: |
+          npx playwright install --with-deps chromium
+          npx vitest run --config e2e/hero.config.ts
 
       # #33 MCP server and #14 agent: type check, unit tests (stdio client, recorded and
       # unsupported paths, decision rule), the live-fork tool tests and one agent run, each on the

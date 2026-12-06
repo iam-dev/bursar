@@ -1,0 +1,54 @@
+#57 checks, Sun 6 December 2026 (Netherlands time), branch task/57-threejs-hero.
+Tested source: commit 992b899 plus the #57.5 changes committed with this record (scene.ts chip
+rule, hero browser checks). Recorded values only; no chain, RPC or transaction involved.
+
+Unit tests (app, vitest, jsdom): 8 files, 106 tests passed (includes test/evidence.test.tsx, 4 tests
+binding every panel value to mcp/evidence/agent-transcript-d65a7e4.json, and test/hero3d.test.tsx,
+5 tests for poster, fallback, pause, reduced motion and disposal).
+Typecheck: tsc --noEmit, no errors.
+Build: dist/assets/index-*.js 479.52 kB (gzip 124.73 kB), no Three.js code;
+       dist/assets/scene-*.js 554.63 kB (gzip 138.93 kB), the lazily imported Three.js chunk.
+Bundle check (npm run check-bundle): passed.
+
+Hero browser checks (npm run e2e:hero; Chromium with SwiftShader WebGL, production build via vite
+preview): 9 tests passed.
+- 320, 390, 768, 1440 px: the hero runs live; sampled once a second over one 20 s loop, no label
+  leaves the stage and no two visible labels (or the caption) overlap. Sampling is once a second,
+  so an overlap shorter than a second between samples would not be seen.
+- Same widths with reduced motion: still final frame, labels clean, "+15.485792 USDC" shown, no
+  pause toggle.
+- Chunk isolation: #/inspect and #/inspect/example fetch no scene-*.js; the front page does.
+- Finding fixed during the check: at 1440 px the moving "0.08 WETH · proposal" chip crossed the
+  agent label; moving chips are now hidden while they would cover a fixed label.
+Screenshots: app/e2e/screenshots/hero/ (live-<width>-7s/16s.png, still-<width>.png).
+
+Inspector e2e (npm run e2e): NOT RUN. Its global setup needs BASE_RPC_URL for the local anvil fork,
+which is not set in this container. The inspector source is unchanged by #57; the shared hash
+routing is covered by the unit tests above.
+
+PR #59 review fixes (#57.7 to #57.10), about 03:45 to 04:05. Tested source: commit 1d808c2.
+Unit tests (app): 9 files, 115 tests passed (the hero3d probe test now also asserts the WebGL
+probe context is released). Typecheck: no errors. Build and bundle check: passed; dist/ contains
+no harness (no e2e/ directory, no "heroHarness" string).
+Hero browser checks (npx vitest run --config e2e/hero.config.ts; Chromium with SwiftShader):
+17 tests passed in about 54 s.
+- 320, 390, 768, 1440 px, production build: the hero runs live and the canvas changes; no label
+  problem in six live samples; no page error.
+- Same widths, harness on the dev server at the stage width measured on the production page:
+  renderAt every 0.1 s over the whole 20 s loop (200 frames), no label outside the stage and no
+  two visible labels overlapping; rejected, authorized and USDC states present at 7, 11.5, 16 s.
+  Replaces the once-a-second real-time sampling above.
+- Finding fixed: at 14.3 s (768 and 1440 px stage widths) the "Zodiac Roles" label was placed
+  with its previous, narrower size for one frame when its state text changed to "executed on
+  local fork", and overflowed the stage. Label text is now set before labels are placed.
+- Reduced motion at the four widths: unchanged, passed.
+- Pause: after one settle frame the canvas does not change for 1.2 s; play resumes it.
+- WEBGL_lose_context.loseContext() on the live canvas: the #55 hero (video or poster) replaces
+  the stage, the CTA remains, no page error.
+- #/ -> #/inspect -> #/ three times: no canvas on the inspector, exactly one canvas afterwards, no
+  page error and no WebGL or context console message.
+- Failed start (harness ?fail=1, ResizeObserver throws after the renderer exists): createHero
+  throws, no canvas or label remains, the context it created is lost.
+- Chunk isolation: unchanged, passed.
+CI: the app job now installs Chromium and runs these checks after the build (#57.10).
+Screenshots: app/e2e/screenshots/hero/ (frame-<width>-16s.png, still-<width>.png).

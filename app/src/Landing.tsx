@@ -1,7 +1,10 @@
 // #55: public front page (presentation only). The inspector is one click away at #/inspect; nothing
-// here reads a chain or claims a verification. The hero is a pre-rendered, silent Remotion loop
-// (video/src/HeroLoop.tsx) built from the recorded agent run.
+// here reads a chain or claims a verification. #57: the hero is a live Three.js replay of the recorded
+// agent run (hero/scene.ts, loaded only here); the pre-rendered Remotion loop (video/src/HeroLoop.tsx)
+// stays as its fallback. The evidence panel shows the same run as static, test-bound values.
 import { useEffect, useRef, useState } from "react";
+import { EvidencePanel, TRANSCRIPT_URL } from "./EvidencePanel.js";
+import { Hero3D } from "./hero/Hero3D.js";
 
 /** The narrated demo (#21). Hidden until a real link exists (F4). */
 export const DEMO_VIDEO_URL: string | null = null;
@@ -16,7 +19,8 @@ function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function Hero() {
+/** The #55 hero: the fallback where WebGL or the Three.js chunk is unavailable. */
+export function VideoHero() {
   const [still] = useState(prefersReducedMotion);
   const [paused, setPaused] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -63,15 +67,17 @@ export function Landing() {
       <section className="landing-intro">
         <p className="eyebrow">Financial permission verification for autonomous agents</p>
         <h1>Verify before you delegate.</h1>
-        <p className="lead">Know what your agent can do with your treasury, how much it can spend, and what has been verified.</p>
+        <p className="lead">Inspect what your agent is authorized to do. Test its financial permissions before execution. Verify what the evidence supports.</p>
         <div className="cta">
           <a className="button" href={EXAMPLE_HASH} data-testid="cta-explore">Explore the recorded demo →</a>
+          <a className="button secondary" href={TRANSCRIPT_URL} rel="noreferrer" data-testid="cta-evidence">View evidence</a>
           {DEMO_VIDEO_URL && (
             <a className="button secondary" href={DEMO_VIDEO_URL} rel="noreferrer" data-testid="cta-video">Watch the demo</a>
           )}
         </div>
       </section>
-      <Hero />
+      <Hero3D poster={asset("hero-poster.jpg")} label={HERO_LABEL} fallback={<VideoHero />} />
+      <EvidencePanel />
       <section className="pillars">
         <div>
           <h2>Inspect</h2>

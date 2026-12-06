@@ -540,3 +540,21 @@ entry. The review and the decisions are the builder's, made with ChatGPT. Sessio
 - **Uniswap prize work:** `FEEDBACK.md` refreshed (18.8), applicability paragraph in
   `docs/submission/uniswap-prize.md` (18.9). The builder reviews `FEEDBACK.md` (18.5) and submits the
   Uniswap Developer Feedback Form (18.6). Spec: [`docs/specs/18-prize-selection.md`](specs/18-prize-selection.md).
+
+## 6 December 2026: Live Three.js hero on the front page (#57), reversing the #55 exclusion
+
+- **Decision (builder):** put the live Three.js replay of the recorded agent run, with a static
+  "Recorded execution evidence" panel, on the front page ("No I want 3js!"). This reverses the #55
+  decision "Three.js: excluded; no new runtime dependency in `app/`", for the front page only.
+- **Overridden advice:** an external review (ChatGPT, sent by the builder) recommended shipping only
+  the evidence panel and deferring Three.js until #9, #11, #21 and #22 are done. The builder chose
+  the full scope; the review's wording correction (W1: "Allowance exceeded: rejected in simulation.
+  Nothing is sent.", since "permission mismatch" is a configuration verdict), its CTA advice (keep
+  "Explore the recorded demo →") and its advice to keep the Remotion files were adopted.
+- **Limits:** `three@0.187.0` is fetched only by the front page, as a separate chunk; the inspector
+  routes never load it (checked in a browser). Without WebGL, on a failed chunk or a lost context, the
+  #55 Remotion hero is shown. Bursar is drawn beside the execution path: it verifies in simulation;
+  Zodiac Roles enforces. Every panel value is bound to the transcript by test. Presentation only; no
+  change to the inspector, the verification engine or the evidence.
+- **Cost:** about 139 kB (gzip) more JavaScript on the front page, loaded after first paint.
+  Spec: [`docs/specs/57-threejs-hero.md`](specs/57-threejs-hero.md); checks: `docs/spikes/57-checks.txt`.
