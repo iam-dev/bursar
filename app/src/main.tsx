@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { PUBLIC_REGISTRY, parseLocalRegistry } from "../../inspector/src/registry.js";
-import { App } from "./App.js";
+import { Site } from "./Site.js";
 import { createRunner } from "./run.js";
 import "./styles.css";
 
@@ -29,6 +29,6 @@ const { runner, label } = runnerAndLabel();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App runner={runner} liveLabel={label} />
+    <Site runner={runner} liveLabel={label} />
   </StrictMode>,
 );
