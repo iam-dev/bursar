@@ -300,3 +300,11 @@ live swap, automatic recovery, repeated owner call, unrelated refactoring or new
 - The record states what was deployed and read at given blocks. It is not a configuration match
   and not an overall role verification.
 - Real funds, small amounts. Bursar does not protect against trading losses.
+
+## Result (9.3 to 9.6, 6 December)
+
+Broadcast by the builder (eleven transactions, blocks 66,821,880 to 66,822,252, all status 1);
+read-back passed at block 66,822,252; `--verify` repeated from a separate Claude Code session
+through Alchemy and passed (`docs/deployments/base-mainnet-verify.txt`); public inspection
+"matches preset" at block 66,825,720 (9.7). Criteria mapped to evidence in
+[`docs/deployments/base-mainnet.md`](../deployments/base-mainnet.md). No swap on Base mainnet.

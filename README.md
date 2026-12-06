@@ -23,9 +23,11 @@ was rejected. It then reports three separate results, and gives "verified within
 all of them hold. Anything it cannot establish stays **unknown** or **inconclusive**, never a pass.
 The same evidence is available to the agent itself, through two MCP tools.
 
-It is not a general verifier for any Safe address. Today the demonstration Safe exists on a local
-Base fork and is shown as recorded evidence. The interface can connect to public Base RPC endpoints,
-but no public demonstration Safe is registered yet (#9), so no public role has been inspected.
+It is not a general verifier for any Safe address. One demonstration Safe is deployed on Base
+mainnet ([`docs/deployments/base-mainnet.md`](docs/deployments/base-mainnet.md)), and the interface
+inspects its role live from public Base RPC endpoints. That live inspection is configuration
+evidence only. The execution tests (the authorized swap and the rejected attacks) come from a
+local Base fork and are shown as recorded evidence.
 
 Bursar builds on Zodiac's permission infrastructure. Safe holds the funds, Zodiac Roles enforces the
 permissions and Uniswap provides the financial action. Bursar brings configuration inspection,
@@ -37,11 +39,12 @@ reproducible execution tests and explicit verification criteria together in one 
 | --- | --- |
 | Video (2 to 4 minutes) | Pending (#21): rendered with placeholder timing; voice-over not yet recorded, not uploaded |
 | Public interface | Pending (#11): hosting on the builder's VPS, planned at bursarprotocol.xyz; not live yet |
-| Demo Safe on public Base | Pending (#9): no public deployment yet, no public transaction |
+| Demo Safe on public Base | Deployed (#9): Safe [`0xB6591f7b…`](https://basescan.org/address/0xB6591f7bE87E41336793377d466f93D58f118db6), Roles [`0x13068210…`](https://basescan.org/address/0x13068210Fd608720C0134B4Ff25880Ed75456343); eleven transactions, read back at block 66,822,252; inspector "matches preset" at block 66,825,720. Configuration evidence only; no swap on mainnet |
 | Local-fork evidence | Available now, in this repository (below) |
 
-**Everything shown in this README is local-fork evidence**: an anvil fork of Base mainnet at block
-65,890,000, run locally. None of it is evidence about any public deployment.
+**The execution evidence in this README is local-fork evidence**: an anvil fork of Base mainnet at
+block 65,890,000, run locally. The only public-chain evidence is the Base mainnet deployment and
+its configuration match ([`docs/deployments/base-mainnet.md`](docs/deployments/base-mainnet.md)).
 
 <table>
   <tr>
@@ -202,8 +205,8 @@ cd app && npm run dev
 ```
 
 Open http://localhost:5173/#/inspect: the inspector lists the recorded local-fork cases (the front
-page is at `/`). A live inspection reads public Base RPC endpoints;
-until #9, no demonstration Safe exists there.
+page is at `/`). A live inspection reads the registered demonstration Safe on Base mainnet from
+public Base RPC endpoints.
 
 The MCP server is the local `mcp/` package (not published to npm yet). Install the `app/`,
 `inspector/` and `mcp/` dependencies first, then add it to your MCP client's configuration (stdio).
@@ -303,8 +306,13 @@ Line links are pinned to commit `2db429f`.
 - **One supported configuration.** One preset, one role, the registered demonstration Safe. Any
   other Safe, role, module version or configuration is reported as unknown or unsupported, never
   verified. Live simulation on arbitrary pasted Safes was dropped from this hackathon scope.
-- **Local fork only, so far.** All evidence is from a local fork of Base at block 65,890,000. Public
-  Base deployment (#9) and the public interface (#11) are pending.
+- **Execution tests on a local fork.** The positive and negative controls ran on a local fork of
+  Base at block 65,890,000. The Base mainnet deployment (#9) gives configuration evidence only, so
+  "verified within scope" is not established on the public chain. The public interface (#11) is
+  pending.
+- **Live reads grow with time.** Each live inspection replays the Roles history from block
+  66,821,910 in `eth_getLogs` requests of 1,000 blocks, about two more per hour. Free public
+  endpoints may slow down or rate-limit it; the interface then shows "unknown", not a false result.
 - **Calldata, not outcomes.** Roles conditions check what the agent sends, not prices or slippage.
   The preset's per-hop price floor and the router's own checks bound the swap's parameters; Bursar
   does not protect against trading losses.

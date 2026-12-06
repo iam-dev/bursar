@@ -7,8 +7,9 @@ configuration, it **inspects** what the agent's role authorizes, **tests** wheth
 hold, and shows what is **verified, inconclusive or unsupported**.
 
 Stack: **Safe** (treasury/smart account) + **Zodiac Roles** (permission config and enforcement) +
-**Bursar** (inspection of one supported role and execution tests of it, so far on a local Base fork;
-the public deployment of the demo Safe is #9, not done yet). Swap integration:
+**Bursar** (inspection of one supported role and execution tests of it; execution tests on a local
+Base fork; the demo Safe is deployed on Base mainnet (#9, 6 December,
+`docs/deployments/base-mainnet.md`) as configuration evidence only, with no swap sent there). Swap integration:
 **Uniswap**. Network: **Base**. Bursar complements Zodiac; it does not replace it.
 
 Source of truth for scope and tasks: the Notion workspace "Bursar". Scope is frozen. Do not add

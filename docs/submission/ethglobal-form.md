@@ -91,6 +91,8 @@ The hosted build can read a Safe’s configuration on Base live, but execution e
 
 The demo Safe and Zodiac Roles are deployed on Base at [confirmed addresses]. The application reads the deployed configuration at block [confirmed block]. Execution evidence is separately labeled as recorded fork evidence unless live execution testing has actually been implemented and verified.
 
+*Confirmed values for the placeholders (6 December, #9):* Safe `0xB6591f7bE87E41336793377d466f93D58f118db6`, Roles `0x13068210Fd608720C0134B4Ff25880Ed75456343`; deployment read back at block 66,822,252 and verified again from a separate session; inspector "matches preset" at block 66,825,720 from public endpoints ([`docs/deployments/base-mainnet.md`](../deployments/base-mainnet.md)). In the public text, name the block the hosted application shows, not these. **Still unconfirmed:** the live read from the hosted build's own origin (#11: CSP and rebuild on the VPS). Use Level B only once that read works.
+
 Do not publish placeholders or Level B wording before confirming deployment and evidence. A hosted frontend is required in either case. Copy only the applicable public paragraph (and the conditional sentence only if confirmed), not the headings or internal instructions.
 
 ## 2. Images
@@ -243,7 +245,11 @@ in the network field.
   - *Public-chain execution:* none. Level B wording covers public configuration reads only;
     execution evidence stays recorded fork evidence.
 - **Uniswap permalink:** valid; re-pin only if the preset changes.
-- **Status (6 December, about 07:00):** README done (#17 closed); `FEEDBACK.md` done, feedback form
+- **Status (6 December, about 12:40):** #9 deployed on Base mainnet (eleven transactions, read back
+  at block 66,822,252, `--verify` repeated from a separate session; inspector "matches preset" at
+  block 66,825,720; no swap on mainnet). Open: hosted build's live read (#11), video (#21), feedback
+  form (#18.6), PR #71 to merge.
+- **Status (6 December, about 07:00, superseded):** README done (#17 closed); `FEEDBACK.md` done, feedback form
   open (#18.6); public deployment not done (#9; the builder plans it for 09:00); hosting at
   bursarprotocol.xyz not done; video rendered with placeholder timing, voice-over open (#21).
   Builder inputs still open: design tools (section 3) and the feedback rating (section 4).
