@@ -1,0 +1,10 @@
+const { chromium } = require('playwright');
+(async () => { const b = await chromium.launch();
+ let p = await b.newPage({ viewport:{width:1280,height:720}, deviceScaleFactor:1.5 });
+ await p.goto('file://'+__dirname+'/cover.html'); await p.waitForTimeout(300);
+ await p.locator('.c').screenshot({ path:'shots/cover-1920x1080.png' });
+ p = await b.newPage({ viewport:{width:512,height:1024}, deviceScaleFactor:1 });
+ await p.goto('file://'+__dirname+'/logo.html'); await p.waitForTimeout(300);
+ await p.locator('#wordmark').screenshot({ path:'shots/logo-512-wordmark.png' });
+ await p.locator('#mono').screenshot({ path:'shots/logo-512-monogram.png' });
+ await b.close(); })();

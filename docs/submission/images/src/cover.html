@@ -1,0 +1,42 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0}
+.c{width:1280px;height:720px;background:radial-gradient(1200px 700px at 78% 40%,#16365a 0%,#0b1929 60%);color:#fff;font-family:Inter,sans-serif;position:relative;overflow:hidden;display:flex;align-items:center;padding:0 72px}
+.l{width:560px}
+.wm{font-weight:600;font-size:40px;letter-spacing:-0.01em;color:#fff;margin:0 0 56px}
+.k{font-size:13px;white-space:nowrap;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:#8fb8e6;margin:0 0 14px}
+h1{font-size:64px;line-height:1.05;letter-spacing:-0.02em;margin:0 0 22px;font-weight:700}
+.s{font-size:22px;line-height:1.45;color:#b9c8d8;margin:0 0 34px}
+.p{display:flex;gap:10px}.p span{font-size:17px;font-weight:600;padding:8px 16px;border-radius:999px;border:1px solid #3d5d80;color:#dbe6f1}
+.r{position:absolute;right:64px;top:110px;width:560px;font-family:Inter,sans-serif}
+.box{border-radius:12px;padding:16px 18px;text-align:center;border:1.5px solid}
+.ag{background:#1b2c44;border-color:#8aa3bd;width:330px;margin:0 auto}
+.br{background:#1f3a63;border-color:#7fb0ea;width:330px;margin:0 auto}
+.t{font-size:24px;font-weight:700}.u{font-size:16px;color:#a9bbcd;margin-top:4px}
+.mono{font-family:"IBM Plex Mono",monospace}
+.line{width:0;height:34px;border-left:2px dashed #6b819a;margin:0 auto}
+.row{display:flex;gap:20px;margin-top:0}
+.rej{background:#3b1f24;border-color:#e0806f}.ok{background:#123f30;border-color:#4fbf8c}
+.rej .t{color:#f0a090}.ok .t{color:#5fd39f}.row .box{flex:1}
+.v{font-size:26px;font-weight:700;font-family:"IBM Plex Mono",monospace;color:#fff;margin-bottom:4px}
+.fork{position:absolute;left:0;right:0;height:34px}
+.foot{position:absolute;left:72px;bottom:34px;font-size:15px;color:#7f93a8}
+</style></head><body><div class="c">
+<div class="l">
+<p class="wm">Bursar</p>
+<p class="k">Financial permission verification for autonomous agents</p>
+<h1>Verify before you delegate.</h1>
+<p class="s">Inspect what an agent's Zodiac Roles permission authorizes on a Safe, test whether the restrictions hold, and see what is verified, inconclusive or unknown.</p>
+<div class="p"><span>Inspect</span><span>Test</span><span>Understand</span></div>
+</div>
+<div class="r">
+<div class="box ag"><div class="t">Autonomous agent</div><div class="u">Role allowance <span class="mono">0.05 WETH</span></div></div>
+<div class="line"></div>
+<div class="box br"><div class="t" style="font-size:30px">Bursar</div><div class="u">inspects · tests · verifies</div></div>
+<svg width="560" height="40" style="display:block"><path d="M140 0 V40 M420 0 V40 M140 2 H420" stroke="#6b819a" stroke-width="2" stroke-dasharray="6 5" fill="none"/></svg>
+<div class="row">
+<div class="box rej"><div class="v">0.08 WETH</div><div class="t" style="font-size:19px">Expected rejection</div><div class="u mono" style="font-size:14px">Roles: AllowanceExceeded</div></div>
+<div class="box ok"><div class="v">0.01 WETH</div><div class="t" style="font-size:19px">Authorized swap succeeded</div><div class="u" style="font-size:14px">Uniswap · executed through Zodiac Roles</div></div>
+</div>
+</div>
+<div class="foot">Safe · Zodiac Roles · Uniswap · Base &nbsp;—&nbsp; demonstrated with recorded local-fork evidence</div>
+</div></body></html>
