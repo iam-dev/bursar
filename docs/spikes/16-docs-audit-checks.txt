@@ -1,0 +1,70 @@
+# #16.7 documentation audit: checks, 6 Dec 2026 (Netherlands time)
+
+## Clean-clone quickstart (README "Quickstart"), about 06:38 - 06:47
+
+Fresh `git clone --recurse-submodules` of this branch at f56da33 (#16.7.2, the README as changed
+here; later commits change the README only by rewrapping lines) into scratch storage. Every command
+block run as documented, from the repository root, in the README's order. Foundry 1.5.1 (forge,
+anvil, cast), Node.js 22, npm 10. BASE_RPC_URL: an upstream Base mainnet RPC, given to forge and
+anvil only (not printed).
+
+Without an RPC:
+  forge build                                   exit 0 (64 files, solc 0.8.28)
+  script/demo.sh                                exit 0
+  cd app && npm ci && npx vitest run && npm run build
+                                                exit 0; 119 tests passed; build ok
+  cd inspector && npm ci                        exit 0 (step added by #16.7.2)
+  cd mcp && npm ci && npm run test:unit         exit 0; 52 tests passed
+  (Before #16.7.2, without the inspector step, the audit's clean clone gave 4 failed, 32 passed,
+  16 skipped: ERR_MODULE_NOT_FOUND 'viem' from inspector/src/rpc.ts.)
+
+With a Base mainnet RPC:
+  forge test                                    exit 0; 233 tests passed in 30 suites
+  script/simulate.sh                            exit 0; five controls with the expected outcomes;
+                                                records rewritten, restored with
+                                                `git checkout -- docs/spikes` as documented
+  cd inspector && npm ci && npx vitest run      exit 0; 42 tests passed
+  cd mcp && npm ci && npx vitest run && BURSAR_AGENT_OUT=<scratch> npm run agent
+                                                exit 0; 62 tests passed; agent run 1 passed
+
+Note: the first attempt of script/simulate.sh exited 127 because this container's toolchain had
+forge and anvil but not cast; with cast 1.5.1 installed (part of Foundry, as the README requires)
+it passed. Not a documentation error.
+
+## Links
+
+All relative links and every pinned github.com/iam-dev/bursar/blob/<sha>/<path>#L<a>-L<b> link in
+the twelve changed Markdown files resolve: file present at that commit, line range inside the file
+(script run on the branch head). Line contents of every link added or changed here checked by hand:
+  inspect.ts L175-L181 at 2db429f       the configuration-result rule (to `: "unknown";`)
+  AllowanceSequenceFuzz L295-L334       both fuzz tests, nothing after
+  Classifier L160-L172 at 2db429f       downstream failure, unwrapping ExecutionFailed
+  Preset L99-L117 at 2db429f and 7d5cf24  conditions() (identical; the v0.3 link was valid)
+  CallLevelControls, ParameterControls, Attribution, signed-controls.sh at 2db429f: present
+Signed records (docs/spikes/06-signed-records.json): eight controls signed by the agent key on a
+loopback fork (chain ID 31337); positive receipt status 1; seven prohibited controls status 0 with
+replay revert data equal to the expected data; asExpected true for all eight.
+
+## Current CI counts cited in the README
+
+CI run 47611466505 on main be61d1e (push, success), read from the job log: Foundry 233 tests in
+30 suites; inspector 42; app 119; app hero browser checks 17; MCP server 62; agent 1.
+
+## Documentation checks
+
+  script/check-feedback.sh                      FEEDBACK.md checks passed (FEEDBACK.md not edited)
+  cd app && npx vitest run test/wording.test.ts 9 passed
+  banned words (secure, guaranteed, maximum loss) in README, CLAUDE.md, submission texts and
+  .env.example                                  none, except the rule lists and negations
+  AI-USE.md build log                           every row 4 columns, no blank line inside the table
+
+## Environment variables (.env.example)
+
+Each variable checked with `git grep -w` outside Markdown and lock files. Read by code or scripts:
+BASE_RPC_URL; BURSAR_MCP_FORK_RPC (mcp/src/handlers.ts); BURSAR_AGENT_OUT (mcp agent test, CI);
+VITE_BURSAR_RPC_PRIMARY and VITE_BURSAR_RPC_SECONDARY (app/src/main.tsx, browser-public).
+Read by nothing, removed: BASE_SEPOLIA_RPC_URL, ETHERSCAN_API_KEY, FORK_BLOCK_NUMBER (pinned in
+src/config/BaseAddresses.sol), UNISWAP_API_KEY, ANTHROPIC_API_KEY, SAFE_API_KEY,
+NEXT_PUBLIC_BASE_RPC_URL, NEXT_PUBLIC_DEMO_SAFE_ADDRESS, NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID.
+AGENT_PRIVATE_KEY and OWNER_PRIVATE_KEY are not read: script/simulate.sh and
+script/signed-controls.sh refuse to run while they are set; removed and documented as such.

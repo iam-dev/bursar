@@ -1,6 +1,6 @@
 # #16.7 Documentation audit corrections
 
-Status: approved by the builder on 6 Dec 2026 (about 06:30, review relayed from ChatGPT): all six
+Status: approved by the builder on 6 Dec 2026 (about 06:33, review relayed from ChatGPT): all six
 audit groups, including the factual corrections to `CLAUDE.md`. Branch `task/16-docs-audit` from
 `main` at `59290e2` (PR #65 merged). Documentation only: no product change, no dependency upgrade,
 no architectural change, no new scope. `.env.example` is documentation.

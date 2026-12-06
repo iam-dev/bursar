@@ -581,7 +581,7 @@ Builder's review of the draft specs, about 03:25 Netherlands time.
 
 ## 6 December 2026: Classic track eligibility confirmed (records reconciled)
 
-- **Builder confirmation, 6 Dec about 06:35:** Classic track eligibility is confirmed by ETHGlobal,
+- **Builder confirmation, 6 Dec about 06:23:** Classic track eligibility is confirmed by ETHGlobal,
   as recorded on 4 Dec in [`docs/kickoff-gate.md`](kickoff-gate.md) (item 1: the builder asked
   ETHGlobal, disclosed the pre-kickoff work and was confirmed eligible).
 - **Supersedes** the "Still open" line in "Prize selection, Uniswap Foundation only (#18)" above and
