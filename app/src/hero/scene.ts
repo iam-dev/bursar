@@ -18,6 +18,9 @@ export interface HeroOptions {
   onFail(): void;
   /** Labels change without CSS transitions, so a frame drawn by `renderAt` is complete at once. */
   instant?: boolean;
+  /** Demo video and presenter (#21): fixed camera with no pointer parallax, brighter simulation and
+   *  execution paths, larger packets, and room for the larger caption set by `.h3-video` CSS. */
+  video?: boolean;
 }
 
 /** What the scene has allocated so far, so a failed start can release it (review P2). */
@@ -86,6 +89,7 @@ function build(stage: HTMLElement, opts: HeroOptions, own: Owned): HeroHandle {
   stage.appendChild(canvas);
   const renderer = (own.renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }));
   stage.classList.toggle("h3-instant", Boolean(opts.instant));
+  stage.classList.toggle("h3-video", Boolean(opts.video));
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
   const scene = (own.scene = new T.Scene());
@@ -134,9 +138,10 @@ function build(stage: HTMLElement, opts: HeroOptions, own: Owned): HeroHandle {
     l.computeLineDistances();
     scene.add(l);
   };
-  route(P.agent, P.bursar, 0x34506e);
-  route(P.agent, P.roles);
-  route(P.roles, P.pool);
+  // Video: the simulation path (to Bursar) and the execution path (through Roles) read brighter.
+  route(P.agent, P.bursar, opts.video ? 0x7fb2ea : 0x34506e);
+  route(P.agent, P.roles, opts.video ? 0x9db0c4 : undefined);
+  route(P.roles, P.pool, opts.video ? 0x9db0c4 : undefined);
   const grid = add(new T.GridHelper(40, 40, 0x24405c, 0x16304a));
   grid.position.y = -5.4;
   (grid.material as T.Material).transparent = true;
@@ -144,8 +149,9 @@ function build(stage: HTMLElement, opts: HeroOptions, own: Owned): HeroHandle {
 
   // Wireframe packets are simulations; the solid one is the executed transaction.
   const ghost = (r: number) => add(new T.Mesh(new T.SphereGeometry(r, 16, 10), new T.MeshBasicMaterial({ color: 0xdbe6f2, wireframe: true, transparent: true })));
-  const gA = ghost(0.3), gB = ghost(0.15);
-  const tx = add(new T.Mesh(new T.SphereGeometry(0.15, 24, 12), mat(0x4cc79a, 0.6)));
+  const big = opts.video ? 1.25 : 1;
+  const gA = ghost(0.3 * big), gB = ghost(0.15 * big);
+  const tx = add(new T.Mesh(new T.SphereGeometry(0.15 * big, 24, 12), mat(0x4cc79a, 0.6)));
   const usdc = add(new T.Mesh(new T.OctahedronGeometry(0.22), mat(0x4cc79a, 0.8)));
   const shards: { m: T.Mesh<T.TetrahedronGeometry, T.MeshStandardMaterial>; v: T.Vector3 }[] = [];
   for (let i = 0; i < 20; i++) {
@@ -174,7 +180,7 @@ function build(stage: HTMLElement, opts: HeroOptions, own: Owned): HeroHandle {
   stage.appendChild(cap);
   own.els.push(cap);
 
-  let W = 1, H = 1, mx = 0, my = 0, litNow = -1, narrow = false;
+  let W = 1, H = 1, mx = 0, my = 0, litNow = -1, narrow = false, capRoom = 44;
   const forget = () => { for (const tg of Object.values(tags)) tg.size = undefined; };
   const setText = (el: HTMLElement, text: string) => { if (el.textContent !== text) { el.textContent = text; forget(); } };
   // On narrow stages the chips dock top-left, one at a time, instead of crowding the scene.
@@ -188,7 +194,7 @@ function build(stage: HTMLElement, opts: HeroOptions, own: Owned): HeroHandle {
     const v = p.clone().project(cam), px = ((v.x + 1) / 2) * W;
     const x0 = anchor === "c" ? px - d[0] / 2 : anchor === "l" ? px - d[0] : px;
     el.style.left = `${Math.min(W - d[0] - 6, Math.max(6, x0))}px`;
-    el.style.top = `${Math.min(H - d[1] / 2 - 44, Math.max(d[1] / 2 + 6, ((1 - v.y) / 2) * H))}px`;
+    el.style.top = `${Math.min(H - d[1] / 2 - capRoom, Math.max(d[1] / 2 + 6, ((1 - v.y) / 2) * H))}px`;
   };
   const show = (tg: Tag, o: number) => { tg.el.style.opacity = String(o); };
   // A moving chip is hidden while it would cover a fixed label (it reappears once clear).
@@ -273,6 +279,8 @@ function build(stage: HTMLElement, opts: HeroOptions, own: Owned): HeroHandle {
     W = stage.clientWidth || 1;
     H = stage.clientHeight || 1;
     narrow = W < 820;
+    // The front page keeps its fixed 44 px; the video caption is larger, so measure it.
+    if (opts.video) capRoom = cap.offsetHeight + 2 * (parseFloat(getComputedStyle(cap).bottom) || 0) + 8;
     stage.classList.toggle("h3-narrow", narrow);
     renderer.setSize(W, H, false);
     cam.aspect = W / H;
@@ -307,7 +315,7 @@ function build(stage: HTMLElement, opts: HeroOptions, own: Owned): HeroHandle {
   const io = new IntersectionObserver((es) => { inView = es.some((x) => x.isIntersecting); sync(); });
   ro.observe(stage);
   io.observe(stage);
-  if (!opts.still) stage.addEventListener("pointermove", onPointer);
+  if (!opts.still && !opts.video) stage.addEventListener("pointermove", onPointer);
   document.addEventListener("visibilitychange", sync);
   canvas.addEventListener("webglcontextlost", onLost);
   // Label sizes change when web fonts arrive (review P2).
