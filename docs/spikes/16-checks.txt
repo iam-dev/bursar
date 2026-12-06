@@ -1,0 +1,19 @@
+# #16.4 checks, 2026-12-06 03:29 CET, branch task/16-polish, tested tree = commit 0285fec (no uncommitted changes in app/)
+
+$ npm run typecheck
+typecheck: ok
+
+$ npm test
+ Test Files  7 passed (7)
+      Tests  106 passed (106)
+
+$ npm run build
+✓ built in 130ms
+
+$ npm run check-bundle
+bundle check passed: no loopback URL, development hook, privileged provider or secret name
+
+$ git status --short app/e2e/screenshots (F2: committed screenshots unchanged)
+(empty = unchanged)
+
+Browser suite (npm run e2e): not run here; Foundry/anvil is not installed in this container.

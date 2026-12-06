@@ -50,7 +50,7 @@ export function Controls({ controls }: { controls: ControlView[] }) {
               </span>
             </div>
             <p className="help">
-              {c.record ? `${c.record.scenario[0]!.toUpperCase()}${c.record.scenario.slice(1)}. ` : ""}Expected: {c.expected}. {c.cause}
+              {c.record ? `${sentence(c.record.scenario)} ` : ""}Expected: {c.expected}. {sentence(c.cause)}
             </p>
             {c.record && (
               <details className="raw">
@@ -63,4 +63,11 @@ export function Controls({ controls }: { controls: ControlView[] }) {
       </ul>
     </section>
   );
+}
+
+/** Display only (#16): start with a capital and end with a full stop; the recorded text is unchanged. */
+export function sentence(t: string): string {
+  if (!t) return t;
+  const s = `${t[0]!.toUpperCase()}${t.slice(1)}`;
+  return /[.!?]$/.test(s) ? s : `${s}.`;
 }

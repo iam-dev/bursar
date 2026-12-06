@@ -40,7 +40,7 @@ h5 { margin: 12px 0 4px; color: var(--slate); }
 .lookup input[aria-invalid="true"] { border-color: var(--red); }
 button { font: inherit; padding: 10px 16px; border-radius: 6px; border: 1px solid var(--blue); background: var(--blue); color: #fff; font-weight: 600; cursor: pointer; }
 button.secondary { background: var(--paper); color: var(--blue); }
-button.link { background: none; border: none; color: var(--blue); padding: 2px 0; text-decoration: underline; font-weight: 500; }
+button.link { background: none; border: none; color: var(--blue); padding: 2px 0; text-decoration: underline; font-weight: 500; text-align: left; vertical-align: top; }
 button:disabled { opacity: 0.6; cursor: progress; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .help { color: var(--slate); font-size: 0.9rem; margin: 6px 0 0; }
