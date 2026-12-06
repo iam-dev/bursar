@@ -1,4 +1,5 @@
-// #55: front page, hash routing to the unchanged inspector, hero fallbacks.
+// #55: front page, hash routing to the unchanged inspector, hero fallbacks. Under jsdom there is no
+// WebGL, so the #57 live hero falls back to the #55 video hero tested here.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEMO_VIDEO_URL, HERO_LABEL } from "../src/Landing.js";
@@ -37,7 +38,9 @@ describe("front page", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Verify before you delegate.");
     expect(screen.getByTestId("cta-explore").getAttribute("href")).toBe("#/inspect/example");
     expect(screen.getByTestId("hero-label").textContent).toBe(HERO_LABEL);
-    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Inspect", "Test", "Verify"]);
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Recorded execution evidence", "Inspect", "Test", "Verify"]);
+    expect(screen.getByTestId("cta-explore").textContent).toBe("Explore the recorded demo →");
+    expect(screen.getByTestId("cta-evidence").getAttribute("href")).toMatch(/\/blob\/[0-9a-f]{40}\/mcp\/evidence\/agent-transcript-d65a7e4\.json$/);
     expect(screen.queryByLabelText("Safe address")).toBeNull();
   });
 

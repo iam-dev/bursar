@@ -40,7 +40,7 @@ h5 { margin: 12px 0 4px; color: var(--slate); }
 .lookup input[aria-invalid="true"] { border-color: var(--red); }
 button { font: inherit; padding: 10px 16px; border-radius: 6px; border: 1px solid var(--blue); background: var(--blue); color: #fff; font-weight: 600; cursor: pointer; }
 button.secondary { background: var(--paper); color: var(--blue); }
-button.link { background: none; border: none; color: var(--blue); padding: 2px 0; text-decoration: underline; font-weight: 500; }
+button.link { background: none; border: none; color: var(--blue); padding: 2px 0; text-decoration: underline; font-weight: 500; text-align: left; vertical-align: top; }
 button:disabled { opacity: 0.6; cursor: progress; }
 :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .help { color: var(--slate); font-size: 0.9rem; margin: 6px 0 0; }
@@ -124,3 +124,17 @@ footer { margin-top: 36px; padding-top: 14px; border-top: 1px solid #dde4ec; col
   .landing-intro { padding-top: 20px; }
   .pillars { grid-template-columns: 1fr; }
 }
+
+/* #57.2 recorded execution evidence (presentation only). */
+.recorded-evidence { margin-top: 28px; border: 1px solid #dde4ec; border-radius: 12px; background: var(--mist); padding: 20px clamp(16px, 3vw, 28px); }
+.recorded-evidence h2 { margin: 0; font-size: 1.15rem; color: var(--navy); }
+.recorded-evidence dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px 20px; margin: 16px 0; }
+.recorded-evidence dt { color: var(--slate); font-size: 0.85rem; }
+.recorded-evidence dd { margin: 2px 0 0; font-size: 1.2rem; font-weight: 600; color: var(--navy); overflow-wrap: anywhere; }
+.recorded-evidence dd.ev-note { font-size: 0.82rem; font-weight: 400; color: var(--slate); line-height: 1.5; }
+.recorded-evidence .mono { font-family: var(--mono); }
+.recorded-evidence .ev-bad { color: var(--red); }
+.recorded-evidence .ev-ok { color: var(--green); }
+.recorded-evidence > p { margin: 0; }
+
+/* #57.3 live Three.js hero (presentation only). */

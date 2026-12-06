@@ -2,6 +2,7 @@ import React from 'react';
 import { AbsoluteFill, Audio, Sequence, staticFile } from 'remotion';
 import { C } from './brand';
 import { Subtitles } from './components/Subtitles';
+import { Sfx } from './Sfx';
 import { SceneProvider } from './scene-context';
 import { SEGMENTS, type SceneId } from './script/segments';
 import { SEGMENT_WINDOWS, TIMING, TIMING_WARNING } from './timing/timing';
@@ -24,9 +25,10 @@ const SCENES: Record<SceneId, React.FC> = {
 if (TIMING_WARNING) console.warn(TIMING_WARNING);
 
 /** Subtitles and narration are independent: the live presenter shows subtitles on request but is always silent. */
-export type BursarDemoProps = { subtitles?: boolean; narration?: boolean };
+/** `sfx`: the optional sound-enhanced export (#21.19); off unless asked for. */
+export type BursarDemoProps = { subtitles?: boolean; narration?: boolean; sfx?: boolean };
 
-export const BursarDemo: React.FC<BursarDemoProps> = ({ subtitles = true, narration = true }) => (
+export const BursarDemo: React.FC<BursarDemoProps> = ({ subtitles = true, narration = true, sfx = false }) => (
   <AbsoluteFill style={{ background: C.deep }}>
     {SEGMENT_WINDOWS.map((w, i) => {
       const Scene = SCENES[SEGMENTS[i].scene];
@@ -40,5 +42,6 @@ export const BursarDemo: React.FC<BursarDemoProps> = ({ subtitles = true, narrat
     })}
     {subtitles ? <Subtitles /> : null}
     {narration && TIMING.audioFile ? <Audio src={staticFile(TIMING.audioFile)} /> : null}
+    {sfx ? <Sfx /> : null}
   </AbsoluteFill>
 );

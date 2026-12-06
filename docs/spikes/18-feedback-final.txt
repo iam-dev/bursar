@@ -1,0 +1,29 @@
+#18.5 finalisation checks, 6 Dec 2026, branch task/18-feedback-final from main 9e27dc1
+
+script/check-feedback.sh: "FEEDBACK.md checks passed" (linked paths exist, named tests exist,
+no utm_ parameters, no banned expressions).
+
+Relative links in FEEDBACK.md and README.md: all resolve.
+
+README pinned line links (commit 2db429f): 19 ranges checked; each shows the claimed code
+(overallVerification, inspect.ts result rule and Safe check, execTransactionWithRole,
+DeployFixture, router/Permit2/mastercopy addresses, RaiseAllowance, RevokeMembership, ownerCalls,
+swapCalldata, conditions, classify, KnownErrors ranges, the fuzz, drift, positive-control and
+revocation tests), and every range is unchanged on main 9e27dc1. No README change needed.
+
+FEEDBACK.md line links: FORK_BLOCK L10, router L22, conditions L99, ownerCalls L134,
+ALLOWANCE_EXPIRED L48, _unwrapExecutionFailed L165 checked. Named tests located:
+test_perHopFloor_isRouterRejection (Attribution.t.sol), test_everyNonZeroCommandRejected,
+test_routerEntryPointsRejected, test_refillOnPresetStateNeedsTheApprovalsToo,
+test_afterPermit2ExpiryTheSwapFailsDownstream (PresetNoOverlap.t.sol),
+test_secondPresetOverwritesTheSharedApprovals (CrossRoleIsolation.t.sol).
+
+Integration evidence cited (not re-run): CI run 47601757404 on main 9e27dc1, green: forge test
+233 passed in 30 suites; inspector 42 tests; app 115 tests; hero browser checks 17; mcp 62 tests;
+agent run 1 passed. Counts read from the job log.
+
+Facts behind the corrections: approvals keyed by (Safe, token, Permit2) and (Safe, token, router)
+per docs/presets/allowance-mechanics.md "Approvals are shared" and the preset's ownerCalls; the
+floor is owner-set and not slippage protection per docs/presets/uniswap-v3-single-hop.md
+"Permission bounds are not economic protection"; mutation counts per docs/spikes/07-uniswap-preset.md.
+No inconsistency found; no test counts changed.

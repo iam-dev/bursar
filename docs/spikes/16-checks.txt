@@ -1,0 +1,90 @@
+# #16.4 checks, 2026-12-06 03:29 CET, branch task/16-polish, tested tree = commit 0285fec (no uncommitted changes in app/)
+
+$ npm run typecheck
+typecheck: ok
+
+$ npm test
+ Test Files  7 passed (7)
+      Tests  106 passed (106)
+
+$ npm run build
+✓ built in 130ms
+
+$ npm run check-bundle
+bundle check passed: no loopback URL, development hook, privileged provider or secret name
+
+$ git status --short app/e2e/screenshots (F2: committed screenshots unchanged)
+(empty = unchanged)
+
+Browser suite (npm run e2e): not run here; Foundry/anvil is not installed in this container.
+
+Browser suite (16.4), 6 Dec 2026, Netherlands time. Correction: the spec's command
+`npm run e2e -- --trace off` is invalid here, because this suite runs on Vitest, which rejects
+`--trace` ("Unknown option `--trace`"). The working command is `cd app && npm run e2e`.
+
+Setup (reproducible; no extra network domains):
+  Foundry 1.5.1, the version CI pins, from Foundry's official npm packages:
+    npm install -g @foundry-rs/forge@1.5.1 @foundry-rs/anvil@1.5.1
+    forge --version   # forge Version: 1.5.1-v1.5.1 (commit b0a9dd9)
+    anvil --version   # anvil Version: 1.5.1-v1.5.1
+  The packages install the platform binaries (@foundry-rs/forge-linux-amd64, -anvil-linux-amd64).
+  Used here because the foundryup installer host is not reachable from this container.
+  BASE_RPC_URL: an upstream Base mainnet RPC, given to anvil only (not printed). anvil forks Base
+  at block 65,890,000 on 127.0.0.1; the fixtures are deployed there; nothing is broadcast elsewhere.
+
+Runs:
+  05:21  task/21-hero3d-video e2b2986 (changes no inspector screen)     8/8 passed
+  05:23  main 9e27dc1                                                    8/8 passed, 114 s
+  05:32  task/16-browser-suite 23e3e8c, Foundry from `npm install -g`   8/8 passed, 115 s
+  (the first two used the same 1.5.1 binaries unpacked from the platform packages)
+
+$ cd app && npm run e2e
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+
+Screenshots, first regeneration (commit 8e8ab73 on this branch, superseded by 16.6 below): all 8
+changed against main. Two causes, because the suite had not run since 5 Dec (2586e6d):
+  1. 16.2 (bfbf748): control sentences start with a capital and end with a full stop ("rejected by
+     Roles ..." becomes "Rejected by Roles ...)."), and the recorded-case list bullets sit one line
+     higher (link alignment). Text and bullets only; no size change.
+  2. #57.2 (7351ac1): the front-page evidence panel added a global `.evidence` rule that also
+     matched the inspector's "Evidence and scope" expander (app/src/components/Evidence.tsx line 23):
+     margin-top 20 -> 28 px, padding 12 -> 20 px top and bottom, radius 8 -> 12 px, a background.
+     8 + 8 + 8 = 24 CSS px: the whole height difference of the 7 full-page shots (48 image px).
+  Item 2 was an unintended visual change to the inspector (a CSS class collision). Fixed in 16.6.
+
+16.6 CSS class collision fix (builder request after reviewing PR #62), 6 Dec about 05:50:
+  Change: app/src/EvidencePanel.tsx uses className="recorded-evidence"; its ten selectors in
+  app/src/styles.css renamed from .evidence to .recorded-evidence. The inspector's two .evidence
+  rules are unchanged. Regression test app/test/evidence-classes.test.tsx (4 tests): the panel has
+  .recorded-evidence and not .evidence; the inspector expander keeps .evidence; only the inspector's
+  two rules style .evidence, with their original declarations; the panel's rules are under
+  .recorded-evidence. Without the fix 3 of the 4 fail.
+$ cd app && npm run typecheck && npx vitest run && npm run build && npm run check-bundle
+  typecheck clean; 10 files, 119 tests passed; build ok; bundle check passed
+$ cd app && npm run e2e          (Foundry 1.5.1 from npm, local Base fork at 65,890,000)
+  8 passed (8)
+$ cd app && npm run e2e:hero
+  17 passed (17); hero reference screenshots byte-identical (no change in git)
+
+Front page unchanged: production build served locally, reduced motion, WebGL canvas hidden,
+captured before and after the rename at 1280x900 and 390x844 (panel element and full page):
+all four pairs pixel-identical. Computed panel style before and after: margin-top 28px,
+padding-top 20px, background rgb(244, 247, 250), radius 12px.
+
+Inspector screenshots regenerated (all 8). Every size now equals main's and the size the video
+uses (video/src/scenes/*: recorded-demo 2200x4308, recorded-drift 2200x4142,
+recorded-revocation 2200x4454, recorded-control-expanded 2000x1842; live shots 2476, 2264, 2408).
+Remaining differences from main are the 16.2 text and bullets above, plus the local block hash
+in the live shots.
+Live shots vary between runs: live-demo, live-mismatch and live-unknown show the hash of a block
+mined on the local fork ("Read at block 65,890,325, hash 0x...."), which differs on every run (one
+line of about 1,900 image pixels; nothing else). So `git status app/e2e/screenshots` is clean for
+the five recorded shots after a rerun, not for these three.
+
+Video check (ScreenPan sizes, crops, highlights): all 42 cue stills (npm run stills) rendered
+once with main's screenshots and once with the regenerated ones. 30 identical; 12 differ only in
+the corrected sentence text inside unchanged highlight boxes (inspect-matches/mismatch/unknown,
+test-controls/positive/negatives, test-decoded) or by 1 px of JPEG noise (inspect-what to
+inspect-preset). No pan, crop or highlight moved. Note: the first regeneration (48 px taller)
+would have shifted every ScreenPan of those images; it was never merged.
