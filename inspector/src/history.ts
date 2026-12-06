@@ -60,14 +60,18 @@ export function scopeKey(target: Address, selector: Hex): Hex {
   return `0x${target.slice(2).toLowerCase()}${selector.slice(2).toLowerCase()}${"0".repeat(16)}` as Hex;
 }
 
-/** Contiguous log ranges over [from, to], each answered or the whole fetch fails (F1). */
+/**
+ * Contiguous log ranges over [from, to], each answered or the whole fetch fails (F1). The default
+ * range is 1,000 blocks: base-rpc.publicnode.com and base.gateway.tenderly.co answer 1,000-block
+ * eth_getLogs ranges but publicnode refuses 2,000 (checked 6 Dec 2026, #9.7).
+ */
 export async function fetchLogs(
   rpc: Eip1193,
   address: Address,
   from: bigint,
   to: bigint,
   pinnedHash: Hex,
-  chunk = 2000n,
+  chunk = 1000n,
 ): Promise<RawLog[]> {
   const all: RawLog[] = [];
   for (let start = from; start <= to; start += chunk) {
