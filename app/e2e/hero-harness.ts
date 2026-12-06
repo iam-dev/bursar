@@ -1,6 +1,7 @@
 // #57.7/#57.8: drives the real scene module for the browser checks. `?w=` sets the stage width (the
 // width measured on the production page), `?fail=1` makes the start fail after the renderer exists.
 import "../src/styles.css";
+import "../src/hero/hero.css";
 import { createHero, LOOP, type HeroHandle } from "../src/hero/scene.js";
 
 type Box = { name: string; x: number; y: number; w: number; h: number };

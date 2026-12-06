@@ -89,7 +89,7 @@ npm run present:build    # static copy in out/presenter/ (serve it over http, no
 ```
 
 Next: click, →, ↓, Space, PageDown (most clickers) · Back: ←, ↑, PageUp · Home/End · N: notes ·
-F: fullscreen · S: subtitles · L: interactive demo on/off.
+F: fullscreen · S: subtitles · H: live hero on/off · L: interactive demo on/off.
 
 **Interactive demo — recorded local-fork evidence.** After the Test section, the next click shows the real Bursar app inside the
 presentation, with speaker notes on what to click (the recorded local-fork cases: the demo Safe, a
@@ -110,11 +110,54 @@ interrupted mid-animation is replayed from its start on the next click. Both dev
 ports (`strictPort`): if 5173 or 5174 is taken, they stop with an error instead of moving. Steps are the script's visual cues (`[[cue]]` in `segments.ts`), so
 the presentation and the video stay in step.
 
+**Live hero (#21.17).** After the Test section the next click first opens the live #57 scene, the
+same Three.js scene as the front page with video-sized type and the line "Recorded local-fork
+execution · Base fork block 65,890,000". Keys 1 to 5 jump to the evidence states (1 allowance
+0.05 WETH, 2 0.08 WETH rejected in simulation, 3 0.01 WETH authorized in simulation, 4 executed
+through Zodiac Roles, 5 +15.485792 USDC and 0.04 WETH remaining); P plays or pauses; → continues to
+the interactive demo; H opens or closes it at any step. Without WebGL, if the WebGL context is lost,
+or with `?offline=1`, it plays `presenter/public/hero3d-video-1080p.mp4` from local files. The
+presentation needs no network (fonts and the video are bundled); only the interactive demo needs the
+app's dev server. Check: `npm run present:build && npm run check:hero-slide`.
+
+## Three.js hero clip (#21.15)
+
+The Test segment's agent part shows the #57 hero, driven by the narration cues. The same scene as a
+stand-alone 20-second clip, 1920×1080 at 30 fps:
+
+```bash
+npm run render:hero3d:video   # video settings -> presenter/public/hero3d-video-1080p.mp4 (presenter fallback)
+npm run render:hero3d         # front-page settings -> out/hero3d-web-1080p.mp4
+```
+
+`reference/bursar-hero3d-1080p.mp4` is the first export, approved on 6 Dec and kept unchanged as
+the reference (sha256 `da2980ca2d0723b64cbfbf8ce25a9e01b118fd5ea719e7ccdc48bfd0d77ba2ad`). The
+scene module is `../app/src/hero/scene.ts`; `three` resolves to this project's copy.
+
+## Optional sound design (#21.19)
+
+Five short effects, synthesised by `scripts/gen-sfx.ts` (no samples, no third-party audio; running
+`npm run sfx` again writes identical files to `public/sfx/`): proposal, rejection, authorization,
+execution and settlement, on the Test segment's existing cues (`src/Sfx.tsx`). No music and no extra
+voice; the narration stays dominant (effects peak at -12 dBFS in the files and play 14 dB lower).
+They are **off by default**: in `npm run render`, the studio preview, the presenter and the website.
+
+```bash
+npm run render:submission       # narration only        -> out/bursar-demo-submission.mp4
+npm run render:submission:sfx   # narration + effects   -> out/bursar-demo-submission-sfx.mp4
+```
+
+Both exports are normalized in two passes to -15 LUFS integrated, -1.5 dBTP, and the script fails
+if the result is outside -16 to -14 LUFS or above -1 dBTP. Listen to both; the narration-only file
+is the safe default. If your recording is very quiet, the effects sit relatively higher: lower
+`SFX_GAIN_DB` in `src/Sfx.tsx`.
+
 ## 5. Checks
 
 ```bash
 npm test              # timeline, wording rules, approved closing narration, alignment
 npm run typecheck
+npm run check:hero-slide   # after npm run present:build; live hero slide, offline
 ```
 
 ## Accuracy notes for review
