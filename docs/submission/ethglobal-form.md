@@ -6,8 +6,9 @@ Evidence baseline: Claude Code re-review of main at 2db429f, 5 December 2026; ch
 `main` at `be61d1e`, 6 December 2026. Claude Code reran the README quickstart from a clean clone
 for #16.7 ([`docs/spikes/16-docs-audit-checks.txt`](../spikes/16-docs-audit-checks.txt)); that is
 the implementation side's rerun. The independent review of 6 December (ChatGPT, relayed by the
-builder) inspected the documents, CI and records but did not rerun tests. Public deployment
-and hosted URL remain unconfirmed. Select the applicable deployment wording before submission.
+builder) inspected the documents, CI and records but did not rerun tests. **Current status
+(6 December, about 12:25):** submitted; the demo Safe is deployed on Base mainnet (#9); the hosted
+URL is still pending (#11). See the status lines in section 8.
 
 Changes from v0.3 (6 December):
 
@@ -245,7 +246,13 @@ in the network field.
   - *Public-chain execution:* none. Level B wording covers public configuration reads only;
     execution evidence stays recorded fork evidence.
 - **Uniswap permalink:** valid; re-pin only if the preset changes.
-- **Status (6 December, about 12:20):** #9 deployed on Base mainnet (eleven transactions, read back
+- **Status (6 December, about 12:25): submitted.** The builder submitted the project to ETHGlobal;
+  showcase https://ethglobal.com/showcase/bursar-cidd4 (reported by the builder; the page is behind
+  a Cloudflare challenge and was not fetched from the session). The video is uploaded (builder). The
+  submitted form's field values are as the builder entered them; this draft is not a copy of it.
+  Still open after submission: hosted build at bursarprotocol.xyz with its live read (#11, #66),
+  the Uniswap developer feedback form (#18.6).
+- **Status (6 December, about 12:20, superseded):** #9 deployed on Base mainnet (eleven transactions, read back
   at block 66,822,252, `--verify` repeated from a separate session; inspector "matches preset" at
   block 66,825,720; no swap on mainnet). Open: hosted build's live read (#11), video (#21), feedback
   form (#18.6), PR #71 to merge.

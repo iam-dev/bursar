@@ -37,7 +37,8 @@ reproducible execution tests and explicit verification criteria together in one 
 
 | What | Status |
 | --- | --- |
-| Video (2 to 4 minutes) | Pending (#21): rendered with placeholder timing; voice-over not yet recorded, not uploaded |
+| ETHGlobal submission | Submitted (#22): [showcase](https://ethglobal.com/showcase/bursar-cidd4) |
+| Video (2 to 4 minutes) | Uploaded with the submission (#21): the builder's own voice, 3:59.6, recorded before the Base mainnet deployment |
 | Public interface | Pending (#11): hosting on the builder's VPS, planned at bursarprotocol.xyz; not live yet |
 | Demo Safe on public Base | Deployed (#9): Safe [`0xB6591f7b…`](https://basescan.org/address/0xB6591f7bE87E41336793377d466f93D58f118db6), Roles [`0x13068210…`](https://basescan.org/address/0x13068210Fd608720C0134B4Ff25880Ed75456343); eleven transactions, read back at block 66,822,252; inspector "matches preset" at block 66,825,720. Configuration evidence only; no swap on mainnet |
 | Local-fork evidence | Available now, in this repository (below) |

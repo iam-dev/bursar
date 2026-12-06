@@ -689,3 +689,16 @@ Builder's review of the draft specs, about 03:25 Netherlands time.
   with `src/`, `script/`, `lib/` and `foundry.toml` identical to `e0705eb`; CI green on `6cb4587`.
 - **Unchanged:** no automatic retry or recovery; on a stop, report the partial record and the
   hashes first. No live swap on Base mainnet.
+
+## 6 December 2026: project submitted to ETHGlobal (#22)
+
+- **Recorded (builder, in the Claude Code session, about 12:25 Netherlands time):** "video is
+  uploaded and project is submitted https://ethglobal.com/showcase/bursar-cidd4". Submitted before
+  the internal target (16:00) and the official deadline (18:00).
+- The showcase page was not fetched from the session (Cloudflare challenge); the URL is the
+  builder's. The submitted field values are the builder's; `docs/submission/ethglobal-form.md` is
+  the draft, not a copy of the submitted form.
+- **Still open:** the hosted interface at bursarprotocol.xyz (#11, #66; rebuild from `main` and
+  the CSP of spec 11 with the #9.7 endpoints) and the Uniswap developer feedback form (#18.6, with
+  its baseline record on issue #18). Judging continues after the deadline; any change to `main`
+  after submission is compared with what was submitted.
