@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, interpolate, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import demo from '../../../app/e2e/screenshots/recorded-demo.png';
 import expanded from '../../../app/e2e/screenshots/recorded-control-expanded.png';
 import { C, EVIDENCE, FONT } from '../brand';
@@ -7,6 +7,7 @@ import { EvidenceBadge, Kicker, Pill } from '../components/EvidenceBadge';
 import { Field } from '../components/Field';
 import { ScreenPan } from '../components/ScreenPan';
 import { Stage3D } from '../components/Stage3D';
+import { HERO_HOLD, Hero3DShot } from '../hero3d/Hero3DShot';
 import { useCue, useCueSpring, useSceneFade } from '../scene-context';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' } as const;
@@ -23,21 +24,18 @@ const CONTROLS: { name: string; outcome: 'Allowed' | 'Rejected'; reason: string 
 
 type Line = { cue: string; delay?: number; kind: 'in' | 'note' | 'ok' | 'bad'; text: string };
 
-/** From mcp/evidence/agent-transcript-d65a7e4.json (recorded local-fork run, commit d65a7e4). */
-const AGENT_LINES: Line[] = [
-  { cue: 'agent', delay: 10, kind: 'note', text: '# Roles enforces; Bursar answers with evidence' },
-  { cue: 'plan', kind: 'note', text: 'tick 1 · Safe holds 0 USDC · target 10 USDC' },
-  { cue: 'plan', delay: 14, kind: 'in', text: '→ bursar_inspect(Safe 0xca1F…b0Db)' },
-  { cue: 'plan', delay: 28, kind: 'ok', text: '← verified within scope · block 65,890,314' },
-  { cue: 'rejected', delay: -12, kind: 'in', text: '→ bursar_test_action(swap 0.08 WETH)' },
-  { cue: 'rejected', delay: 6, kind: 'bad', text: '← rejected: ConditionViolation(AllowanceExceeded)' },
-  { cue: 'revised', kind: 'note', text: 'decide: revise input 0.08 → 0.01 WETH' },
-  { cue: 'revised', delay: 12, kind: 'in', text: '→ bursar_test_action(swap 0.01 WETH)' },
-  { cue: 'revised', delay: 24, kind: 'ok', text: '← authorized in simulation, this block' },
-  { cue: 'swap', kind: 'ok', text: 'execute: tx 0x787e…5ce1 · block 65,890,315' },
-  { cue: 'stop', kind: 'note', text: 'tick 2 · Safe holds 15.49 USDC ≥ target' },
-  { cue: 'stop', delay: 12, kind: 'note', text: 'decide: no trade' },
+/**
+ * Compact evidence strip beside the hero (#21 amendment A3), from
+ * mcp/evidence/agent-transcript-d65a7e4.json (recorded local-fork run, commit d65a7e4).
+ */
+export const AGENT_LINES: Line[] = [
+  { cue: 'plan', delay: 14, kind: 'ok', text: '→ bursar_inspect · verified within scope · block 65,890,314' },
+  { cue: 'rejected', delay: -12, kind: 'bad', text: '→ bursar_test_action 0.08 WETH · AllowanceExceeded' },
+  { cue: 'revised', delay: 12, kind: 'ok', text: '→ bursar_test_action 0.01 WETH · authorized in simulation' },
+  { cue: 'swap', kind: 'ok', text: 'execute · tx 0x787e…5ce1 · block 65,890,315' },
+  { cue: 'stop', delay: 12, kind: 'note', text: 'tick 2 · target met · decide: no trade' },
 ];
+export const TRANSCRIPT_PATH = 'mcp/evidence/agent-transcript-d65a7e4.json';
 
 const LINE_COLOR: Record<Line['kind'], string> = {
   in: '#CFE2F7',
@@ -46,16 +44,30 @@ const LINE_COLOR: Record<Line['kind'], string> = {
   bad: C.mismatchLight,
 };
 
-/** The agent's decision, simplified into four steps (review, 6 Dec). */
-const STEPS: { cue: string; delay?: number; n: string; label: string; big: string; small: string; color: string }[] = [
-  { cue: 'plan', delay: 20, n: '01', label: 'Proposed action', big: 'Swap 0.08 WETH', small: 'toward a 10 USDC target', color: C.signalLight },
-  { cue: 'rejected', delay: 6, n: '02', label: 'Bursar evidence', big: 'Exceeds authorized input', small: 'rejected by Roles: AllowanceExceeded', color: C.mismatchLight },
-  { cue: 'revised', delay: 10, n: '03', label: 'Revised action', big: 'Swap 0.01 WETH', small: 'authorized in simulation · swapped once', color: C.okLight },
-  { cue: 'stop', delay: 6, n: '04', label: 'Agent decision', big: 'Stop trading', small: 'target met · no trade', color: C.slateLight },
+/**
+ * Hero scene time at each agent cue (builder-approved mapping, 6 Dec). From `swap` on the scene runs
+ * in real time to the held result: the narration leaves under a second between `swap` and `stop`,
+ * so pinning 16 s to `stop` would play the execution about four times too fast.
+ */
+export const HERO_KEYS: readonly (readonly [string, number])[] = [
+  ['agent', 0],
+  ['plan', 3.2],
+  ['rejected', 6],
+  ['revised', 9],
+  ['swap', 12],
 ];
+
+export const heroTime = (frame: number, cueFrames: number[], fps: number): number => {
+  const last = cueFrames[cueFrames.length - 1];
+  if (frame >= last) return Math.min(HERO_HOLD, HERO_KEYS[HERO_KEYS.length - 1][1] + (frame - last) / fps);
+  return interpolate(frame, cueFrames, HERO_KEYS.map((k) => k[1]), clamp);
+};
+
+const STAGE = { left: 60, top: 100, width: 1800, height: 760 };
 
 const AgentPanel: React.FC<{ opacity: number }> = ({ opacity }) => {
   const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
   const cues: Record<string, number> = {
     agent: useCue('agent'),
     plan: useCue('plan'),
@@ -64,61 +76,36 @@ const AgentPanel: React.FC<{ opacity: number }> = ({ opacity }) => {
     swap: useCue('swap'),
     stop: useCue('stop'),
   };
+  const t = heroTime(frame, HERO_KEYS.map(([c]) => cues[c]), fps);
   return (
-    <AbsoluteFill style={{ opacity, transform: `translateY(${(1 - opacity) * 30}px)` }}>
+    <AbsoluteFill style={{ opacity }}>
+      <Hero3DShot
+        t={t}
+        width={STAGE.width}
+        height={STAGE.height}
+        disclosure={false}
+        visible={opacity > 0}
+        style={{ position: 'absolute', left: STAGE.left, top: STAGE.top, borderRadius: 18, border: `1px solid ${C.line}` }}
+      />
       <div
         style={{
           position: 'absolute',
-          left: 70,
-          top: 120,
-          width: 930,
-          height: 720,
-          borderRadius: 18,
-          background: 'rgba(7,19,33,0.94)',
-          border: `1px solid ${C.line}`,
-          boxShadow: '0 30px 90px rgba(0,0,0,0.55)',
+          left: STAGE.left + 26,
+          top: STAGE.top + 22,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 6,
           fontFamily: FONT.mono,
-          overflow: 'hidden',
+          fontSize: 23,
         }}
       >
-        <div style={{ padding: '14px 24px', background: 'rgba(16,43,70,0.9)', color: C.slateLight, fontSize: 20 }}>
-          demo agent ⇄ Bursar MCP server · 2 read-only tools
-        </div>
-        <div style={{ padding: '20px 24px', display: 'flex', flexDirection: 'column', gap: 11 }}>
-          {AGENT_LINES.map((l, i) => {
-            const at = cues[l.cue] + (l.delay ?? 0);
-            const on = interpolate(frame, [at, at + 8], [0, 1], clamp);
-            return (
-              <div key={i} style={{ fontSize: 23, color: LINE_COLOR[l.kind], opacity: on, whiteSpace: 'nowrap' }}>
-                {l.text}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <div style={{ position: 'absolute', left: 1040, top: 120, width: 820, display: 'flex', flexDirection: 'column', gap: 14 }}>
-        {STEPS.map((s) => {
-          const at = cues[s.cue] + (s.delay ?? 0);
-          const on = interpolate(frame, [at, at + 10], [0, 1], clamp);
+        <div style={{ color: C.slateLight, fontSize: 20, letterSpacing: '0.04em' }}>demo agent ⇄ Bursar MCP server · {TRANSCRIPT_PATH}</div>
+        {AGENT_LINES.map((l, i) => {
+          const at = cues[l.cue] + (l.delay ?? 0);
+          const on = interpolate(frame, [at, at + 8], [0, 1], clamp);
           return (
-            <div
-              key={s.n}
-              style={{
-                padding: '14px 24px',
-                borderRadius: 14,
-                background: 'rgba(16,43,70,0.94)',
-                borderLeft: `7px solid ${s.color}`,
-                fontFamily: FONT.sans,
-                color: '#fff',
-                opacity: 0.18 + 0.82 * on,
-                transform: `translateX(${(1 - on) * 24}px)`,
-              }}
-            >
-              <div style={{ fontSize: 21, color: C.slateLight, fontWeight: 600, letterSpacing: '0.06em' }}>
-                {s.n} · {s.label.toUpperCase()}
-              </div>
-              <div style={{ fontSize: 46, fontWeight: 700, letterSpacing: '-0.01em', marginTop: 2 }}>{s.big}</div>
-              <div style={{ fontSize: 23, color: s.color }}>{s.small}</div>
+            <div key={i} style={{ color: LINE_COLOR[l.kind], opacity: on, whiteSpace: 'nowrap' }}>
+              {l.text}
             </div>
           );
         })}
