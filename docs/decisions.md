@@ -275,6 +275,37 @@ library for the two fork scripts, moving base contracts into `test/utils/`) stay
 Next, after the builder merges: #9 (deployment), #10 (inspector) and the functional
 demonstration. Deployment fingerprints are established from the final merged revision.
 
+## 5 December 2026: #9 deployment spec conditionally approved; decisions and safeguards
+
+The builder forwarded an independent ChatGPT review of the #9 spec draft (`6d45522`): conditional
+approval, with seven required amendments. Claude Code amended `docs/specs/09-deploy-base.md`
+accordingly. The review's own "response to Claude Code" was forwarded with its two address
+placeholders unfilled, so the addresses are still open.
+
+- **Who broadcasts:** the builder, locally, signing with an encrypted Foundry keystore. No signing
+  key is placed in the cloud session; that option is removed from the spec.
+- **Owner and agent:** two distinct throwaway externally owned accounts generated and held by the
+  builder. **Public addresses not yet supplied**; the rehearsal (9.2) waits for them.
+- **Demo funds:** 0.03 WETH, transferred last. **Preset:** `demoParams()` unchanged (authorized
+  input 0.05 WETH one-off, floor 1,000 USDC per WETH). **Permit2 expiry:** 30 days, fixed as an
+  absolute timestamp in the deployment manifest.
+- **Branch:** `task/9-deploy` may be created and pushed.
+- **Safeguards added to the spec:** the wrong-chain claim withdrawn (chain ID, code hashes and a
+  typed address do not identify Base mainnet; separate rehearsal and broadcast configuration and a
+  two-endpoint comparison instead, with the stated limit that an endpoint cannot be
+  authenticated); no automatic recovery (stop, keep receipts, report; recovery or a new salt needs
+  separate approval); one hashed deployment manifest that rehearsal and broadcast both bind to;
+  Safe execution success checked by event and state, not by receipt status alone; dependency
+  fingerprints expected and observed; a pre-membership gate on Safe and Roles state; a positive
+  control executed on the rehearsal fork; funds last; a wider deployment record with large
+  integers as strings.
+- **Authorization:** 9.1 may be implemented; 9.2 may be rehearsed once the addresses are supplied.
+  **No Base mainnet broadcast is authorized.** After the rehearsal the builder reviews the
+  manifest, its hash, the check results, predicted addresses, estimated cost and maximum spend,
+  and gives a separate explicit authorization. No positive-control swap on mainnet in #9.
+- No further refactoring or scope change. #10 stays independent of the deployment record.
+  `FEEDBACK.md` gets the deployment status only.
+
 ## 5 December 2026: #9 deferred; #10 started first
 
 - **Decision (builder, in the Claude Code session, about 01:05 Netherlands time):** #9 is
@@ -600,3 +631,23 @@ Builder's review of the draft specs, about 03:25 Netherlands time.
 - **Records reconciled without erasing history:** `docs/kickoff-gate.md` (current-status note above
   its first write-up), `AI-USE.md` (disclosure wording; times recovered from commits or marked
   uncertain), `CLAUDE.md` (factual corrections only). Spec: [`docs/specs/16-docs-audit.md`](specs/16-docs-audit.md).
+
+## 6 December 2026: #9 review of `175dc04`; integration and actual-address rehearsal approved
+
+- **Decision (builder, independent review pasted into the Claude Code session, about 10:45
+  Netherlands time):** `task/9-deploy` approved for integration with `main` and for the
+  actual-address rehearsal only. The previously approved safeguards stay. No new features, preset
+  changes or unrelated refactoring. **No public transaction is authorized:** a broadcast needs the
+  builder's separate explicit approval of the final manifest hash.
+- **Required:** F1 merge `main` without rebasing; F2 final manifest and full rehearsal with the
+  builder's actual public owner and agent addresses (hash, predicted addresses, dependency checks,
+  block provenance, results, costs); F3 validate the mktx, hash, publish signing sequence with a
+  disposable local keystore on an isolated anvil, no production key in the cloud; F4 independent
+  Safe `ExecutionSuccess` and no `ExecutionFailure` checks for transactions 3 to 9 in the public
+  deployment verification.
+- **After a successful deployment and independent read-back:** populate `PUBLIC_REGISTRY` with
+  the confirmed identities and creation block, and verify the public inspector result without
+  mixing in recorded fork execution evidence. If any transaction was already submitted, report its
+  hash and the deployment state first; no automatic retry or recovery.
+- **Status:** F1, F3 and F4 done on the branch (see `docs/specs/09-deploy-base.md`); F2 waits for
+  the two addresses.

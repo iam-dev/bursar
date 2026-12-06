@@ -12,6 +12,7 @@ fs_permissions = [
     { access = "read-write", path = "./docs/spikes" },
     { access = "read", path = "./inspector/src/literals.json" },
     { access = "read-write", path = "./inspector/.fixtures" },
+    { access = "read-write", path = "./deployments" },
 ]
 
 [rpc_endpoints]

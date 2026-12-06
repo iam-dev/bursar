@@ -1,0 +1,123 @@
+Bursar #9 rehearsal on a LOCAL fork of Base. Nothing here was sent to a public network.
+date: 2026-12-06 10:36 CET   commit: 771fc9e64274fab97a77271abbb60432c7486e25   forge Version: 1.5.1-v1.5.1
+manifest: sim-out/signing-rehearsal-manifest.json (sent from a frozen copy loaded into memory)
+manifest hash: 0x93048952b0e326f6a4ae60c06e30010b71f847ba8480bb66af20071a1ab8e4a8   (manifest commit 771fc9e64274fab97a77271abbb60432c7486e25)
+owner 0x77025ef187803235a942301f0D894ef2F733D413   agent 0x70a496A3a5F6c1dDD239Beb85a9dEfF25EFb40e2
+predicted Safe 0x9F5DA014E46533eC7711f27492E3491Ca969abf3   predicted Roles 0x8d953215075d79189f77C0E11393BFDCE6CEd2ca
+Permit2 expiry 1799141753   funding 30000000000000000 wei   authorized input 50000000000000000 wei
+fee cap 100000000 wei per gas   gas limits total 4550000   maximum L2 execution expenditure 455000000000000 wei
+fork of Base at block 66796930 (latest when the rehearsal started), served on http://127.0.0.1:20013 by the anvil this launcher started (pid 50966)
+owner balance on Base before the fork: 0 wei
+
+== pre-checks (balance reported, not required, in a rehearsal) ==
+pre-checks passed at block 66796930
+spot price, USDC per WETH (not an execution price): 1399
+base fee, wei per gas: 5000000
+fee cap, wei per gas: 100000000
+funding, wei: 30000000000000000
+maximum L2 execution expenditure, wei (gas limits x fee cap; capped): 455000000000000
+L1 data fee, wei (estimate from the gas price oracle; NOT capped): 387797833373
+owner balance required, wei (funding + max L2 + 2 x L1 estimate; not a strict cap on total cost): 30455775595666746
+owner balance, wei: 0
+owner balance: NOT SUFFICIENT
+
+== the eleven transactions ==
+(signing rehearsal: every owner transaction is signed with a disposable local keystore,
+ its hash written before publication, then published; the owner is not impersonated)
+
+step 1/11  to 0x4e1DCf7AD4e460CfD30791CCC4F9c8a4f820ec67  value 0 wei  gas limit 600000
+  submitted: hash 0xf69c43e0f4d694b006c59e034cb64f0b4b6d62b5f6bb2dd2c45888bfe739bb7d
+  hash 0xf69c43e0f4d694b006c59e034cb64f0b4b6d62b5f6bb2dd2c45888bfe739bb7d  block 66796931  gas used 259243
+state check passed after step 1 at block 66796931
+
+step 2/11  to 0x000000000000aDdB49795b0f9bA5BC298cDda236  value 0 wei  gas limit 500000
+  submitted: hash 0x0721fd13f84526fb7686326647f32d70d56bbac1c1b31de2c115b30c36c8aa48
+  hash 0x0721fd13f84526fb7686326647f32d70d56bbac1c1b31de2c115b30c36c8aa48  block 66796932  gas used 191146
+state check passed after step 2 at block 66796932
+
+step 3/11  to 0x9F5DA014E46533eC7711f27492E3491Ca969abf3  value 0 wei  gas limit 250000
+  submitted: hash 0xb3d7616ef32857da9ae922f7b266410294ce4af587cc42488f858ec5e1c5c2ef
+  hash 0xb3d7616ef32857da9ae922f7b266410294ce4af587cc42488f858ec5e1c5c2ef  block 66796933  gas used 101326
+  ExecutionSuccess from the Safe: yes; ExecutionFailure: none
+state check passed after step 3 at block 66796933
+
+step 4/11  to 0x9F5DA014E46533eC7711f27492E3491Ca969abf3  value 0 wei  gas limit 250000
+  submitted: hash 0x7af84d16e2e4ed6e15c59085c6006eab04931f6c075f193f5bbe6d880ed04459
+  hash 0x7af84d16e2e4ed6e15c59085c6006eab04931f6c075f193f5bbe6d880ed04459  block 66796934  gas used 81459
+  ExecutionSuccess from the Safe: yes; ExecutionFailure: none
+state check passed after step 4 at block 66796934
+
+step 5/11  to 0x9F5DA014E46533eC7711f27492E3491Ca969abf3  value 0 wei  gas limit 250000
+  submitted: hash 0xfa71d0cb7b6b9974e2f69ead2f129a9e975ebca314e6f74f44130f697a69d481
+  hash 0xfa71d0cb7b6b9974e2f69ead2f129a9e975ebca314e6f74f44130f697a69d481  block 66796935  gas used 83602
+  ExecutionSuccess from the Safe: yes; ExecutionFailure: none
+state check passed after step 5 at block 66796935
+
+step 6/11  to 0x9F5DA014E46533eC7711f27492E3491Ca969abf3  value 0 wei  gas limit 250000
+  submitted: hash 0xc1fd8f55b872c8f3548136b5e3ad55618dcd2c2212ec0e81b20f7172553eca97
+  hash 0xc1fd8f55b872c8f3548136b5e3ad55618dcd2c2212ec0e81b20f7172553eca97  block 66796936  gas used 113348
+  ExecutionSuccess from the Safe: yes; ExecutionFailure: none
+state check passed after step 6 at block 66796936
+
+step 7/11  to 0x9F5DA014E46533eC7711f27492E3491Ca969abf3  value 0 wei  gas limit 250000
+  submitted: hash 0x488d68778ccee9c1e504d29658a9472c674e3e3b263c2bf4fa5f2319e99585b9
+  hash 0x488d68778ccee9c1e504d29658a9472c674e3e3b263c2bf4fa5f2319e99585b9  block 66796937  gas used 86988
+  ExecutionSuccess from the Safe: yes; ExecutionFailure: none
+state check passed after step 7 at block 66796937
+
+step 8/11  to 0x9F5DA014E46533eC7711f27492E3491Ca969abf3  value 0 wei  gas limit 1500000
+  submitted: hash 0xd4c3e5e725e80a417423fccd608b3584049c041bb48c71bbacaba3db64c17e21
+  hash 0xd4c3e5e725e80a417423fccd608b3584049c041bb48c71bbacaba3db64c17e21  block 66796938  gas used 362516
+  ExecutionSuccess from the Safe: yes; ExecutionFailure: none
+state check passed after step 8 at block 66796938
+pre-membership gate passed: 6 Roles events, block 66796938
+
+step 9/11  to 0x9F5DA014E46533eC7711f27492E3491Ca969abf3  value 0 wei  gas limit 400000
+  submitted: hash 0x6447f328d509ac618d7e1af443b740d65d3c7a2f282ecd68d11986b0e8c437b8
+  hash 0x6447f328d509ac618d7e1af443b740d65d3c7a2f282ecd68d11986b0e8c437b8  block 66796939  gas used 120834
+  ExecutionSuccess from the Safe: yes; ExecutionFailure: none
+state check passed after step 9 at block 66796939
+Roles events after membership: exactly the expected 8 Roles events, block 66796939
+
+step 10/11  to 0x4200000000000000000000000000000000000006  value 30000000000000000 wei  gas limit 150000
+  submitted: hash 0x4268131e7357bc9785818a2864d87a4f6d7f25cf56ed05b74e1733111ebcea98
+  hash 0x4268131e7357bc9785818a2864d87a4f6d7f25cf56ed05b74e1733111ebcea98  block 66796940  gas used 44866
+state check passed after step 10 at block 66796940
+
+step 11/11  to 0x4200000000000000000000000000000000000006  value 0 wei  gas limit 150000
+  submitted: hash 0x74440501dba664438be41411e950a06a32e697717f51f3665d9b6a80db6fa3f8
+  hash 0x74440501dba664438be41411e950a06a32e697717f51f3665d9b6a80db6fa3f8  block 66796941  gas used 46521
+state check passed after step 11 at block 66796941
+signing path: for all eleven steps the hash written before publication equals the mined transaction's, sent from 0x77025ef187803235a942301f0D894ef2F733D413
+Roles events after membership: exactly the expected 8 Roles events, block 66796941
+read-back passed at block 66796941
+
+read-back at block 66796941 (0x4e2f51afda101013bf55ad4503f83f168e92699c2a11502402b5971f054e4879): passed. Record: sim-out/signing-rehearsal/record.json
+
+== cost ==
+gas used by the eleven transactions on the fork: 1491849 (limits total 4550000)
+estimated L2 execution fee: 5607197200824 wei (fork gas use at the fork block's base fee)
+maximum L2 execution expenditure: 455000000000000 wei (gas limits x fee cap; enforced on every send)
+L1 data fee: estimated in the pre-checks above; NOT capped by this launcher
+There is no strict cap on the total deployment cost; only the L2 execution part is capped.
+
+== positive control on the fork: the agent swaps 0.01 WETH through the deployed role ==
+result: authorized action succeeded (local block 66796942)
+input: 0.01 WETH   output: 13.986405 USDC   effective price: 1398.64 USDC per WETH
+Safe WETH after: 20000000000000000 wei   owner floor: 1000 USDC per WETH (a lower bound per hop, not slippage protection)
+
+
+== independent historical verification of the rehearsal record (after the control changed the state) ==
+verify: the eleven transactions are the manifest's, from the owner, status 1, in the recorded blocks; steps 3 to 9 each with one ExecutionSuccess from the Safe and no ExecutionFailure
+Roles events after membership: exactly the expected 8 Roles events, block 66796941
+Roles events after membership: exactly the expected 8 Roles events, block 66796941
+read-back passed at block 66796941
+read-back passed at block 66796941
+VERIFY PASSED: historical deployment evidence at block 66796941 (0x4e2f51afda101013bf55ad4503f83f168e92699c2a11502402b5971f054e4879). Not a judgement of the current state.
+negative control: a record with steps 4 and 5 swapped is refused (verify: transaction 4 (0xfa71d0cb7b6b9974e2f69ead2f129a9e975ebca314e6f74f44130f697a69d481) is not the manifest's step 4 (sender, destination or calldata))
+
+REHEARSAL PASSED: pre-checks, eleven transactions with a check after each, the pre-membership gate,
+the read-back, the positive control and the historical verification of the record.
+This is fork evidence. It authorizes nothing.
+SIGNING REHEARSAL: the manifest's owner is a disposable keystore deleted at exit; this manifest
+cannot be broadcast and is not the deployment manifest.
