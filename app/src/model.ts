@@ -156,7 +156,7 @@ function executionCard(controls: ControlView[] | null, block: number | null, rec
   if (!controls) {
     return recorded
       ? { tone: "neutral", label: "Not run", lines: ["No execution tests were recorded for this case."] }
-      : { tone: "neutral", label: "Not run", lines: ["Execution tests are not run on live reads yet. They are shown for the recorded demonstration (level C); live tests on the demo Safe (level B) wait for its public deployment."] };
+      : { tone: "neutral", label: "Not run", lines: ["Execution tests are not run on live reads. They are shown for the recorded demonstration on a local fork of Base (level C); live tests on the public demo Safe (level B) are not part of this build, so for it Bursar shows configuration evidence only."] };
   }
   const passed = controls.filter((c) => c.asExpected).length;
   const lines = [

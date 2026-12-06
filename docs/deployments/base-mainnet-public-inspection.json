@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "evidenceType": "configuration",
+  "source": "public-chain",
+  "result": "matches preset",
+  "block": {
+    "number": "66825720",
+    "hash": "0xc3527fed97ab58d5c04d3dd640387f475ce20e7f7731cf55323fa88cd8002a17",
+    "timestamp": "1796555519"
+  },
+  "inspected": {
+    "safe": "0xB6591f7bE87E41336793377d466f93D58f118db6",
+    "roles": "0x13068210Fd608720C0134B4Ff25880Ed75456343",
+    "roleKey": "0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b",
+    "agent": "0x4ffd9c5a5397fcC4E6eD7Fd1d1B01B3fd21227D4",
+    "owner": "0x9a464B25A4E90803cAFf7182984587B9a0Cea726",
+    "registration": "Bursar demo Safe on Base mainnet (#9)"
+  },
+  "checks": [
+    {
+      "id": "registration",
+      "label": "Registered demonstration and requested identities",
+      "status": "pass",
+      "detail": "registration \"Bursar demo Safe on Base mainnet (#9)\" (public-chain)"
+    },
+    {
+      "id": "source",
+      "label": "Evidence source and network",
+      "status": "pass",
+      "detail": "chain 8453, not anvil"
+    },
+    {
+      "id": "dependencies",
+      "label": "Dependency contracts (code hashes, USDC implementation, pool)",
+      "status": "pass",
+      "detail": "12 code hashes, USDC implementation and pool wiring as expected"
+    },
+    {
+      "id": "safe",
+      "label": "Safe: version, owners, threshold, modules, guard, fallback handler",
+      "status": "pass",
+      "detail": "1-of-1 Safe 1.4.1 owned by 0x9a464B25A4E90803cAFf7182984587B9a0Cea726; only module 0x13068210Fd608720C0134B4Ff25880Ed75456343; no guard; expected fallback handler"
+    },
+    {
+      "id": "history",
+      "label": "Roles event history from creation to the inspected block",
+      "status": "pass",
+      "detail": "8 events from block 66821910 to 66825720, replayed"
+    },
+    {
+      "id": "roles-wiring",
+      "label": "Roles module: v2.1.1 proxy wired to the Safe, no unwrapper",
+      "status": "pass",
+      "detail": "owner, avatar and target are the Safe; no unwrapper"
+    },
+    {
+      "id": "replay-storage",
+      "label": "Event replay agrees with storage for every key",
+      "status": "pass",
+      "detail": "6 keys compared"
+    },
+    {
+      "id": "agent",
+      "label": "Agent address",
+      "status": "pass",
+      "detail": "externally owned address 0x4ffd9c5a5397fcC4E6eD7Fd1d1B01B3fd21227D4; not a Safe owner or module"
+    },
+    {
+      "id": "grants",
+      "label": "This role's grants: router scoped, execute with the preset's conditions only",
+      "status": "pass",
+      "detail": "router 0xd6145b2D3F379919E8CdEda7B97e37c4b2Ca9c40 scoped; execute (0x3593564c) with the preset's 12 conditions, options none; stored bytes equal the literal"
+    },
+    {
+      "id": "membership",
+      "label": "Membership: the agent alone holds the role and no other role",
+      "status": "pass",
+      "detail": "the agent is the only member, enabled, with no other role and no default role"
+    },
+    {
+      "id": "allowance",
+      "label": "Allowance: one-off, within the budget",
+      "status": "pass",
+      "detail": "one-off, balance 50000000000000000 of budget 50000000000000000"
+    },
+    {
+      "id": "other-roles",
+      "label": "Other roles: no reference to the allowance key, agent not a member",
+      "status": "pass",
+      "detail": "no other role"
+    },
+    {
+      "id": "approvals",
+      "label": "Owner-held approvals within the budget",
+      "status": "pass",
+      "detail": "WETH to Permit2 50000000000000000; Permit2 to router 50000000000000000; budget 50000000000000000"
+    },
+    {
+      "id": "block-consistency",
+      "label": "Inspected block unchanged during the inspection",
+      "status": "pass",
+      "detail": "block 66825720 0xc3527fed97ab58d5c04d3dd640387f475ce20e7f7731cf55323fa88cd8002a17"
+    }
+  ],
+  "reasons": [],
+  "warnings": [],
+  "operationalState": {
+    "storedAllowance": {
+      "balanceWei": "50000000000000000",
+      "refillWei": "0",
+      "maxRefillWei": "340282366920938463463374607431768211455",
+      "period": "0",
+      "timestamp": "1796554782"
+    },
+    "effectiveAllowanceWei": "50000000000000000",
+    "erc20ApprovalWei": "50000000000000000",
+    "permit2ApprovalWei": "50000000000000000",
+    "permit2Expiration": "1799142213",
+    "permit2Expired": false,
+    "safeWethWei": "30000000000000000",
+    "safeUsdcUnits": "0"
+  },
+  "otherRoles": [],
+  "scopeOfClaim": {
+    "included": [
+      "Role 0x00d7c28159fd9d908e1fc5dad5fa4839d2ac49e63dae89e3de6705cbfd680c3b of Roles module 0x13068210Fd608720C0134B4Ff25880Ed75456343 on Safe 0xB6591f7bE87E41336793377d466f93D58f118db6, held by agent 0x4ffd9c5a5397fcC4E6eD7Fd1d1B01B3fd21227D4: its configuration compared with the Uniswap v3 single-hop preset (WETH to USDC, fee 500).",
+      "Safe owners, threshold, enabled modules, guard and fallback handler (other authority paths of the Safe).",
+      "Other roles on the same Roles module: members, targets, and whether any tree refers to the preset's allowance key.",
+      "Owner-held approvals of WETH to Permit2 and of Permit2 to the router, against the budget."
+    ],
+    "excluded": [
+      "Execution tests (result 2): not evaluated here.",
+      "Overall role verification (result 3): not established here.",
+      "The owner's own authority over the Safe, which is unrestricted by design.",
+      "Other roles' permissions beyond their members, targets and the allowance-key scan; their condition trees are not interpreted.",
+      "Approvals other than WETH to Permit2 and Permit2 to the router; other tokens held by the Safe.",
+      "Economic outcomes of a swap (price, slippage, losses), and configuration changes after the inspected block.",
+      "Any Safe, Roles module or contract version other than the pinned ones; any Safe not registered as a demonstration."
+    ],
+    "assumptions": [
+      "The RPC provider answers each read for the block it is asked about (reads name the block by hash; the hash is read again at the end).",
+      "Permission discovery depends on the completeness of the event history the providers returned. Contiguous ranges, emitter, ordering and duplicate checks do not prove that no event was omitted."
+    ],
+    "limitations": [
+      "Configuration evidence only: a match does not show that a swap succeeds or that restricted calls are rejected.",
+      "A lower remaining allowance is not evidence of how much was spent: the owner may have reset it.",
+      "Storage reads cannot reveal mapping keys that no event names.",
+      "Another role's condition tree is established only when it is the preset's tree (stored bytes compared with the literal); any other tree makes the result unknown.",
+      "The effective allowance is one constraint among several: Safe funds, both approvals, the Permit2 expiry and the swap's conditions also limit what the agent can execute.",
+      "ERC-20 approvals, Permit2 allowances and the Safe's funds belong to the Safe and are shared by every role and the owner; they are not held per role."
+    ]
+  },
+  "executionEvidence": "not evaluated",
+  "overallVerification": "not established"
+}

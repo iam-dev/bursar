@@ -30,8 +30,10 @@ Zodiac Roles role on a Safe; the role lets it make exactly one kind of Uniswap s
 evidence for it on a local Base fork, with positive and negative controls and decoded, attributed
 outcomes; an inspector that reads a deployed role at a stated block and compares it exactly with the
 preset ([`inspector/src/inspect.ts`](inspector/src/inspect.ts)); a single-screen interface; and an
-MCP server through which an agent can inspect its role and test an action before it acts. All of
-it has been run on a local Base fork only; the public deployment is still pending (issue #9).
+MCP server through which an agent can inspect its role and test an action before it acts. The
+execution tests ran on a local Base fork. The preset is also deployed on Base mainnet on one demo
+Safe (issue #9, [`docs/deployments/base-mainnet.md`](docs/deployments/base-mainnet.md)); that
+deployment is configuration evidence only, and no swap was sent on Base mainnet.
 
 - **Router:** Universal Router 2.1.2 on Base
   ([`0xd6145b2D…`](src/config/BaseAddresses.sol#L22)), `execute(bytes,bytes[],uint256)` only,
@@ -51,8 +53,14 @@ it has been run on a local Base fork only; the public deployment is still pendin
 comes from Foundry tests on a local Base fork at block 65,890,000
 ([`FORK_BLOCK`](src/config/BaseAddresses.sol#L10)). The inspector, the interface and the MCP server
 have their own tests (TypeScript, on the same local fork or on recorded evidence); they show that
-those components read and report the preset correctly, not additional router behaviour. There is
-no public-chain deployment yet.
+those components read and report the preset correctly, not additional router behaviour. The Base
+mainnet deployment (eleven transactions, blocks 66,821,880 to 66,822,252, record
+[`deployments/base-mainnet.json`](deployments/base-mainnet.json)) adds public-chain configuration
+evidence: the owner-held WETH to Permit2 and Permit2 to router approvals read back from the chain,
+and the inspector's "matches preset" at block 66,825,720, which includes the router scope and the
+stored condition tree compared byte for byte with the preset
+([`docs/deployments/base-mainnet-public-inspection.txt`](docs/deployments/base-mainnet-public-inspection.txt)).
+It is not evidence of router execution: no swap was sent there.
 
 ## What worked well
 
@@ -157,7 +165,8 @@ command flags and entry points are protocol features, not defects.
 
 ## Limits
 
-- Local Base fork at one block; no public-chain deployment yet.
+- Execution evidence from a local Base fork at one block. The Base mainnet deployment is
+  configuration evidence only; no swap was sent there.
 - One router version, one command, single hop, exact input, one pair (WETH to USDC, fee 500).
 - The price floor is a fixed, owner-set bound on the price the agent may accept. It is not
   quote-relative slippage protection and does not protect against trading losses.

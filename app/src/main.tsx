@@ -6,8 +6,10 @@ import { createRunner } from "./run.js";
 import "./styles.css";
 
 // Public build: live reads of Base through two public endpoints (decision 6), public registry only.
-const PRIMARY = import.meta.env.VITE_BURSAR_RPC_PRIMARY ?? "https://mainnet.base.org";
-const SECONDARY = import.meta.env.VITE_BURSAR_RPC_SECONDARY ?? "https://base-rpc.publicnode.com";
+// Both must answer eth_getLogs over 1,000 blocks from a browser origin; mainnet.base.org refuses
+// eth_getLogs, so it is not a default (#9.7, app/scripts/probe-rpc.mjs, 6 Dec 2026).
+const PRIMARY = import.meta.env.VITE_BURSAR_RPC_PRIMARY ?? "https://base-rpc.publicnode.com";
+const SECONDARY = import.meta.env.VITE_BURSAR_RPC_SECONDARY ?? "https://base.gateway.tenderly.co";
 
 declare global {
   interface Window {

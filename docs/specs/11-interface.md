@@ -298,7 +298,7 @@ environment variable and no secret on the VPS. `app/vercel.json` is unused there
      index index.html;
      location / { try_files $uri /index.html; }
      location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; }
-     add_header Content-Security-Policy "default-src 'self'; connect-src 'self' https://mainnet.base.org https://base-rpc.publicnode.com; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'" always;
+     add_header Content-Security-Policy "default-src 'self'; connect-src 'self' https://base-rpc.publicnode.com https://base.gateway.tenderly.co; img-src 'self' data:; style-src 'self'; script-src 'self'; frame-ancestors 'none'" always;
      add_header X-Content-Type-Options nosniff always;
      add_header Referrer-Policy no-referrer always;
    }
@@ -312,7 +312,8 @@ environment variable and no secret on the VPS. `app/vercel.json` is unused there
    were not exercised here. Record: `docs/spikes/16-docs-audit-checks.txt`.
 
    With Caddy, `bursar.example { root * /var/www/bursar; file_server }` gives HTTPS automatically.
-   The policy above allows the browser to reach only the two RPC candidates. If other endpoints are
+   The policy above allows the browser to reach only the two default RPC endpoints (changed on 6 Dec,
+   #9.7: `mainnet.base.org` refuses `eth_getLogs`, so `base.gateway.tenderly.co` replaced it). If other endpoints are
    configured at build time (`VITE_BURSAR_RPC_PRIMARY` / `_SECONDARY`, public endpoints only),
    update `connect-src` to match.
 3. **Record for R5:** the URL, the commit built (`git rev-parse HEAD`), and the incognito results.
