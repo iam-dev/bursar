@@ -56,6 +56,23 @@ Each ends with a commit of its own, prefixed `#16.N:`.
   front page and the inspector to one other person and records their answers here. Claude Code does
   not mark this done; it stays open until the builder runs it. Done when the builder has recorded the answers and any fix they need is made
   within the freeze.
+
+  **Script (16.3).** Open the public front page, then the recorded example (`#/inspect/example`).
+  Show each for five seconds, hide it, and ask:
+  1. What does this tool check?
+  2. How much can the agent spend?
+  3. What has been verified, and what has not?
+
+  Understood when the answers name, in any words: the agent's permission on a Safe; 0.05 WETH of
+  authorized input in total; one role at one block, from a recorded local fork, not a live or
+  wallet-wide check. Record each answer and anything they misread below.
+
+  | Question | Answer (builder records) | Understood? |
+  | --- | --- | --- |
+  | 1 | | |
+  | 2 | | |
+  | 3 | | |
+
 - **16.4 Checks:** typecheck, app tests, build, `check-bundle`, browser suite. Done when all pass.
   Verify: `cd app && npm run typecheck && npm test && npm run build && npm run check-bundle`.
 - **16.5 Record and mirror:** `AI-USE.md` row, issue #16 checklist, Notion task, a focused PR. Done
