@@ -58,3 +58,6 @@ Presentation only. No chain, RPC or transaction involved.
   authorization 11, execution 12, settlement 15 scene seconds), not on narration cues alone:
   frames 3501, 3660, 3822, 3844, 3892 in placeholder timing.
 - app: 115 unit tests; e2e:hero 17/17 (screenshots byte-identical). video: 38 tests.
+- Full placeholder render with effects on (remotion render ... --props '{"sfx":true}', no voice):
+  1920x1080, 229.0 s, one audio track. Effect onsets (silencedetect -55 dB) at 116.70, 122.00,
+  127.40, 128.13, 129.73 s = frames 3501, 3660, 3822, 3844, 3892, the visual milestones exactly.
