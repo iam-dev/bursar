@@ -79,6 +79,14 @@ Each ends with a commit of its own, prefixed `#16.N:`.
   Verify: `cd app && npm run typecheck && npm test && npm run build && npm run check-bundle`.
 - **16.5 Record and mirror:** `AI-USE.md` row, issue #16 checklist, Notion task, a focused PR. Done
   when the PR is open; the builder reviews and merges.
+- **16.6 CSS class collision (builder, 6 Dec, review of PR #62):** rename the front-page
+  `EvidencePanel` class to `recorded-evidence` and its selectors; keep the inspector's `.evidence`
+  rules unchanged; add a regression test for the distinct classes; rerun the 8 inspector and 17
+  hero browser tests; regenerate the inspector screenshots; confirm the front-page hero and panel
+  are visually unchanged and that the video's `ScreenPan` sizes, crops and highlights still fit the
+  screenshots. No other change. Done when all of that holds and CI passes.
+  Verify: `cd app && npx vitest run test/evidence-classes.test.tsx && npm run e2e && npm run e2e:hero`;
+  screenshot sizes equal the `imageWidth`/`imageHeight` values in `video/src/scenes/`.
 
 ## Result
 
