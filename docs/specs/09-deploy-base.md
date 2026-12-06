@@ -251,6 +251,16 @@ and a non-empty work directory for a broadcast; `--selftest` (6 receipt, 2 froze
 stop-record cases). **Not exercised:** `--broadcast` beyond its refusals (needs a keystore, two
 providers and an authorization), and `--verify` against Base mainnet (needs a deployment).
 
+**Amendments after the builder's review of `175dc04` (6 December):** approved for integration and
+the actual-address rehearsal only; no public transaction authorized.
+
+| Finding | As built |
+| --- | --- |
+| F1 integrate main | `main` (`b42b94b`) merged into the branch without rebasing (`24ccaa5`); both sides of the logs kept in date order; `forge test` 259 passed on the merged tree. |
+| F2 actual-address manifest and rehearsal | Waits for the builder's owner and agent public addresses (9.2). |
+| F3 signing sequence | `--rehearse-signing`: a disposable keystore created and deleted by the run, a manifest planned with its address as owner, the eleven transactions sent through the broadcast's keystore branch (`cast mktx`, hash written, `cast publish`); the hash written before publication equals the mined hash for every step. Record: `docs/deployments/base-mainnet-signing-rehearsal.txt`. `--broadcast` unchanged. |
+| F4 Safe execution events in verification | `verify_record` (used by `--verify` and by every rehearsal) requires one `ExecutionSuccess` from the Safe and no `ExecutionFailure` for steps 3 to 9, as the broadcast already did. Exercised on real receipts in the signing rehearsal; the failure cases of `check_safe_receipt` are covered by `--selftest`. No negative control with an actual failed Safe step is run. |
+
 ## Review amendments
 
 | Finding | Where it is met |

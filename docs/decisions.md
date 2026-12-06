@@ -631,3 +631,23 @@ Builder's review of the draft specs, about 03:25 Netherlands time.
 - **Records reconciled without erasing history:** `docs/kickoff-gate.md` (current-status note above
   its first write-up), `AI-USE.md` (disclosure wording; times recovered from commits or marked
   uncertain), `CLAUDE.md` (factual corrections only). Spec: [`docs/specs/16-docs-audit.md`](specs/16-docs-audit.md).
+
+## 6 December 2026: #9 review of `175dc04`; integration and actual-address rehearsal approved
+
+- **Decision (builder, independent review pasted into the Claude Code session, about 10:45
+  Netherlands time):** `task/9-deploy` approved for integration with `main` and for the
+  actual-address rehearsal only. The previously approved safeguards stay. No new features, preset
+  changes or unrelated refactoring. **No public transaction is authorized:** a broadcast needs the
+  builder's separate explicit approval of the final manifest hash.
+- **Required:** F1 merge `main` without rebasing; F2 final manifest and full rehearsal with the
+  builder's actual public owner and agent addresses (hash, predicted addresses, dependency checks,
+  block provenance, results, costs); F3 validate the mktx, hash, publish signing sequence with a
+  disposable local keystore on an isolated anvil, no production key in the cloud; F4 independent
+  Safe `ExecutionSuccess` and no `ExecutionFailure` checks for transactions 3 to 9 in the public
+  deployment verification.
+- **After a successful deployment and independent read-back:** populate `PUBLIC_REGISTRY` with
+  the confirmed identities and creation block, and verify the public inspector result without
+  mixing in recorded fork execution evidence. If any transaction was already submitted, report its
+  hash and the deployment state first; no automatic retry or recovery.
+- **Status:** F1, F3 and F4 done on the branch (see `docs/specs/09-deploy-base.md`); F2 waits for
+  the two addresses.
