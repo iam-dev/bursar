@@ -154,3 +154,4 @@ footer { margin-top: 36px; padding-top: 14px; border-top: 1px solid #dde4ec; col
 .h3-narrow .h3-chip { padding: 4px 8px; }
 @media (max-width: 700px) { .h3-tag .h3-sub, .h3-pool { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .h3-tag, .h3-cap { transition: none; } }
+.h3-instant .h3-tag, .h3-instant .h3-cap { transition: none; }

@@ -6,6 +6,8 @@ import * as T from "three";
 
 export interface HeroHandle {
   setPaused(paused: boolean): void;
+  /** Pause and draw the frame at `t` seconds of the loop (deterministic; for checks and video). */
+  renderAt(t: number): void;
   dispose(): void;
 }
 
@@ -14,6 +16,8 @@ export interface HeroOptions {
   still: boolean;
   /** Called when WebGL fails or its context is lost; the caller shows its fallback. */
   onFail(): void;
+  /** Labels change without CSS transitions, so a frame drawn by `renderAt` is complete at once. */
+  instant?: boolean;
 }
 
 /** What the scene has allocated so far, so a failed start can release it (review P2). */
@@ -81,6 +85,7 @@ function build(stage: HTMLElement, opts: HeroOptions, own: Owned): HeroHandle {
   own.els.push(canvas);
   stage.appendChild(canvas);
   const renderer = (own.renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }));
+  stage.classList.toggle("h3-instant", Boolean(opts.instant));
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
   const scene = (own.scene = new T.Scene());
@@ -237,6 +242,9 @@ function build(stage: HTMLElement, opts: HeroOptions, own: Owned): HeroHandle {
     ghostGate.rotation.y = t * 0.3;
     renderer.render(scene, cam);
 
+    // Text first, so a label whose text changes this frame is placed at its new size.
+    setText(bKind, t < 12 ? "proposal" : "transaction");
+    setText(rolesState, t < 12.4 ? "" : t < 14.2 ? "executing" : "executed on local fork");
     place(tags.agent, P.agent.clone().add(V(0, -1.55)));
     place(tags.bursar, P.bursar.clone().add(V(-1.35, 0)));
     place(tags.roles, P.roles.clone().add(V(1.1, 0)));
@@ -249,12 +257,10 @@ function build(stage: HTMLElement, opts: HeroOptions, own: Owned): HeroHandle {
     for (const tg of [tags.agent, tags.bursar, tags.roles, tags.pool]) show(tg, fade);
     show(tags.a, t >= 3.2 && t < 4.5 && clear(tags.a) ? 1 : 0);
     show(tags.b, ((t >= 9 && t < 10.1) || (!narrow && t >= 12 && t < 13)) && clear(tags.b) ? 1 : 0);
-    setText(bKind, t < 12 ? "proposal" : "transaction");
     show(tags.rej, t >= 6 && t < 9 ? 1 : 0);
     // Review P2: on narrow stages the authorization chip leaves before the USDC chip arrives.
     show(tags.ok, t >= 11 && !(narrow && t >= 14.6) ? fade : 0);
     show(tags.usdc, t >= 15 ? fade : 0);
-    setText(rolesState, t < 12.4 ? "" : t < 14.2 ? "executing" : "executed on local fork");
     const step = [...STEPS].reverse().find((s) => t >= s[0])!;
     if (cap.textContent !== step[1]) cap.textContent = step[1];
     cap.style.opacity = String(fade * clamp((t - step[0]) / 0.4));
@@ -314,6 +320,12 @@ function build(stage: HTMLElement, opts: HeroOptions, own: Owned): HeroHandle {
       if (p) { mx = 0; my = 0; }
       sync();
     },
+    renderAt(at) {
+      paused = true;
+      sync();
+      t = ((at % LOOP) + LOOP) % LOOP;
+      frame(t);
+    },
     dispose() {
       if (!alive) return;
       alive = false;
@@ -323,7 +335,7 @@ function build(stage: HTMLElement, opts: HeroOptions, own: Owned): HeroHandle {
       stage.removeEventListener("pointermove", onPointer);
       document.removeEventListener("visibilitychange", sync);
       canvas.removeEventListener("webglcontextlost", onLost);
-      stage.classList.remove("h3-narrow");
+      stage.classList.remove("h3-instant", "h3-narrow");
       ticks.dispose();
       release(own);
     },
