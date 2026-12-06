@@ -1,6 +1,7 @@
 import React from 'react';
 import { AbsoluteFill, Audio, Sequence, staticFile } from 'remotion';
 import { C } from './brand';
+import { FaceCam } from './components/FaceCam';
 import { Subtitles } from './components/Subtitles';
 import { Sfx } from './Sfx';
 import { SceneProvider } from './scene-context';
@@ -26,9 +27,12 @@ if (TIMING_WARNING) console.warn(TIMING_WARNING);
 
 /** Subtitles and narration are independent: the live presenter shows subtitles on request but is always silent. */
 /** `sfx`: the optional sound-enhanced export (#21.19); off unless asked for. */
-export type BursarDemoProps = { subtitles?: boolean; narration?: boolean; sfx?: boolean };
+/** `face`: the builder's camera circle, when the synced recording has a video track. */
+export type BursarDemoProps = { subtitles?: boolean; narration?: boolean; sfx?: boolean; face?: boolean };
 
-export const BursarDemo: React.FC<BursarDemoProps> = ({ subtitles = true, narration = true, sfx = false }) => (
+export const BursarDemo: React.FC<BursarDemoProps> = ({ subtitles = true, narration = true, sfx = false, face = true }) => {
+  const faceFile = face && TIMING.faceFile ? TIMING.faceFile : null;
+  return (
   <AbsoluteFill style={{ background: C.deep }}>
     {SEGMENT_WINDOWS.map((w, i) => {
       const Scene = SCENES[SEGMENTS[i].scene];
@@ -40,8 +44,10 @@ export const BursarDemo: React.FC<BursarDemoProps> = ({ subtitles = true, narrat
         </Sequence>
       );
     })}
-    {subtitles ? <Subtitles /> : null}
+    {subtitles ? <Subtitles narrow={Boolean(faceFile)} /> : null}
+    {faceFile ? <FaceCam file={faceFile} /> : null}
     {narration && TIMING.audioFile ? <Audio src={staticFile(TIMING.audioFile)} /> : null}
     {sfx ? <Sfx /> : null}
   </AbsoluteFill>
-);
+  );
+};
