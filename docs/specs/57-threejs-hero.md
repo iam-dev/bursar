@@ -1,8 +1,29 @@
 # Spec #57: live Three.js hero and recorded-evidence panel on the front page
 
-Sun 6 December 2026. Issue [#57](https://github.com/iam-dev/bursar/issues/57). **Status: draft,
-awaiting the builder's approval.** P1, presentation only: needs the builder's explicit exception to
-the reinstated feature freeze; not a submission gate. No public transaction is authorised.
+Sun 6 December 2026. Issue [#57](https://github.com/iam-dev/bursar/issues/57). **Status: narrowed
+by the builder, 6 December 2026, about 03:30 Netherlands time. Only the static evidence panel
+(#57.2, with the narrowed #57.4 and #57.6) is approved, as a presentation exception of at most 30
+minutes; the Three.js integration (#57.1, #57.3, #57.5) is deferred and kept as a design record.**
+Branch `task/57-evidence-panel` from `main` (`8cd26e9`). Not a submission gate. No public
+transaction is authorised. #57 is not complete if only the panel ships.
+
+## Builder decisions (6 December 2026)
+
+| # | Decision |
+| --- | --- |
+| D1 | Limited presentation exception for the static recorded-evidence panel only, at most 30 minutes; defer it too if it risks deployment or submission |
+| D2 | Branch `task/57-evidence-panel` from current `main` |
+| D3 | Keep the WebM, MP4 and poster; the existing animation is unchanged |
+| D4 | Keeping the numerical result until the loop restarts is approved for future Three.js work |
+| D5 | `three@0.187.0` accepted in principle; not installed now |
+| D6 | Intro copy and the pinned "View evidence" link approved; the primary CTA stays "Explore the recorded demo →" to `#/inspect/example` |
+| W1 | Wording: the concept's caption "Permission mismatch: rejected in simulation" is wrong; "permission mismatch" is a configuration verdict. Use "Allowance exceeded: rejected in simulation. Nothing is sent." |
+
+No changes to the inspector, the verification engine, the existing animation, runtime dependencies
+or historical evidence. After this, no further presentation work.
+
+The draft below is kept unchanged as the deferred design record; where it differs from the decisions
+above, the decisions apply.
 
 ## Intent
 
@@ -21,7 +42,7 @@ decision for the front page only, so it is recorded in `docs/decisions.md`. The 
 (`#/inspect`, `#/inspect/example`) must not load `three`: it is a lazily imported chunk, fetched only
 by the front page and only where WebGL is available.
 
-## Builder decisions needed
+## Builder decisions needed (draft, superseded by the decisions above)
 
 | # | Item | Recommendation |
 | --- | --- | --- |

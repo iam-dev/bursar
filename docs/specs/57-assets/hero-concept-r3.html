@@ -113,7 +113,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
 const stage=document.getElementById('stage'),cv=document.getElementById('gl'),btn=document.getElementById('toggle'),cap=document.getElementById('cap');
 const $=id=>document.getElementById(id);
 const LOOP=20, HOLD=18;
-const STEPS=[[0,'The agent holds a role: authorized input 0.05 WETH'],[3,'It proposes 0.08 WETH. Bursar simulates it first'],[6,'Permission mismatch: rejected in simulation, nothing is sent'],[9,'It revises to 0.01 WETH: authorized in simulation'],[12,'The swap executes through Zodiac Roles on the local fork'],[15,'+15.485792 USDC to the Safe · 0.04 WETH remaining'],[17.2,'Verify before you delegate.']];
+const STEPS=[[0,'The agent holds a role: authorized input 0.05 WETH'],[3,'It proposes 0.08 WETH. Bursar simulates it first'],[6,'Allowance exceeded: rejected in simulation. Nothing is sent.'],[9,'It revises to 0.01 WETH: authorized in simulation'],[12,'The swap executes through Zodiac Roles on the local fork'],[15,'+15.485792 USDC to the Safe · 0.04 WETH remaining'],[17.2,'Verify before you delegate.']];
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let renderer=null;
 try{ if(window.THREE) renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true}); }catch(e){ renderer=null; }
