@@ -134,6 +134,24 @@ npm run render:hero3d         # front-page settings -> out/hero3d-web-1080p.mp4
 the reference (sha256 `da2980ca2d0723b64cbfbf8ce25a9e01b118fd5ea719e7ccdc48bfd0d77ba2ad`). The
 scene module is `../app/src/hero/scene.ts`; `three` resolves to this project's copy.
 
+## Optional sound design (#21.19)
+
+Five short effects, synthesised by `scripts/gen-sfx.ts` (no samples, no third-party audio; running
+`npm run sfx` again writes identical files to `public/sfx/`): proposal, rejection, authorization,
+execution and settlement, on the Test segment's existing cues (`src/Sfx.tsx`). No music and no extra
+voice; the narration stays dominant (effects peak at -12 dBFS in the files and play 14 dB lower).
+They are **off by default**: in `npm run render`, the studio preview, the presenter and the website.
+
+```bash
+npm run render:submission       # narration only        -> out/bursar-demo-submission.mp4
+npm run render:submission:sfx   # narration + effects   -> out/bursar-demo-submission-sfx.mp4
+```
+
+Both exports are normalized in two passes to -15 LUFS integrated, -1.5 dBTP, and the script fails
+if the result is outside -16 to -14 LUFS or above -1 dBTP. Listen to both; the narration-only file
+is the safe default. If your recording is very quiet, the effects sit relatively higher: lower
+`SFX_GAIN_DB` in `src/Sfx.tsx`.
+
 ## 5. Checks
 
 ```bash

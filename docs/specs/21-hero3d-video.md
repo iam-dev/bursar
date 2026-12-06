@@ -94,6 +94,8 @@ checked to be 1080p and under four minutes.
 | #21.17 | Presenter slide | The "Live hero" step plays and pauses, keys 1 to 5 jump to the five states, `?offline=1` plays the local MP4; checked in headless Chromium | `npm run present:build` and a scripted check |
 | #21.18 | Records | `docs/spikes/21-hero3d-checks.txt`, AI-USE row, README section, #21 issue and Notion checklist | review |
 
+| #21.19 | Optional sound design (builder request, 6 Dec, 15 to 20 minute timebox; the request's requirement list is the spec) | Five generated effects (proposal, rejection, authorization, execution, settlement) on existing Test cues; off by default and in the presenter; narration-only and sound-enhanced submission exports, both normalized to -16 to -14 LUFS and at most -1 dBTP; no music, no extra voice, script and 3:49 unchanged | `npm test`; onsets in a rendered Test segment; loudness pipeline on a stand-in voice |
+
 No FEEDBACK.md subtask: the Uniswap integration does not change.
 
 ## Builder decisions

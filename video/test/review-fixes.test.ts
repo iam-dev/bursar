@@ -28,7 +28,7 @@ describe('F1: narration is independent of subtitles', () => {
     expect(demo).toMatch(/narration && TIMING\.audioFile/);
     expect(demo).not.toMatch(/subtitles && TIMING\.audioFile/);
     const presenter = fs.readFileSync(path.resolve(__dirname, '../presenter/main.tsx'), 'utf8');
-    expect(presenter).toMatch(/inputProps=\{\{ subtitles, narration: false \}\}/);
+    expect(presenter).toMatch(/inputProps=\{\{ subtitles, narration: false(, sfx: false)? \}\}/);
   });
 });
 

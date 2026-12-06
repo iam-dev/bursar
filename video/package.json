@@ -22,7 +22,9 @@
     "render:hero": "remotion render src/index.ts HeroLoop ../app/public/hero/hero-loop.webm --codec=vp9 --crf=40 && remotion render src/index.ts HeroLoop ../app/public/hero/hero-loop.mp4 --codec=h264 --crf=30 && remotion still src/index.ts HeroLoop ../app/public/hero/hero-poster.jpg --frame=240 --image-format=jpeg --jpeg-quality=80",
     "render:hero3d": "remotion render src/index.ts Hero3DClip out/hero3d-web-1080p.mp4 --gl=angle --scale=2 --codec=h264 --crf=18 --props='{\"video\":false,\"hold\":false}'",
     "render:hero3d:video": "remotion render src/index.ts Hero3DClip presenter/public/hero3d-video-1080p.mp4 --gl=angle --scale=2 --codec=h264 --crf=20 --props='{\"video\":true,\"hold\":false}'",
-    "check:hero-slide": "node scripts/check-hero-slide.cjs"
+    "check:hero-slide": "node scripts/check-hero-slide.cjs",
+    "sfx": "tsx scripts/gen-sfx.ts",
+    "render:submission:sfx": "tsx scripts/render-submission.ts --sfx"
   },
   "dependencies": {
     "@fontsource/ibm-plex-mono": "5.3.0",
