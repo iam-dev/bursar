@@ -1,6 +1,7 @@
 // Rehearsal of the presentation's interactive demo step (PR 53 follow-up review, F11).
 // Needs the app on 5173 (`cd app && npm run dev`) and the built presenter on 4199
-// (`npm run present:build && npx vite preview presenter --port 4199`). Run: node scripts/rehearse-demo.cjs <screenshot-dir>
+// (`npm run present:build && npx vite preview presenter --port 4199`). Since #21.17 the step after the
+// Test section opens the live hero slide first, then the interactive demo. Run: node scripts/rehearse-demo.cjs <screenshot-dir>
 const { chromium } = require('playwright');
 const crypto = require('crypto');
 (async () => {
@@ -57,7 +58,9 @@ const crypto = require('crypto');
   await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(400);
   check('B7a ← returns to the end of Test', !(await live()) && (await step()) === atReturn, `(${await step()})`);
   await p.keyboard.press('ArrowRight'); await p.waitForTimeout(400);
-  check('B7b → from there opens the demo again', await live());
+  check('B7b → from there opens the live hero slide again (#21.17)', (await p.locator('[data-testid=hero-slide]').count()) === 1);
+  await p.keyboard.press('ArrowRight'); await p.waitForTimeout(400);
+  check('B7c → then opens the demo again', await live());
   await p.keyboard.press('ArrowRight'); await p.waitForTimeout(400);
   check('B8 and → leaves it again', !(await live()));
   await p.screenshot({ path: process.argv[2] + '/rehearse-end.png' });

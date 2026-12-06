@@ -1,0 +1,9 @@
+/* #21: video and projection type for the shared #57 hero (app/src/hero/hero.css). Sizes are the
+   front page's, scaled by --h3-k (the smaller of stage width / 960 px and height / 540 px, set by Hero3DShot): labels about 35% larger,
+   the caption about 20% larger (builder review, 6 Dec). */
+.h3-stage.h3-video { aspect-ratio: auto; min-height: 0; max-height: none; border-radius: 0; font-family: "Inter", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace; }
+.h3-video .h3-tag { font-size: calc(18.4px * var(--h3-k, 1)); }
+.h3-video .h3-tag .h3-strong { font-size: calc(19.9px * var(--h3-k, 1)); }
+.h3-video .h3-chip { padding: calc(8px * var(--h3-k, 1)) calc(13px * var(--h3-k, 1)); border-radius: calc(10px * var(--h3-k, 1)); border-width: calc(1.25px * var(--h3-k, 1)); }
+.h3-video .h3-cap { font-size: calc(25px * var(--h3-k, 1)); bottom: calc(12px * var(--h3-k, 1)); }
+.h3-video .h3-disclosure { position: absolute; left: calc(14px * var(--h3-k, 1)); top: calc(12px * var(--h3-k, 1)); padding: calc(4px * var(--h3-k, 1)) calc(10px * var(--h3-k, 1)); border-radius: 999px; font-size: calc(12.5px * var(--h3-k, 1)); font-weight: 600; color: #fbe3b0; background: rgba(148, 98, 0, 0.32); border: calc(1px * var(--h3-k, 1)) solid #e0b45a; white-space: nowrap; }

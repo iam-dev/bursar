@@ -3,6 +3,7 @@
 // context is lost, the existing #55 hero (`fallback`) is shown instead (D3).
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { HeroHandle } from "./scene.js";
+import "./hero.css";
 
 export const HERO_ALT =
   "Recorded run on a local fork of Base. The agent's role allows 0.05 WETH. Bursar simulates a 0.08 WETH proposal first: rejected in simulation, Roles: AllowanceExceeded. A revised 0.01 WETH swap is authorized in simulation, then executes through Zodiac Roles into the Uniswap pool: 15.485792 USDC to the Safe, 0.04 WETH of authorized input remaining.";

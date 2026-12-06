@@ -9,7 +9,19 @@
     "resolveJsonModule": true,
     "esModuleInterop": true,
     "noEmit": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "paths": {
+      "three": [
+        "./node_modules/@types/three/index.d.ts"
+      ]
+    }
   },
-  "include": ["src", "scripts", "test", "presenter"]
+  "include": [
+    "src",
+    "scripts",
+    "test",
+    "presenter"
+  ]
 }
