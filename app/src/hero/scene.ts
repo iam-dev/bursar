@@ -16,6 +16,21 @@ export interface HeroOptions {
   onFail(): void;
 }
 
+/** What the scene has allocated so far, so a failed start can release it (review P2). */
+interface Owned { renderer?: T.WebGLRenderer; scene?: T.Scene; els: HTMLElement[] }
+
+function release(own: Owned) {
+  own.scene?.traverse((o) => {
+    const m = o as T.Mesh;
+    m.geometry?.dispose();
+    const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
+    for (const x of mats) x.dispose();
+  });
+  own.renderer?.dispose();
+  own.renderer?.forceContextLoss();
+  for (const el of own.els) el.remove();
+}
+
 export const LOOP = 20;
 export const HOLD = 18;
 /** Caption steps (seconds). The numerical result holds until the loop restarts (D4). */
@@ -52,12 +67,23 @@ function label(parent: HTMLElement, cls: string, anchor: Anchor, lines: [string,
 }
 
 export function createHero(stage: HTMLElement, opts: HeroOptions): HeroHandle {
+  const own: Owned = { els: [] };
+  try {
+    return build(stage, opts, own);
+  } catch (e) {
+    release(own);
+    throw e;
+  }
+}
+
+function build(stage: HTMLElement, opts: HeroOptions, own: Owned): HeroHandle {
   const canvas = document.createElement("canvas");
+  own.els.push(canvas);
   stage.appendChild(canvas);
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  const renderer = (own.renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true }));
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
-  const scene = new T.Scene();
+  const scene = (own.scene = new T.Scene());
   scene.fog = new T.Fog(0x071321, 16, 34);
   const cam = new T.PerspectiveCamera(36, 1, 0.1, 100);
   scene.add(new T.HemisphereLight(0xb8c9db, 0x071321, 0.75));
@@ -123,16 +149,17 @@ export function createHero(stage: HTMLElement, opts: HeroOptions): HeroHandle {
   }
 
   // HTML labels.
+  const L = (cls: string, anchor: Anchor, lines: [string, string?][]) => { const tg = label(stage, cls, anchor, lines); own.els.push(tg.el); return tg; };
   const tags = {
-    agent: label(stage, "", "c", [["Autonomous agent", "h3-strong"], ["Role allowance "], ["0.05 WETH", "h3-mono"]]),
-    bursar: label(stage, "", "l", [["Bursar", "h3-strong"], ["verifies in simulation", "h3-sub"]]),
-    roles: label(stage, "", "r", [["Zodiac Roles", "h3-strong"], ["enforces the role", "h3-sub"], ["", "h3-state"]]),
-    pool: label(stage, "h3-pool", "r", [["Uniswap pool"]]),
-    a: label(stage, "h3-chip", "c", [["0.08 WETH", "h3-mono"], [" · proposal"]]),
-    b: label(stage, "h3-chip", "c", [["0.01 WETH", "h3-mono"], [" · "], ["proposal"]]),
-    rej: label(stage, "h3-chip h3-bad", "c", [["Rejected in simulation", "h3-strong"], ["Roles: AllowanceExceeded", "h3-mono"]]),
-    ok: label(stage, "h3-chip h3-ok", "c", [["Authorized in simulation", "h3-strong"], ["0.01 WETH", "h3-mono"]]),
-    usdc: label(stage, "h3-chip h3-ok", "r", [["+15.485792 USDC", "h3-strong h3-mono"], ["to the Safe · "], ["0.04 WETH", "h3-mono"], [" remaining"]]),
+    agent: L("", "c", [["Autonomous agent", "h3-strong"], ["Role allowance "], ["0.05 WETH", "h3-mono"]]),
+    bursar: L("", "l", [["Bursar", "h3-strong"], ["verifies in simulation", "h3-sub"]]),
+    roles: L("", "r", [["Zodiac Roles", "h3-strong"], ["enforces the role", "h3-sub"], ["", "h3-state"]]),
+    pool: L("h3-pool", "r", [["Uniswap pool"]]),
+    a: L("h3-chip", "c", [["0.08 WETH", "h3-mono"], [" · proposal"]]),
+    b: L("h3-chip", "c", [["0.01 WETH", "h3-mono"], [" · "], ["proposal"]]),
+    rej: L("h3-chip h3-bad", "c", [["Rejected in simulation", "h3-strong"], ["Roles: AllowanceExceeded", "h3-mono"]]),
+    ok: L("h3-chip h3-ok", "c", [["Authorized in simulation", "h3-strong"], ["0.01 WETH", "h3-mono"]]),
+    usdc: L("h3-chip h3-ok", "r", [["+15.485792 USDC", "h3-strong h3-mono"], ["to the Safe · "], ["0.04 WETH", "h3-mono"], [" remaining"]]),
   };
   const allowText = tags.agent.el.children[2] as HTMLElement;
   const rolesState = tags.roles.el.children[2] as HTMLElement;
@@ -140,6 +167,7 @@ export function createHero(stage: HTMLElement, opts: HeroOptions): HeroHandle {
   const cap = document.createElement("p");
   cap.className = "h3-cap";
   stage.appendChild(cap);
+  own.els.push(cap);
 
   let W = 1, H = 1, mx = 0, my = 0, litNow = -1, narrow = false;
   const forget = () => { for (const tg of Object.values(tags)) tg.size = undefined; };
@@ -295,17 +323,9 @@ export function createHero(stage: HTMLElement, opts: HeroOptions): HeroHandle {
       stage.removeEventListener("pointermove", onPointer);
       document.removeEventListener("visibilitychange", sync);
       canvas.removeEventListener("webglcontextlost", onLost);
-      scene.traverse((o) => {
-        const m = o as T.Mesh;
-        m.geometry?.dispose();
-        const mats = Array.isArray(m.material) ? m.material : m.material ? [m.material] : [];
-        for (const x of mats) x.dispose();
-      });
+      stage.classList.remove("h3-narrow");
       ticks.dispose();
-      renderer.dispose();
-      for (const tg of Object.values(tags)) tg.el.remove();
-      cap.remove();
-      canvas.remove();
+      release(own);
     },
   };
   return handle;

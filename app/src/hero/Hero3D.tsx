@@ -11,7 +11,10 @@ function webglAvailable(): boolean {
   if (typeof window === "undefined" || typeof window.WebGLRenderingContext === "undefined") return false;
   try {
     const c = document.createElement("canvas");
-    return Boolean(c.getContext("webgl2") ?? c.getContext("webgl"));
+    const gl = (c.getContext("webgl2") ?? c.getContext("webgl")) as WebGLRenderingContext | null;
+    // Release the probe's context at once rather than waiting for garbage collection (review P2).
+    gl?.getExtension("WEBGL_lose_context")?.loseContext();
+    return gl !== null;
   } catch {
     return false;
   }

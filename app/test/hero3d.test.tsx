@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const setPaused = vi.fn();
 const dispose = vi.fn();
+const probeReleased = vi.fn();
 const createHero = vi.fn((_stage: HTMLElement, _o: { still: boolean; onFail(): void }) => ({ setPaused, dispose }));
 vi.mock("../src/hero/scene.js", () => ({ createHero: (s: HTMLElement, o: { still: boolean; onFail(): void }) => createHero(s, o) }));
 
@@ -16,7 +17,7 @@ const flush = () => act(async () => { await new Promise((r) => setTimeout(r, 0))
 
 function withWebgl() {
   vi.stubGlobal("WebGLRenderingContext", function WebGLRenderingContext() {});
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({} as RenderingContext);
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({ getExtension: () => ({ loseContext: probeReleased }) } as unknown as RenderingContext);
 }
 
 beforeEach(() => {
@@ -45,6 +46,7 @@ describe("live hero wrapper", () => {
     await flush();
     expect(createHero).toHaveBeenCalledTimes(1);
     expect(createHero.mock.calls[0]![1].still).toBe(false);
+    expect(probeReleased).toHaveBeenCalled(); // the capability probe's context is released (review P2)
     expect(screen.queryByTestId("hero-3d-poster")).toBeNull();
     expect(screen.getByTestId("hero-label").textContent).toContain("recorded local-fork evidence");
     fireEvent.click(screen.getByTestId("hero-toggle"));
