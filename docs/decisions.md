@@ -672,3 +672,20 @@ Builder's review of the draft specs, about 03:25 Netherlands time.
   fork execution evidence with public-chain configuration evidence.
 - **Not allowed:** a live swap, automatic recovery, a repeated owner call, unrelated refactoring or
   a new feature.
+
+## 6 December 2026: broadcast of the #9 manifest approved
+
+- **Decision (builder, in the Claude Code session, about 11:37 Netherlands time):** "Approved:
+  broadcast manifest 0x4e588621b92a6ca2fd547e68d3b245e0cfc5cf6fa9c70109ee46702dff5fb010".
+- **What it covers:** the eleven transactions of `deployments/base-mainnet.manifest.json`
+  (code commit `e0705eb`; owner `0x9a464B25A4E90803cAFf7182984587B9a0Cea726`, agent
+  `0x4ffd9c5a5397fcC4E6eD7Fd1d1B01B3fd21227D4`; predicted Safe
+  `0xB6591f7bE87E41336793377d466f93D58f118db6`, predicted Roles
+  `0x13068210Fd608720C0134B4Ff25880Ed75456343`), sent once by the builder on the builder's machine
+  with `script/deploy-base.sh --broadcast`, signed with an encrypted local keystore. Nothing else:
+  a changed parameter means a new plan, a new hash and a new approval.
+- **State at approval:** owner balance 0.0460142 ETH on Base (required 0.030455 ETH), owner nonce 0
+  (nothing submitted), base fee 0.005 gwei against the manifest's 0.1 gwei cap; `main` at `6cb4587`
+  with `src/`, `script/`, `lib/` and `foundry.toml` identical to `e0705eb`; CI green on `6cb4587`.
+- **Unchanged:** no automatic retry or recovery; on a stop, report the partial record and the
+  hashes first. No live swap on Base mainnet.
