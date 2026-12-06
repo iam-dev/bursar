@@ -7,8 +7,8 @@ import { EvidencePanel, TRANSCRIPT_URL } from "./EvidencePanel.js";
 import { PUBLIC_REGISTRY } from "../../inspector/src/registry.js";
 import { Hero3D } from "./hero/Hero3D.js";
 
-/** The narrated demo (#21). Hidden until a real link exists (F4). */
-export const DEMO_VIDEO_URL: string | null = null;
+/** The narrated demo (#21), on the ETHGlobal showcase page of the submission. */
+export const DEMO_VIDEO_URL: string | null = "https://ethglobal.com/showcase/bursar-cidd4";
 
 export const INSPECT_HASH = "#/inspect";
 export const EXAMPLE_HASH = "#/inspect/example";
