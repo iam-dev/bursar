@@ -5,9 +5,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { EVIDENCE, EvidencePanel, TRANSCRIPT_URL } from "../src/EvidencePanel.js";
 
-type Step = { tick: number; decision?: Record<string, string>; observation?: { execution?: { blockNumber: string; checks: { check: string; detail: string }[] } } };
+type Step = { tick: number; tool?: { name: string; response: { result?: string; classifier?: { decoded?: { error: string; status: string } } } }; decision?: Record<string, string>; observation?: { execution?: { blockNumber: string; checks: { check: string; detail: string }[] } } };
 const t = JSON.parse(readFileSync(resolve(__dirname, "../../mcp/evidence/agent-transcript-d65a7e4.json"), "utf8")) as {
-  network: string; upstreamForkBlock: string; decisionMaker: string; goal: { plannedInputWei: string; targetUsdc: string }; steps: Step[];
+  network: string; upstreamForkBlock: string; decisionMaker: string; goal: { plannedInputWei: string; revisedInputWei: string; targetUsdc: string }; steps: Step[];
 };
 const decision = (kind: string) => t.steps.find((s) => s.decision?.kind === kind)!.decision!;
 const exec = t.steps.find((s) => s.observation?.execution)!.observation!.execution!;
@@ -35,6 +35,12 @@ describe("evidence panel bound to the recorded transcript", () => {
     expect(EVIDENCE.remaining).toBe(units(allowAfter!, 18, 2));
     expect(EVIDENCE.rejected).toBe(units(t.goal.plannedInputWei, 18, 2));
     expect(decision("revise").reason).toContain(`ConditionViolation(${EVIDENCE.rejectedReason})`);
+    // The simulations themselves: the planned input decoded as a Roles rejection, the revised input authorized.
+    const sims = t.steps.filter((s) => s.tool?.name === "bursar_test_action").map((s) => s.tool!.response);
+    expect(sims[0]!.result).toBe("rejected");
+    expect(sims[0]!.classifier!.decoded).toMatchObject({ error: "ConditionViolation", status: EVIDENCE.rejectedReason });
+    expect(sims[1]!.result).toBe("authorized-in-simulation");
+    expect(EVIDENCE.executed).toBe(units(t.goal.revisedInputWei, 18, 2));
     expect(EVIDENCE.executed).toBe(units(decision("execute").amountInWei!, 18, 2));
     expect(EVIDENCE.received).toBe(units((BigInt(usdcAfter!) - BigInt(usdcBefore!)).toString(), 6, 6));
     render(<EvidencePanel />);
