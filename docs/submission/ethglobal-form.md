@@ -8,7 +8,7 @@ for #16.7 ([`docs/spikes/16-docs-audit-checks.txt`](../spikes/16-docs-audit-chec
 the implementation side's rerun. The independent review of 6 December (ChatGPT, relayed by the
 builder) inspected the documents, CI and records but did not rerun tests. **Current status
 (6 December, about 12:25):** submitted; the demo Safe is deployed on Base mainnet (#9); the hosted
-URL is still pending (#11). See the status lines in section 8.
+URL https://bursarprotocol.xyz is live (#66, Netlify; status line of 6 December, afternoon, in section 8). See the status lines in section 8.
 
 Changes from v0.3 (6 December):
 
@@ -37,8 +37,8 @@ Everything else is the builder's v0.3 text, unchanged.
 - Project name: Bursar
 - Category: Security
 - Emoji: 🔍
-- Demonstration URL: https://bursarprotocol.xyz — **pending**: enter only after the hosted build is
-  verified (VPS and Cloudflare DNS; the nameservers already point to Cloudflare)
+- Demonstration URL: https://bursarprotocol.xyz — live (Netlify behind Cloudflare, not the VPS);
+  live read checked on 6 December (section 8)
 - Repository: https://github.com/iam-dev/bursar/
 
 ### Short description (100 characters maximum)
@@ -211,7 +211,7 @@ Suggested selections, subject to builder’s actual intentions and available opt
 - [x] Refresh `FEEDBACK.md` (#18.5, PR #61).
 - [ ] Submit the Uniswap feedback form (#18.6); record evidence on #18.
 - [ ] Decide Level B vs Level C; complete #9 only with builder-authorized broadcast.
-- [ ] Host frontend at https://bursarprotocol.xyz and verify the public demo URL.
+- [x] Host frontend at https://bursarprotocol.xyz and verify the public demo URL (#66; live read 3 of 3; the builder's incognito check still open).
 - [ ] Choose accurate deployment wording and remove all placeholders.
 - [ ] Confirm branding permissions and upload logo, cover and at least three genuine screenshots.
 - [ ] Confirm tech stack and AI-use log.
@@ -246,7 +246,13 @@ in the network field.
   - *Public-chain execution:* none. Level B wording covers public configuration reads only;
     execution evidence stays recorded fork evidence.
 - **Uniswap permalink:** valid; re-pin only if the preset changes.
-- **Status (6 December, about 12:25): submitted.** The builder submitted the project to ETHGlobal;
+- **Status (6 December, afternoon): hosted build live.** https://bursarprotocol.xyz, `www` and
+  `bursar-frontend.netlify.app` serve `assets/index-DW75Vjc6.js`, the same file a build of `main`
+  at `2a9c957` produces (PR #74, the live-read retry). Three headless live reads by Claude Code from
+  that origin returned "matches preset" at blocks 66,848,500, 66,848,600 and 66,848,713, with every
+  RPC answer 200. That is configuration evidence (result 1) only. Not checked: the wrong-network
+  state, and the builder's incognito check. No CSP header is served.
+- **Status (6 December, about 12:25, superseded): submitted.** The builder submitted the project to ETHGlobal;
   showcase https://ethglobal.com/showcase/bursar-cidd4 (reported by the builder; the page is behind
   a Cloudflare challenge and was not fetched from the session). The video is uploaded (builder). The
   submitted form's field values are as the builder entered them; this draft is not a copy of it.

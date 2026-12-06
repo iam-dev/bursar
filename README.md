@@ -39,7 +39,7 @@ reproducible execution tests and explicit verification criteria together in one 
 | --- | --- |
 | ETHGlobal submission | Submitted (#22): [showcase](https://ethglobal.com/showcase/bursar-cidd4) |
 | Video (2 to 4 minutes) | Uploaded with the submission (#21): the builder's own voice, 3:59.6, recorded before the Base mainnet deployment |
-| Public interface | Pending (#11): hosting on the builder's VPS, planned at bursarprotocol.xyz; not live yet |
+| Public interface | Live at [bursarprotocol.xyz](https://bursarprotocol.xyz) (#66; Netlify behind Cloudflare), serving `main` at `2a9c957`. Its live read of the demo Safe returned "matches preset" in 3 of 3 runs on 6 December (blocks 66,848,500 to 66,848,713). That is configuration evidence only; the execution evidence shown there is recorded local-fork evidence |
 | Demo Safe on public Base | Deployed (#9): Safe [`0xB6591f7b…`](https://basescan.org/address/0xB6591f7bE87E41336793377d466f93D58f118db6), Roles [`0x13068210…`](https://basescan.org/address/0x13068210Fd608720C0134B4Ff25880Ed75456343); eleven transactions, read back at block 66,822,252; inspector "matches preset" at block 66,825,720. Configuration evidence only; no swap on mainnet |
 | Local-fork evidence | Available now, in this repository (below) |
 
