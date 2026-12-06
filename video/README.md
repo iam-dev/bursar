@@ -149,7 +149,7 @@ npm run render:submission:sfx   # narration + effects   -> out/bursar-demo-submi
 
 Both exports are normalized in two passes to -15 LUFS integrated, -1.5 dBTP, and the script fails
 if the result is outside -16 to -14 LUFS or above -1 dBTP. Listen to both; the narration-only file
-is the safe default. If your recording is very quiet, the effects sit relatively higher: lower
+is the default. If your recording is very quiet, the effects sit relatively higher: lower
 `SFX_GAIN_DB` in `src/Sfx.tsx`.
 
 ## 5. Checks
