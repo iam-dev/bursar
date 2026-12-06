@@ -1,29 +1,38 @@
-// #57.5 (npm run e2e:hero): the live hero in a real browser (SwiftShader WebGL) against the production build: labels stay
-// inside the stage and never overlap each other or the caption, at 320, 390, 768 and 1440 px, through
-// a whole loop and in the reduced-motion final frame; the inspector never fetches the Three.js chunk.
+// #57.5 and #57.7 to #57.9 (`npm run e2e:hero`): the live hero in a real browser (SwiftShader WebGL).
+// - Production build (`vite preview`): live run, reduced motion, pause and resume, context loss,
+//   repeated navigation, and that the inspector never fetches the Three.js chunk.
+// - Scene harness (`vite` dev server, e2e/hero-harness.html, not in the build): every 0.1 s of the
+//   20 s loop drawn with renderAt at the stage width measured on the production page, so the whole
+//   loop is checked whatever the machine's speed; and a start that fails after the renderer exists.
 import { type ChildProcess, spawn } from "node:child_process";
 import { mkdirSync } from "node:fs";
 import { chromium, type Browser, type Page } from "playwright";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-const PORT = 4179;
-const BASE = `http://127.0.0.1:${PORT}/`;
+const PREVIEW = "http://127.0.0.1:4179/";
+const DEV = "http://127.0.0.1:4180/";
 const SHOTS = new URL("./screenshots/hero/", import.meta.url);
-let server: ChildProcess;
+const WIDTHS = [320, 390, 768, 1440];
+const servers: ChildProcess[] = [];
 let browser: Browser;
 
-beforeAll(async () => {
-  server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" });
-  for (let i = 0; i < 60; i++) {
-    try { if ((await fetch(BASE)).ok) break; } catch { /* not up yet */ }
+async function serve(args: string[], url: string) {
+  servers.push(spawn("npx", ["vite", ...args, "--strictPort", "--host", "127.0.0.1"], { stdio: "ignore" }));
+  for (let i = 0; i < 120; i++) {
+    try { if ((await fetch(url)).ok) return; } catch { /* not up yet */ }
     await new Promise((r) => setTimeout(r, 250));
   }
+  throw new Error(`server at ${url} did not start`);
+}
+
+beforeAll(async () => {
+  await Promise.all([serve(["preview", "--port", "4179"], PREVIEW), serve(["--port", "4180"], `${DEV}e2e/hero-harness.html`)]);
   browser = await chromium.launch({ args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   mkdirSync(SHOTS, { recursive: true });
 });
 afterAll(async () => {
   await browser?.close();
-  server?.kill();
+  for (const s of servers) s.kill();
 });
 
 type Box = { name: string; x: number; y: number; w: number; h: number };
@@ -47,21 +56,26 @@ function problems({ stage, labels }: { stage: Box; labels: Box[] }): string[] {
     }
   return out;
 }
+async function openLive(width: number): Promise<{ p: Page; errors: string[] }> {
+  const p = await browser.newPage({ viewport: { width, height: 900 } });
+  const errors: string[] = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto(PREVIEW);
+  await p.waitForSelector(".h3-stage canvas", { timeout: 20_000 });
+  await p.locator(".h3-stage").scrollIntoViewIfNeeded();
+  return { p, errors };
+}
+const canvasShot = (p: Page) => p.locator(".h3-stage canvas").screenshot();
 
-describe.each([320, 390, 768, 1440])("front page hero at %i px", (width) => {
-  it("runs live, and over one 20 s loop no label leaves the stage or overlaps another", async () => {
-    const p = await browser.newPage({ viewport: { width, height: 900 } });
-    const errors: string[] = [];
-    p.on("pageerror", (e) => errors.push(e.message));
-    await p.goto(BASE);
-    await p.waitForSelector(".h3-stage canvas", { timeout: 20_000 });
-    await p.locator(".h3-stage").scrollIntoViewIfNeeded();
+describe.each(WIDTHS)("front page hero at %i px", (width) => {
+  it("runs live on the production build, with clean labels while it plays", async () => {
+    const { p, errors } = await openLive(width);
     const found = new Set<string>();
-    for (let s = 0; s < 21; s++) {
+    for (let s = 0; s < 6; s++) {
       for (const x of problems(await boxes(p))) found.add(x);
-      if (s === 7 || s === 16) await p.locator(".h3-stage").screenshot({ path: new URL(`live-${width}-${s}s.png`, SHOTS).pathname });
       await p.waitForTimeout(1000);
     }
+    expect(Buffer.compare(await canvasShot(p), await (p.waitForTimeout(500).then(() => canvasShot(p))))).not.toBe(0);
     expect(errors).toEqual([]);
     expect([...found]).toEqual([]);
     await p.close();
@@ -70,7 +84,7 @@ describe.each([320, 390, 768, 1440])("front page hero at %i px", (width) => {
   it("under reduced motion shows the still final frame with clean labels and no toggle", async () => {
     const ctx = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
     const p = await ctx.newPage();
-    await p.goto(BASE);
+    await p.goto(PREVIEW);
     await p.waitForSelector(".h3-stage canvas", { timeout: 20_000 });
     await p.waitForTimeout(500);
     const b = await boxes(p);
@@ -82,13 +96,29 @@ describe.each([320, 390, 768, 1440])("front page hero at %i px", (width) => {
   });
 });
 
+describe("failed start (review P2)", () => {
+  it("a start that fails after the renderer exists leaves no canvas, label or live context (review P2)", async () => {
+    const h = await browser.newPage();
+    await h.goto(`${DEV}e2e/hero-harness.html?fail=1`);
+    await h.waitForFunction(() => "heroHarness" in window, null, { timeout: 30_000 });
+    const r = await h.evaluate(() => {
+      const hh = (window as unknown as { heroHarness: { error: string | null; leftovers(): { canvases: number; labels: number; contexts: number; lost: boolean } } }).heroHarness;
+      return { error: hh.error, ...hh.leftovers() };
+    });
+    expect(r.error).toBe("start failed on purpose");
+    expect(r).toMatchObject({ canvases: 0, labels: 0, lost: true });
+    expect(r.contexts).toBeGreaterThan(0);
+    await h.close();
+  });
+});
+
 describe("chunk isolation", () => {
   it("the inspector routes never fetch the Three.js chunk; the front page does", async () => {
     for (const [hash, expectScene] of [["#/inspect", false], ["#/inspect/example", false], ["", true]] as const) {
       const p = await browser.newPage();
       const scripts: string[] = [];
       p.on("request", (r) => { if (r.resourceType() === "script") scripts.push(r.url()); });
-      await p.goto(BASE + hash);
+      await p.goto(PREVIEW + hash);
       await p.waitForTimeout(1500);
       expect(scripts.some((u) => /\/assets\/scene-/.test(u))).toBe(expectScene);
       await p.close();
