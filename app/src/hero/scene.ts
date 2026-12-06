@@ -158,6 +158,10 @@ export function createHero(stage: HTMLElement, opts: HeroOptions): HeroHandle {
     el.style.top = `${Math.min(H - d[1] / 2 - 44, Math.max(d[1] / 2 + 6, ((1 - v.y) / 2) * H))}px`;
   };
   const show = (tg: Tag, o: number) => { tg.el.style.opacity = String(o); };
+  // A moving chip is hidden while it would cover a fixed label (it reappears once clear).
+  const box = (tg: Tag) => { const s = tg.el.style; return [parseFloat(s.left), parseFloat(s.top) - tg.size![1] / 2, tg.size![0], tg.size![1]] as const; };
+  const hits = (a: Tag, b: Tag) => { const [ax, ay, aw, ah] = box(a), [bx, by, bw, bh] = box(b); return ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah; };
+  const clear = (tg: Tag) => narrow || ![tags.agent, tags.bursar, tags.roles].some((f) => hits(tg, f));
   const WHITE = new T.Color(0xdbe6f2), RED = new T.Color(0xf08a7e), GREEN = new T.Color(0x4cc79a);
 
   // frame(t) depends only on t (plus the camera), so a paused or still frame does not move.
@@ -215,8 +219,8 @@ export function createHero(stage: HTMLElement, opts: HeroOptions): HeroHandle {
     place(tags.b, (tx.visible ? tx.position : gB.position).clone().add(V(0, 0.48)));
     place(tags.usdc, usdc.position.clone().add(V(0.45, 0)));
     for (const tg of [tags.agent, tags.bursar, tags.roles, tags.pool]) show(tg, fade);
-    show(tags.a, t >= 3.2 && t < 4.5 ? 1 : 0);
-    show(tags.b, (t >= 9 && t < 10.1) || (!narrow && t >= 12 && t < 13) ? 1 : 0);
+    show(tags.a, t >= 3.2 && t < 4.5 && clear(tags.a) ? 1 : 0);
+    show(tags.b, ((t >= 9 && t < 10.1) || (!narrow && t >= 12 && t < 13)) && clear(tags.b) ? 1 : 0);
     setText(bKind, t < 12 ? "proposal" : "transaction");
     show(tags.rej, t >= 6 && t < 9 ? 1 : 0);
     // Review P2: on narrow stages the authorization chip leaves before the USDC chip arrives.

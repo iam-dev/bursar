@@ -1,0 +1,27 @@
+#57 checks, Sun 6 December 2026 (Netherlands time), branch task/57-threejs-hero.
+Tested source: commit 992b899 plus the #57.5 changes committed with this record (scene.ts chip
+rule, hero browser checks). Recorded values only; no chain, RPC or transaction involved.
+
+Unit tests (app, vitest, jsdom): 8 files, 106 tests passed (includes test/evidence.test.tsx, 4 tests
+binding every panel value to mcp/evidence/agent-transcript-d65a7e4.json, and test/hero3d.test.tsx,
+5 tests for poster, fallback, pause, reduced motion and disposal).
+Typecheck: tsc --noEmit, no errors.
+Build: dist/assets/index-*.js 479.52 kB (gzip 124.73 kB), no Three.js code;
+       dist/assets/scene-*.js 554.63 kB (gzip 138.93 kB), the lazily imported Three.js chunk.
+Bundle check (npm run check-bundle): passed.
+
+Hero browser checks (npm run e2e:hero; Chromium with SwiftShader WebGL, production build via vite
+preview): 9 tests passed.
+- 320, 390, 768, 1440 px: the hero runs live; sampled once a second over one 20 s loop, no label
+  leaves the stage and no two visible labels (or the caption) overlap. Sampling is once a second,
+  so an overlap shorter than a second between samples would not be seen.
+- Same widths with reduced motion: still final frame, labels clean, "+15.485792 USDC" shown, no
+  pause toggle.
+- Chunk isolation: #/inspect and #/inspect/example fetch no scene-*.js; the front page does.
+- Finding fixed during the check: at 1440 px the moving "0.08 WETH · proposal" chip crossed the
+  agent label; moving chips are now hidden while they would cover a fixed label.
+Screenshots: app/e2e/screenshots/hero/ (live-<width>-7s/16s.png, still-<width>.png).
+
+Inspector e2e (npm run e2e): NOT RUN. Its global setup needs BASE_RPC_URL for the local anvil fork,
+which is not set in this container. The inspector source is unchanged by #57; the shared hash
+routing is covered by the unit tests above.

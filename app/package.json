@@ -16,7 +16,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "record": "vitest run --config record/vitest.config.ts",
-    "e2e": "vitest run --config e2e/vitest.config.ts"
+    "e2e": "vitest run --config e2e/vitest.config.ts",
+    "e2e:hero": "npm run build && vitest run --config e2e/hero.config.ts"
   },
   "dependencies": {
     "react": "19.3.1",
