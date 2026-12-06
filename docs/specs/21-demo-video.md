@@ -6,7 +6,9 @@ Issue: [#21](https://github.com/iam-dev/bursar/issues/21) (video, P0, never cut)
 record.
 
 Current status (6 Dec, #16.7.8): implemented and merged (PR #53, then PR #60 for the hero and
-effects). The video renders with placeholder timing; the builder's voice-over is not recorded yet,
+effects). **Update (6 Dec, about 12:25):** the submission render with the builder's own voice
+(#21.22, 3:59.6) is uploaded and the project is submitted (#22). The earlier note follows: the
+video renders with placeholder timing; the builder's voice-over is not recorded yet,
 and the video is not uploaded. The status line below is kept as the historical record.
 
 Status: **draft, started before approval** because of the deadline (builder request in the project

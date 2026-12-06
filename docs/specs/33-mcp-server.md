@@ -178,6 +178,8 @@ Each row has a focused unit test against a stubbed tool client, separate from th
   checks plus `anvil_impersonateAccount` of the registered development agent address. Public Base
   reads are `unsupported` until #9 and the builder's go-ahead; nothing here signs or broadcasts on a
   public chain.
+  *Status (6 Dec):* #9 is deployed; the builder has not given that go-ahead, so public Base reads
+  through the MCP tools stay `unsupported`. The live public read is the interface's and the CLI's.
 - D4. Exactly two tools. Their descriptions: "Call before the agent signs any transaction from the
   Safe. Opt-in pre-flight evidence; Zodiac Roles enforces."
 - D5. No hosted MCP, no HTTP transport, no npm publication here (that is #34, first to cut).

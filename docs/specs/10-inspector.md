@@ -21,6 +21,8 @@ It never outputs an execution result or an overall verdict.
 
 The ten additional criteria on the issue are kept and each maps to a check and a test below.
 
+**Current status (6 Dec, #9.7):** the Base mainnet demo Safe is deployed and registered in `PUBLIC_REGISTRY`; the inspector reads it live and returns "matches preset" (configuration evidence only; `docs/deployments/base-mainnet-public-inspection.txt`). The "#9 deferred" text below is the record of the earlier decision.
+
 **With #9 deferred** (builder, 5 December): "the demo Safe" is, for now, a Safe deployed on a
 local fork of Base, and the evidence is labelled `local-fork`. The inspector runs on the mainnet
 demo Safe once #9 is deployed and registered; until then the done-when is met on the fork only.

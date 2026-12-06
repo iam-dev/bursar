@@ -6,8 +6,9 @@ Evidence baseline: Claude Code re-review of main at 2db429f, 5 December 2026; ch
 `main` at `be61d1e`, 6 December 2026. Claude Code reran the README quickstart from a clean clone
 for #16.7 ([`docs/spikes/16-docs-audit-checks.txt`](../spikes/16-docs-audit-checks.txt)); that is
 the implementation side's rerun. The independent review of 6 December (ChatGPT, relayed by the
-builder) inspected the documents, CI and records but did not rerun tests. Public deployment
-and hosted URL remain unconfirmed. Select the applicable deployment wording before submission.
+builder) inspected the documents, CI and records but did not rerun tests. **Current status
+(6 December, about 12:25):** submitted; the demo Safe is deployed on Base mainnet (#9); the hosted
+URL is still pending (#11). See the status lines in section 8.
 
 Changes from v0.3 (6 December):
 

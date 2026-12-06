@@ -132,6 +132,8 @@ There are three sources, and each is always labelled on screen next to the resul
 | **Live, local fork** | development build only (`vite dev`); a loopback anvil with the #10 fixtures, registry from `inspector/.fixtures/fixtures.json` | "Local fork of Base at block N (development)" |
 | **Recorded** | the public build while #9 is deferred (decision 4); bundled JSON, no RPC needed | "Recorded on a local fork of Base at block N, commit X; not a live read" |
 
+**Current status (6 Dec, #9.7):** the Base mainnet demo Safe is deployed and registered in `PUBLIC_REGISTRY`; the inspector reads it live and returns "matches preset" (configuration evidence only; `docs/deployments/base-mainnet-public-inspection.txt`). The "#9 deferred" text below is the record of the earlier decision.
+
 `PUBLIC_REGISTRY` is empty until #9 is deployed. So today a live read of any address on Base gives
 "unknown (outside the supported demonstration)". The example-address button can only show
 "matches preset" on the public URL through a recorded result, or once #9 is done.
